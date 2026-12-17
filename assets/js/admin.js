@@ -800,7 +800,7 @@
 
 
   /* ---------- مراجعة التعليقات ---------- */
-  var cmtState = { filter: 'pending', busy: false };
+  var cmtState = { filter: 'all', busy: false };
 
   function canModerateComments() {
     var p = authState.profile || {};
@@ -913,7 +913,7 @@
       renderComments(rows);
       var notes = ['عدد الصفوف: ' + rows.length];
       if (!canModerateComments()) notes.push('حسابك لا يملك comments.moderate — القاعدة سترفض أي تغيير.');
-      if (!rows.length) notes.push('لا شيء بانتظار المراجعة.');
+      if (!rows.length) notes.push(cmtState.filter === 'all' ? 'لا توجد تعليقات بعد.' : 'لا تعليقات بهذه الحالة.');
       setStatus('cmtStatus', notes.join(' · '));
     }).catch(function (err) {
       $('cmtList').innerHTML = '';
@@ -1142,14 +1142,31 @@
     if (!window.Auth || !window.Auth.configured()) { box.innerHTML = ''; setStatus('reportsStatus', 'يحتاج اتصال Supabase.'); return; }
     if (!authState.session) { box.innerHTML = ''; setStatus('reportsStatus', 'سجّل الدخول لعرض البلاغات.'); return; }
     setStatus('reportsStatus', 'جارٍ التحميل…');
+    var client = null;
     window.Auth.client().then(function (c) {
+      client = c;
       var q = c.from('reports')
-        .select('id, item_type, item_id, reason, note, status, created_at, user_id, profiles(display_name, email)')
+        .select('id, item_type, item_id, reason, note, status, created_at, user_id')
         .order('created_at', { ascending: false })
         .limit(100);
       if (reportState.status !== 'all') q = q.eq('status', reportState.status);
       if (reportState.type !== 'all') q = q.eq('item_type', reportState.type);
       return q;
+    }).then(function (res) {
+      if (res.error) return res;
+      // خطوة ثانية: أسماء المُبلِّغين (لا نعتمد على embed قد يفشل)
+      var rows = res.data || [];
+      var ids = rows.map(function (r) { return r.user_id; }).filter(Boolean);
+      var uniq = ids.filter(function (v, i) { return ids.indexOf(v) === i; });
+      if (!uniq.length) return res;
+      return client.from('profiles').select('id, display_name, email').in('id', uniq).then(function (p) {
+        if (!p.error && p.data) {
+          var byId = {};
+          p.data.forEach(function (u) { byId[u.id] = u; });
+          rows.forEach(function (r) { r.profiles = byId[r.user_id] || null; });
+        }
+        return res;
+      });
     }).then(function (res) {
       if (res.error) {
         var m = res.error.message || '';
