@@ -27,10 +27,7 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    if (window.TurnstileGate) {
-      window.TurnstileGate.mount(signin ? 'signinTurnstile' : 'signupTurnstile');
-      window.TurnstileGate.mount('tsResend');
-    }
+
   }
 
   function paint(session, profile) {
@@ -64,7 +61,7 @@
 
   function mountProfileGate() {
     if (!window.TurnstileGate) return;
-    ['tsEmail', 'tsPassword', 'tsReset'].forEach(function (id) { window.TurnstileGate.mount(id); });
+    ['tsEmail', 'tsPassword'].forEach(function (id) { window.TurnstileGate.mount(id); });
   }
 
   function showRecovery() {
@@ -215,11 +212,6 @@
       resendNote('أُرسلت رسالة قبل قليل. انتظر ' + Math.ceil(left / 1000) + ' ثانية قبل طلب أخرى.', 'err');
       return;
     }
-    var gate = window.TurnstileGate;
-    if (gate) {
-      var msg = gate.requireToken('tsResend');
-      if (msg) { resendNote(msg, 'err'); return; }
-    }
     resendNote('جارٍ الإرسال…');
     // الحدّ الحقيقي في القاعدة: عدّاد واحد لكل مستخدم عبر كل الإجراءات
     window.Auth.checkAuthEmail('resend', email).then(function (r) {
@@ -232,15 +224,13 @@
         e.limited = true;
         throw e;
       }
-      return window.Auth.resendConfirmation(email, gate ? gate.token('tsResend') : '');
+      return window.Auth.resendConfirmation(email, '');
     })
       .then(function () {
         try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
-        if (gate) gate.reset('tsResend');
         resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها. يمكنك طلب رسالة أخرى بعد 10 دقائق، وبحد أقصى 4 رسائل في الساعة لهذا الحساب.', 'ok');
       })
       .catch(function (err) {
-        if (gate) gate.reset('tsResend');
         var m = err.message || '';
         if (err.limited) {
           resendNote(m, 'err');
@@ -316,11 +306,8 @@
 
     $('signinForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      var tsMsg = window.TurnstileGate ? window.TurnstileGate.requireToken('signinTurnstile') : '';
-      if (tsMsg) { setStatus('signinStatus', tsMsg, 'err'); return; }
       setStatus('signinStatus', 'جارٍ الدخول…');
-      window.Auth.signIn($('signinEmail').value.trim(), $('signinPassword').value,
-        window.TurnstileGate ? window.TurnstileGate.token('signinTurnstile') : '')
+      window.Auth.signIn($('signinEmail').value.trim(), $('signinPassword').value)
         .then(function () { return refresh(); })
         .then(function () { if (window.AuthUI) window.AuthUI.refresh(); setStatus('signinStatus', 'تم الدخول.', 'ok'); })
         .catch(function (err) { setStatus('signinStatus', 'تعذّر الدخول: ' + err.message, 'err'); });
@@ -328,11 +315,8 @@
 
     $('signupForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      var tsMsg2 = window.TurnstileGate ? window.TurnstileGate.requireToken('signupTurnstile') : '';
-      if (tsMsg2) { setStatus('signupStatus', tsMsg2, 'err'); return; }
       setStatus('signupStatus', 'جارٍ إنشاء الحساب…');
-      window.Auth.signUp($('signupEmail').value.trim(), $('signupPassword').value, $('signupName').value.trim(),
-        window.TurnstileGate ? window.TurnstileGate.token('signupTurnstile') : '')
+      window.Auth.signUp($('signupEmail').value.trim(), $('signupPassword').value, $('signupName').value.trim())
         .then(function (data) {
           if (data && data.session) {
             return refresh().then(function () {

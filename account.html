@@ -65,13 +65,11 @@
       <label>كلمة المرور
         <input type="password" id="signinPassword" autocomplete="current-password" required dir="ltr">
       </label>
-      <div class="turnstile-box" id="signinTurnstile"></div>
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">دخول</button>
         <button class="btn btn-ghost" id="resendBtn" type="button">أرسل رسالة التأكيد مرة أخرى</button>
         <span class="status" id="signinStatus"></span>
       </div>
-      <div class="turnstile-box" id="tsResend"></div>
       <p class="hint" id="resendStatus"></p>
     </form>
 
@@ -85,7 +83,6 @@
       <label>كلمة المرور (٦ أحرف على الأقل)
         <input type="password" id="signupPassword" autocomplete="new-password" minlength="6" required dir="ltr">
       </label>
-      <div class="turnstile-box" id="signupTurnstile"></div>
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">إنشاء الحساب</button>
         <span class="status" id="signupStatus"></span>
@@ -179,7 +176,6 @@
           <button class="btn btn-ghost" id="changePasswordBtn" type="button">تغيير كلمة المرور</button>
           <button class="btn btn-ghost" id="sendResetBtn" type="button">أرسل رابط التغيير بالبريد</button>
           <div class="turnstile-box" id="tsPassword"></div>
-          <div class="turnstile-box" id="tsReset"></div>
           <span class="status" id="passwordStatus"></span>
         </div>
         <p class="hint" id="mailHint"></p>
@@ -206,8 +202,8 @@
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
 <script src="assets/js/turnstile.js?v=4f4ab64c"></script>
-<script src="assets/js/account.js?v=5cc9d5d8"></script>
-<script src="assets/js/profile.js?v=ae482438"></script>
+<script src="assets/js/account.js?v=bc1c3d11"></script>
+<script src="assets/js/profile.js?v=439fddc5"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
 <script src="assets/js/auth.js?v=fec2d471"></script>
