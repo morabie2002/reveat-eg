@@ -154,31 +154,36 @@ async function build() {
 async function stampAssets() {
   const { createHash } = await import('node:crypto');
   const htmlFiles = (await fs.readdir(ROOT)).filter((f) => f.endsWith('.html'));
-  const hashCache = new Map();
+  const hashes = new Map();
   const hashOf = async (rel) => {
-    if (hashCache.has(rel)) return hashCache.get(rel);
-    let h = '0';
+    if (hashes.has(rel)) return hashes.get(rel);
+    let h = null;
     try {
       const buf = await fs.readFile(path.join(ROOT, rel));
       h = createHash('sha1').update(buf).digest('hex').slice(0, 8);
     } catch { /* ملف غير موجود: نترك الرابط كما هو */ }
-    hashCache.set(rel, h);
+    hashes.set(rel, h);
     return h;
   };
   let stamped = 0;
   for (const file of htmlFiles) {
     const full = path.join(ROOT, file);
-    let html = await fs.readFile(full, 'utf8');
-    const original = html;
-    const re = /(src|href)="(assets\/(?:js|css)\/[^"?#]+)(?:\?v=[^"]*)?"/g;
-    const matches = [...html.matchAll(re)];
-    for (const m of matches) {
-      const rel = m[2];
-      const h = await hashOf(rel);
-      if (h === '0') continue;
-      html = html.replace(`${m[1]}="${m[2]}"`, `${m[1]}="${m[2]}?v=${h}"`);
-      html = html.replace(`${m[1]}="${m[2]}?v=${m[0].split('?v=')[1]}"`, `${m[1]}="${m[2]}?v=${h}"`);
-    }
+    const original = await fs.readFile(full, 'utf8');
+    // نجمع المسارات أولًا ثم نبني النسخة الجديدة بسطر واحد قابل للتحديث في كل بناء
+    const rels = new Set();
+    const scan = /(?:src|href)="(assets\/(?:js|css)\/[^"?#]+)/g;
+    let m;
+    while ((m = scan.exec(original)) !== null) rels.add(m[1]);
+    if (!rels.size) continue;
+    const map = new Map();
+    for (const rel of rels) map.set(rel, await hashOf(rel));
+    const html = original.replace(
+      /(src|href)="(assets\/(?:js|css)\/[^"?#]+)(?:\?v=[a-f0-9]*)?"/g,
+      (whole, attr, rel) => {
+        const h = map.get(rel);
+        return h ? `${attr}="${rel}?v=${h}"` : whole;
+      }
+    );
     if (html !== original) {
       await fs.writeFile(full, html, 'utf8');
       stamped++;
