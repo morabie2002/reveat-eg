@@ -622,7 +622,7 @@
     return window.Auth.freshSession().then(function (session) {
       if (!session) throw new Error('سجّل الدخول أولًا.');
       return window.Auth.client().then(function (c) {
-        return c.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: true });
+        return c.storage.from(bucket).upload(path, file, { contentType: file.type });
       });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
@@ -630,6 +630,16 @@
         return c.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       });
     });
+  }
+
+  /* حذف كائن قديم من المخزن إن كان من نفس المخزن */
+  function removeOldObject(bucket, url) {
+    if (!url || url.indexOf('/storage/v1/object/public/' + bucket + '/') < 0) return Promise.resolve();
+    var path = url.split('/storage/v1/object/public/' + bucket + '/')[1];
+    if (!path) return Promise.resolve();
+    return window.Auth.client().then(function (c) {
+      return c.storage.from(bucket).remove([decodeURIComponent(path)]);
+    }).catch(function () { /* لا نُفشل الحفظ بسبب تنظيف */ });
   }
 
   function bindCoverUpload() {
@@ -645,10 +655,16 @@
         if (!slug) { setStatus('coverStatus', 'افتح رواية أولًا.', 'err'); return; }
         setStatus('coverStatus', 'جارٍ الرفع…');
         var ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
-        uploadImage('covers', slug + '/cover.' + ext, file).then(function (url) {
+        var prev = (state.current && state.current.meta && state.current.meta.cover) || '';
+        uploadImage('covers', slug + '/cover-' + Date.now() + '.' + ext, file).then(function (url) {
           state.coverUrl = url;
+          return removeOldObject('covers', prev).then(function () { return url; });
           var img = $('coverPreview');
           if (img) { img.src = url + '?t=' + Date.now(); img.hidden = false; }
+          setStatus('coverStatus', 'تم الرفع. احفظ الرواية لتثبيت الغلاف.', 'ok');
+        }).then(function (url) {
+          var img2 = $('coverPreview');
+          if (img2) { img2.src = url; img2.hidden = false; }
           setStatus('coverStatus', 'تم الرفع. احفظ الرواية لتثبيت الغلاف.', 'ok');
         }).catch(function (err) {
           setStatus('coverStatus', 'فشل الرفع: ' + err.message, 'err');
@@ -757,7 +773,7 @@
         var chain = Promise.resolve('');
         if (coverFile) {
           var ext = coverFile.type === 'image/png' ? 'png' : (coverFile.type === 'image/webp' ? 'webp' : 'jpg');
-          chain = uploadImage('covers', slug + '/cover.' + ext, coverFile);
+          chain = uploadImage('covers', slug + '/cover-' + Date.now() + '.' + ext, coverFile);
         }
         chain.then(function (url) {
           if (url) meta.cover = url;
