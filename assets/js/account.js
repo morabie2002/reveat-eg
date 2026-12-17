@@ -50,7 +50,7 @@
       var staff = profile && (profile.role === 'owner' || profile.role === 'admin' ||
         (profile.permissions || []).indexOf('comments.moderate') > -1 ||
         (profile.permissions || []).indexOf('novels.manage') > -1);
-      $('adminLink').hidden = !staff;
+      if ($('adminLink')) $('adminLink').hidden = !staff;
       var hint = $('authHint');
       if (hint) hint.hidden = true;
       if (window.ProfilePage) window.ProfilePage.load(session, profile);
