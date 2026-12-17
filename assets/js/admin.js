@@ -377,6 +377,7 @@
       .then(function (res) {
         state.chapterSha = res.content.sha;
         setStatus('chapterStatus', 'تم الحفظ. النشر التلقائي يبدأ الآن.', 'ok');
+        syncCatalog(slug, chapterIdFromFile(state.chapterFile), true);
         return loadNovels();
       })
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحفظ: ' + err.message, 'err'); });
@@ -391,7 +392,7 @@
     var text = '---\ntitle: الفصل ' + next + '\ndate: ' + today + '\n---\nاكتب نص الفصل هنا.\n\nفقرة ثانية.\n';
     setStatus('chaptersStatus', 'جارٍ إنشاء الفصل…');
     putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, text, 'فصل جديد: ' + slug + ' / ' + name, null)
-      .then(function () { return openChapters(slug); })
+      .then(function () { syncCatalog(slug, chapterIdFromFile(name), true); return openChapters(slug); })
       .then(function () { return openChapter(name); })
       .catch(function (err) { setStatus('chaptersStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
   }
@@ -405,6 +406,7 @@
       'حذف فصل: ' + state.chapterFile)
       .then(function () {
         $('chapterEditor').hidden = true;
+        syncCatalog(slug, chapterIdFromFile(state.chapterFile), false);
         return openChapters(slug);
       })
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحذف: ' + err.message, 'err'); });
@@ -801,6 +803,30 @@
     refreshComments();
   }
 
+
+  /* ---------- مزامنة كتالوج الفصول مع القاعدة (اختيارية وغير معطِّلة) ----------
+     الكتالوج هو ما يسمح للقاعدة برفض قراءات لفصول غير موجودة.
+     لو لم تكن جلسة Supabase متاحة نكمل بدون مزامنة. */
+  function chapterIdFromFile(file) {
+    return String(file || '').replace(/\.[^.]+$/, '');
+  }
+
+  function syncCatalog(slug, chapterId, present) {
+    if (!window.Auth || !window.Auth.configured()) return Promise.resolve();
+    return window.Auth.getSession().then(function (session) {
+      if (!session) return null;
+      return window.Auth.client().then(function (c) {
+        if (present) {
+          return c.from('chapter_catalog').upsert(
+            { novel_slug: slug, chapter_id: String(chapterId) },
+            { onConflict: 'novel_slug,chapter_id' }
+          );
+        }
+        return c.from('chapter_catalog').delete()
+          .eq('novel_slug', slug).eq('chapter_id', String(chapterId));
+      });
+    }).catch(function () { /* المزامنة ليست حرجة */ });
+  }
 
   /* ---------- منح الألقاب والشارات ---------- */
   var grantState = { users: [], current: null };
