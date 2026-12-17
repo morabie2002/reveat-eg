@@ -18,6 +18,9 @@
     || /(^|[#&?])type=(signup|recovery|email_change|magiclink|invite|email)$/.test(raw);
   if (!authish) return;
 
-  var target = 'account.html' + (location.search || '') + (location.hash || '');
+  // المسار النسبي يجب أن يبقى داخل مجلد الموقع (قد يكون جذر النطاق أو مجلدًا)
+  var dir = path.replace(/[^/]*$/, '');
+  if (!dir) dir = '/';
+  var target = dir + 'account.html' + (location.search || '') + (location.hash || '');
   location.replace(target);
 })();
