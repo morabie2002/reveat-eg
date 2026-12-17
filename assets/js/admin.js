@@ -144,6 +144,12 @@
           var err = new Error(j.error || ('فشل الطلب (' + r.status + ')'));
           err.code = j.code;
           err.status = r.status;
+          // جلسة ميتة: اخرج إلى بوابة الدخول برسالة واضحة بدل لوحة فارغة
+          if (j.code === 'BAD_SESSION' || j.code === 'NO_SESSION' || r.status === 401) {
+            try { sessionStorage.setItem('admin.notice', 'انتهت الجلسة. سجّل الدخول من جديد.'); } catch (e) {}
+            if (window.Auth && window.Auth.signOut) window.Auth.signOut().then(function () { location.reload(); });
+            else location.reload();
+          }
           throw err;
         }
         return j;
@@ -841,6 +847,10 @@
 
     notice.hidden = true;
     gate.hidden = false;
+    try {
+      var saved = sessionStorage.getItem('admin.notice');
+      if (saved) { sessionStorage.removeItem('admin.notice'); setStatus('gateStatus', saved, 'err'); }
+    } catch (e) {}
     document.querySelector('.admin-tabs').hidden = true;
     document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = true; });
 
