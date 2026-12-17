@@ -22,7 +22,8 @@
   }
 
   function badgesMarkup(novel, limit) {
-    var list = App.novelBadges(novel);
+    // شارة الحالة تُعرض منفصلة، فلا نكرّرها
+    var list = App.novelBadges(novel).filter(function (b) { return b.cls !== 'badge-status-completed'; });
     if (limit) list = list.slice(0, limit);
     return list.map(function (b) {
       return '<span class="badge ' + b.cls + '">' + b.label + '</span>';
@@ -189,10 +190,13 @@
     return hay.indexOf(q.toLowerCase()) > -1;
   }
 
+  function libraryPool() {
+    return state.novels.filter(function (n) { return n.slug !== state.heroSlug; });
+  }
+
   function renderGrid() {
     var grid = document.getElementById('novelGrid');
-    var pool = state.novels.filter(function (n) { return n.slug !== state.heroSlug; });
-    var list = pool.filter(matches);
+    var list = libraryPool().filter(matches);
     document.getElementById('emptyState').hidden = list.length > 0;
 
     grid.innerHTML = list.map(function (n) {
@@ -225,7 +229,7 @@
     renderResume(state.novels);
     renderUpdates(state.novels);
     state.labels = App.categoryLabels(lib);
-    renderChips(state.novels, lib.categories);
+    renderChips(libraryPool(), lib.categories);
     renderGrid();
 
     var input = document.getElementById('searchInput');
