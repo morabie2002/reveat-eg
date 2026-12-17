@@ -689,7 +689,7 @@
     setStatus('cmtStatus', 'جارٍ تحميل التعليقات…');
     window.Auth.client().then(function (c) {
       var q = c.from('comments')
-        .select('id, novel_slug, chapter_id, body, status, created_at, profiles(display_name)')
+        .select('id, novel_slug, chapter_id, body, status, created_at, profiles!comments_user_id_fkey(display_name)')
         .order('created_at', { ascending: false })
         .limit(100);
       if (cmtState.filter !== 'all') q = q.eq('status', cmtState.filter);
