@@ -829,6 +829,9 @@
         }).then(function () {
           return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', 'الفصل الأول. اكتب هنا.\n\nفقرة ثانية.', 'أول فصل: ' + slug, null);
         }).then(function () {
+          /* أول فصل: يُسجّل في الكتالوج فورًا حتى تُقبل قراءته. */
+          return syncCatalog(slug, '1', true);
+        }).then(function () {
           closeModal();
           modalState.coverFile = null;
           return loadNovels();
