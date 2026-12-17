@@ -178,9 +178,9 @@
     <section class="card">
       <div class="card-head">
         <h2>الإحصاءات</h2>
-        <span class="pill-mode readonly">لا بيانات بعد</span>
+        <span class="pill-mode readonly">أرقام من القاعدة</span>
       </div>
-      <p class="hint">هذه شاشة الشكل النهائي: الأرقام تصل من قاعدة البيانات (Supabase) عبر سياسات RLS، ولا تُعرض أي أرقام حتى يُربط المشروع. لا توجد بيانات تجريبية هنا.</p>
+      <p class="hint">الأرقام تُحسب من قاعدة البيانات عبر سياسات RLS، ولا تُعرض أي أرقام مُختلقة. أي رقم يظهر هنا مصدره صفوف حقيقية.</p>
       <div class="kpi-grid">
         <div class="kpi"><span>قرّاء اليوم</span><strong>—</strong><small>جلسات قراءة فريدة</small></div>
         <div class="kpi"><span>فصول تُقرأ يومياً</span><strong>—</strong><small>مجموع الفصول المفتوحة</small></div>
@@ -214,7 +214,7 @@
         <h2>مراجعة تعليقات القرّاء</h2>
         <span class="pill-mode">RLS في القاعدة</span>
       </div>
-      <p class="hint">التعليقات تُحفظ بحالة «قيد المراجعة» ولا يراها القارئ قبل الاعتماد. القاعدة هي التي تفرض ذلك: القراءة العامة تُرجع المعتمد فقط، والاعتماد والرفض والحذف يحتاج صلاحية <code>comments.moderate</code>. هذه الصفحة واجهة فقط.</p>
+      <p class="hint">التعليقات تُنشر فورًا. التعليق الذي يحتوي كلمة من قائمة المنع يُحفظ بحالة «قيد المراجعة» ولا يظهر للقارئ حتى تعتمده. القاعدة هي التي تفرض ذلك: القراءة العامة تُرجع المنشور فقط، والاعتماد والرفض والحذف يحتاج صلاحية <code>comments.moderate</code>. هذه الصفحة واجهة فقط.</p>
       <div class="cmt-filters" id="cmtFilters" role="tablist">
         <button class="chip" data-filter="pending" type="button">قيد المراجعة</button>
         <button class="chip" data-filter="approved" type="button">معتمد</button>
