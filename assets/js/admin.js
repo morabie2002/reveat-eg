@@ -385,6 +385,45 @@
     });
   }
 
+
+  /* منتقي التصنيفات: من القائمة المعرّفة فقط، فلا تكرار ولا أخطاء إملائية */
+  function genreOptions() {
+    var out = [];
+    (catsState.list || []).forEach(function (c) {
+      out.push({ label: c.label, parent: true });
+      (c.children || []).forEach(function (k) { out.push({ label: k.label, parent: false }); });
+    });
+    return out;
+  }
+
+  function renderGenrePicker(selected) {
+    var box = $('nGenresPicker');
+    if (!box) return;
+    var opts = genreOptions();
+    var chosen = selected || [];
+    // أي تصنيف قديم غير موجود في القائمة يظهر محددًا حتى لا يضيع بصمت
+    chosen.forEach(function (g) {
+      if (!opts.some(function (o) { return o.label === g; })) opts.push({ label: g, parent: false, legacy: true });
+    });
+    if (!opts.length) {
+      box.innerHTML = '<p class="hint">لا تصنيفات معرّفة بعد. أضفها من بطاقة «التصنيفات».</p>';
+      return;
+    }
+    box.innerHTML = opts.map(function (o) {
+      var id = 'g_' + o.label.replace(/\s+/g, '_');
+      var on = chosen.indexOf(o.label) > -1;
+      return '<label class="genre-item"><input type="checkbox" value="' + esc(o.label) + '"' + (on ? ' checked' : '') + '> ' + esc(o.label) + '</label>';
+    }).join('');
+  }
+
+  function pickedGenres() {
+    var box = $('nGenresPicker');
+    if (!box) return [];
+    return Array.prototype.slice.call(box.querySelectorAll('input[type=checkbox]'))
+      .filter(function (i) { return i.checked; })
+      .map(function (i) { return i.value; });
+  }
+
   function openNovel(slug) {
     var n = state.novels.filter(function (x) { return x.slug === slug; })[0];
     if (!n) return;
@@ -395,7 +434,11 @@
     $('nAuthor').value = m.author || '';
     $('nStatus').value = m.status === 'completed' ? 'completed' : 'ongoing';
     $('nPublished').value = m.published || '';
-    $('nGenres').value = (m.genres || []).join('، ');
+    renderGenrePicker(m.genres || []);
+    var slugLine = $('nSlugLine');
+    if (slugLine) {
+      slugLine.textContent = 'معرّف الرواية في الرابط: ' + n.slug + ' (ثابت بعد الإنشاء)';
+    }
     $('nCover').value = m.cover || '';
     $('nExcerpt').value = m.excerpt || '';
     $('nDescription').value = m.description || '';
@@ -412,7 +455,7 @@
       author: $('nAuthor').value.trim(),
       cover: $('nCover').value.trim(),
       status: $('nStatus').value,
-      genres: $('nGenres').value.split(/[،,]/).map(function (s) { return s.trim(); }).filter(Boolean),
+      genres: pickedGenres(),
       excerpt: $('nExcerpt').value.trim(),
       description: $('nDescription').value.trim(),
       published: $('nPublished').value.trim()

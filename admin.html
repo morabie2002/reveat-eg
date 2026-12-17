@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=747d6fea">
+<link rel="stylesheet" href="assets/css/style.css?v=782b89f8">
 </head>
 <body class="page-admin">
 
@@ -160,7 +160,9 @@
         </select>
       </div>
       <div class="field"><label for="nPublished">تاريخ أول نشر (سنة-شهر-يوم)</label><input id="nPublished" dir="ltr" placeholder="2026-12-01"></div>
-      <div class="field"><label for="nGenres">التصنيفات (مفصولة بفاصلة)</label><input id="nGenres" placeholder="فانتازيا، مغامرة"></div>
+      <div class="field"><label>التصنيفات</label><div id="nGenresPicker" class="genre-picker"></div>
+        <p class="hint" id="nGenresHint">اختر من التصنيفات المعرّفة. لإضافة تصنيف جديد استخدم بطاقة «التصنيفات» أعلاه.</p></div>
+      <p class="hint" id="nSlugLine"></p>
       <div class="field"><label for="nCover">مسار الغلاف</label><input id="nCover" dir="ltr" placeholder="assets/covers/my-novel.jpg"></div>
     </div>
     <div class="field"><label for="nExcerpt">سطر التعريف (يظهر في البطاقة المميزة)</label><input id="nExcerpt"></div>
@@ -379,7 +381,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=40ea524d"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=dfde8c46"></script>
+<script src="assets/js/admin.js?v=be41a57d"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>
