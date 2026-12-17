@@ -1060,14 +1060,16 @@
       todayRows.forEach(function (x) { readers[x.user_id] = 1; });
       var perNovel = {};
       rows.forEach(function (x) { perNovel[x.novel_slug] = (perNovel[x.novel_slug] || 0) + 1; });
-      var topSlug = '', topCount = 0;
+      var topCount = 0, topSlugs = [];
       Object.keys(perNovel).forEach(function (k) {
-        if (perNovel[k] > topCount) { topCount = perNovel[k]; topSlug = k; }
+        if (perNovel[k] > topCount) { topCount = perNovel[k]; topSlugs = [k]; }
+        else if (perNovel[k] === topCount) { topSlugs.push(k); }
       });
+      topSlugs.sort();
       var done = rows.filter(function (x) { return x.completed === true; }).length;
       elR.textContent = String(Object.keys(readers).length);
       elC.textContent = String(todayRows.length);
-      elN.textContent = topSlug ? (topSlug + ' (' + topCount + ')') : 'لا قراءات';
+      elN.textContent = topSlugs.length ? (topSlugs.join(' / ') + ' (' + topCount + ')') : 'لا قراءات';
       elP.textContent = rows.length ? (Math.round((done / rows.length) * 100) + '٪') : 'لا قراءات';
       setStatus('statsStatus', rows.length
         ? 'مصدر الأرقام: ' + rows.length + ' صف قراءة خلال آخر 7 أيام.'
