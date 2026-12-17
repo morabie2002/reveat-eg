@@ -847,6 +847,7 @@
 
     notice.hidden = true;
     gate.hidden = false;
+    if (window.TurnstileGate) window.TurnstileGate.mount('gateTurnstile');
     try {
       var saved = sessionStorage.getItem('admin.notice');
       if (saved) { sessionStorage.removeItem('admin.notice'); setStatus('gateStatus', saved, 'err'); }
@@ -868,8 +869,10 @@
       var email = $('gateEmail').value.trim();
       var pass = $('gatePass').value;
       if (!email || !pass) { setStatus('gateStatus', 'أدخل البريد وكلمة المرور', 'err'); return; }
+      var tsMsg = window.TurnstileGate ? window.TurnstileGate.requireToken('gateTurnstile') : '';
+      if (tsMsg) { setStatus('gateStatus', tsMsg, 'err'); return; }
       setStatus('gateStatus', 'جارٍ تسجيل الدخول…');
-      window.Auth.signIn(email, pass).then(function (session) {
+      window.Auth.signIn(email, pass, window.TurnstileGate ? window.TurnstileGate.token('gateTurnstile') : '').then(function (session) {
         authState.session = session;
         setStatus('gateStatus', 'تم تسجيل الدخول.', 'ok');
         $('gatePass').value = '';
