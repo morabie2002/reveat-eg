@@ -78,7 +78,9 @@
         '<div class="novel-top">' +
           '<div class="hero-cover"><img src="' + App.esc(novel.cover) + '" alt="غلاف ' + App.esc(novel.title) + '" width="464" height="696" fetchpriority="high" decoding="async"></div>' +
           '<div class="novel-head">' +
-            '<h1>' + App.esc(novel.title) + '</h1>' +
+            '<h1>' + App.esc(novel.title) +
+              (window.Report ? window.Report.button('novel', novel.slug, novel.title, 'report-inline') : '') +
+            '</h1>' +
             ((novel.altTitles && novel.altTitles.length)
               ? '<p class="novel-alt">تُعرف أيضاً بـ ' + novel.altTitles.map(function (t) {
                   return '<span>' + App.esc(t) + '</span>';

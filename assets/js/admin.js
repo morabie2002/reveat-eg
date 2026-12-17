@@ -476,6 +476,7 @@
       refreshModerators();
       refreshComments();
       refreshGrantUsers();
+      refreshReports();
     });
   }
 
@@ -931,6 +932,129 @@
     refreshGrantUsers();
   }
 
+
+  /* ---------- البلاغات ---------- */
+  var reportState = { status: 'open', type: 'all', busy: false };
+
+  var REASON_LABELS = {
+    spam: 'سبام/إعلان', abuse: 'إساءة أو بذيء', copyright: 'حقوق نشر',
+    broken: 'ناقص أو خاطئ', other: 'آخر'
+  };
+  var TYPE_LABELS = { novel: 'رواية', chapter: 'فصل', comment: 'تعليق', donation: 'تبرع' };
+
+  function reportLink(type, itemId) {
+    if (type === 'novel') return 'novel.html?n=' + encodeURIComponent(itemId);
+    if (type === 'chapter') {
+      var p = String(itemId).split('|');
+      return 'reader.html?n=' + encodeURIComponent(p[0] || '') + '&c=' + encodeURIComponent(p[1] || '');
+    }
+    return '';
+  }
+
+  function renderReports(rows) {
+    var box = $('reportsList');
+    if (!rows.length) { box.innerHTML = '<p class="hint">لا بلاغات في هذا التصنيف.</p>'; return; }
+    box.innerHTML = rows.map(function (r) {
+      var who = (r.profiles && (r.profiles.display_name || r.profiles.email)) || r.user_id;
+      var link = reportLink(r.item_type, r.item_id);
+      return '<div class="report-row" data-id="' + esc(r.id) + '">' +
+        '<div class="report-meta">' +
+          '<span class="report-type">' + esc(TYPE_LABELS[r.item_type] || r.item_type) + '</span>' +
+          '<span class="report-reason">' + esc(REASON_LABELS[r.reason] || r.reason) + '</span>' +
+          '<span class="report-item" dir="ltr">' + esc(r.item_id) + '</span>' +
+          '<span class="report-status report-' + esc(r.status) + '">' +
+            (r.status === 'open' ? 'مفتوح' : r.status === 'resolved' ? 'تم الحل' : 'تم التجاهل') + '</span>' +
+        '</div>' +
+        (r.note ? '<p class="report-note">' + esc(r.note) + '</p>' : '') +
+        '<div class="report-foot">' +
+          '<span class="report-who">أبلغ: ' + esc(who) + '</span>' +
+          (link ? '<a class="btn btn-ghost" href="' + link + '" target="_blank" rel="noopener">افتح العنصر</a>' : '') +
+          '<button class="btn btn-primary" data-ract="resolved" type="button">تم الحل</button>' +
+          '<button class="btn btn-ghost" data-ract="dismissed" type="button">تجاهل</button>' +
+          '<span class="status" data-row-status></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    bindReports();
+  }
+
+  function bindReports() {
+    document.querySelectorAll('#reportsList [data-ract]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (reportState.busy) return;
+        var row = btn.closest('.report-row');
+        var st = row.querySelector('[data-row-status]');
+        reportState.busy = true;
+        st.className = 'status';
+        st.textContent = 'جارٍ التنفيذ…';
+        window.Auth.client().then(function (c) {
+          return c.from('reports')
+            .update({ status: btn.dataset.ract, resolved_by: authState.session.user.id, resolved_at: new Date().toISOString() })
+            .eq('id', row.dataset.id).select('id');
+        }).then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          if (Array.isArray(res.data) && res.data.length === 0) throw new Error('لم يتغيّر أي صف — القاعدة رفضت العملية.');
+          return refreshReports();
+        }).catch(function (err) {
+          st.className = 'status err';
+          st.textContent = 'فشل: ' + err.message;
+        }).then(function () { reportState.busy = false; });
+      });
+    });
+  }
+
+  function refreshReports() {
+    var box = $('reportsList');
+    if (!box) return;
+    if (!window.Auth || !window.Auth.configured()) { box.innerHTML = ''; setStatus('reportsStatus', 'يحتاج اتصال Supabase.'); return; }
+    if (!authState.session) { box.innerHTML = ''; setStatus('reportsStatus', 'سجّل الدخول لعرض البلاغات.'); return; }
+    setStatus('reportsStatus', 'جارٍ التحميل…');
+    window.Auth.client().then(function (c) {
+      var q = c.from('reports')
+        .select('id, item_type, item_id, reason, note, status, created_at, user_id, profiles(display_name, email)')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (reportState.status !== 'all') q = q.eq('status', reportState.status);
+      if (reportState.type !== 'all') q = q.eq('item_type', reportState.type);
+      return q;
+    }).then(function (res) {
+      if (res.error) {
+        var m = res.error.message || '';
+        if (/does not exist|schema cache|42P01|PGRST205/i.test(m)) {
+          box.innerHTML = '';
+          setStatus('reportsStatus', 'جدول البلاغات غير موجود بعد. نفّذ supabase/reports.sql.', 'err');
+          return;
+        }
+        throw new Error(m);
+      }
+      renderReports(res.data || []);
+      setStatus('reportsStatus', 'عدد البلاغات: ' + (res.data || []).length);
+    }).catch(function (err) {
+      box.innerHTML = '';
+      setStatus('reportsStatus', 'تعذّر التحميل: ' + err.message, 'err');
+    });
+  }
+
+  function initReports() {
+    var f = $('reportFilters');
+    if (f) f.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rstatus]');
+      if (!b) return;
+      reportState.status = b.dataset.rstatus;
+      f.querySelectorAll('[data-rstatus]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      refreshReports();
+    });
+    var t = $('reportTypeFilters');
+    if (t) t.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rtype]');
+      if (!b) return;
+      reportState.type = b.dataset.rtype;
+      t.querySelectorAll('[data-rtype]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      refreshReports();
+    });
+    refreshReports();
+  }
+
   /* ---------- ربط الأحداث ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     initTabs();
@@ -938,6 +1062,7 @@
     initModerators();
     initComments();
     initGrants();
+    initReports();
     loadConfigForm();
 
     $('saveCfg').addEventListener('click', function () {

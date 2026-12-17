@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=d71d7888">
+<link rel="stylesheet" href="assets/css/style.css?v=cb1ddbf8">
 </head>
 <body class="page-admin">
 
@@ -66,6 +66,7 @@
     <button class="admin-tab" data-tab="mods" role="tab" aria-selected="false" type="button">المشرفون</button>
     <button class="admin-tab" data-tab="comments" role="tab" aria-selected="false" type="button">التعليقات</button>
     <button class="admin-tab" data-tab="grants" role="tab" aria-selected="false" type="button">الألقاب والشارات</button>
+    <button class="admin-tab" data-tab="reports" role="tab" aria-selected="false" type="button">البلاغات</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
   </nav>
@@ -272,6 +273,31 @@
     </section>
   </div>
 
+  <div class="tab-panel" id="tab-reports" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>بلاغات القرّاء</h2>
+        <span class="pill-mode">RLS في القاعدة</span>
+      </div>
+      <p class="hint">كل مستخدم يرى بلاغاته فقط، والإدارة ترى الجميع. البلاغ لا يحذف شيئًا تلقائيًا — القرار لك.</p>
+      <div class="cmt-filters" id="reportFilters">
+        <button class="chip is-active" data-rstatus="open" type="button">مفتوحة</button>
+        <button class="chip" data-rstatus="resolved" type="button">تم حلها</button>
+        <button class="chip" data-rstatus="dismissed" type="button">تم تجاهلها</button>
+        <button class="chip" data-rstatus="all" type="button">الكل</button>
+      </div>
+      <div class="cmt-filters" id="reportTypeFilters">
+        <button class="chip is-active" data-rtype="all" type="button">كل الأنواع</button>
+        <button class="chip" data-rtype="comment" type="button">تعليقات</button>
+        <button class="chip" data-rtype="novel" type="button">روايات</button>
+        <button class="chip" data-rtype="chapter" type="button">فصول</button>
+        <button class="chip" data-rtype="donation" type="button">تبرعات</button>
+      </div>
+      <p class="status" id="reportsStatus"></p>
+      <div id="reportsList"></div>
+    </section>
+  </div>
+
   <div class="tab-panel" id="tab-account" hidden>
     <section class="card">
       <div class="card-head">
@@ -310,7 +336,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=e65f09f5"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=d11f2413"></script>
+<script src="assets/js/admin.js?v=d7f011ed"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

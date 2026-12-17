@@ -254,6 +254,15 @@
         persist();
       }
       els.progressBar.style.width = (scrollPercent() * 100).toFixed(1) + '%';
+      if (window.Report) {
+        var host = document.querySelector('.reader-meta, .chapter-meta, .reader-body');
+        if (host) {
+          var btn = document.createElement('div');
+          btn.className = 'chapter-report';
+          btn.innerHTML = window.Report.button('chapter', novel.slug + '|' + chapter.id, novel.title + ' — ' + chapter.title);
+          host.appendChild(btn);
+        }
+      }
       if (window.Comments) window.Comments.mount({ slug: novel.slug, scope: 'chapter', chapterId: chapter.id, containerId: 'commentsSection', title: 'تعليقات على هذا الفصل', placeholder: 'اكتب تعليقك على هذا الفصل…' });
       recordOpen(novel, chapter);
       initReadTracking(novel, chapter);

@@ -37,14 +37,16 @@
   function submit(slug, scope, chapterId, body, userId) {
     if (!userId) return Promise.reject(new Error('سجّل الدخول أولًا.'));
     return client().then(function (c) {
+      // التعليق يُنشر فورًا، إلا إذا أوقعه مرشّح الكلمات فيذهب للمراجعة
+      var flagged = !!(window.Profanity && window.Profanity.check(body));
       return c.from('comments').insert({
         user_id: userId,
         novel_slug: slug,
         scope: scope,
         chapter_id: String(chapterId),
         body: body,
-        status: 'pending'
-      }).select('id').single();
+        status: flagged ? 'pending' : 'approved'
+      }).select('id, status').single();
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       return res.data;
@@ -69,7 +71,8 @@
       return '<li class="comment"><div class="comment-head"><span class="comment-name">' + esc(name) +
         '</span><span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
         '<p class="comment-body">' + esc(r.body) + '</p>' +
-        '<div class="reactions" data-cid="' + esc(r.id) + '"></div></li>';
+        '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
+        (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') + '</div></li>';
     }).join('');
 
     var count = rows.length;
@@ -95,10 +98,14 @@
       var st = box.querySelector('#commentStatus');
       st.className = 'status';
       st.textContent = 'جارٍ الإرسال…';
-      submit(slug, scope, chapterId, body, session && session.user ? session.user.id : null).then(function () {
+      submit(slug, scope, chapterId, body, session && session.user ? session.user.id : null).then(function (row) {
+        var pending = row && row.status === 'pending';
         st.className = 'status ok';
-        st.textContent = 'وصل تعليقك، وسيظهر بعد المراجعة.';
+        st.textContent = pending
+          ? 'تعليقك في قائمة المراجعة لأنه يحتوي على كلمات قد تكون غير مناسبة.'
+          : 'نُشر تعليقك.';
         box.querySelector('#commentBody').value = '';
+        if (!pending) setTimeout(function () { window.location.reload(); }, 700);
       }).catch(function (err) {
         st.className = 'status err';
         st.textContent = 'تعذّر الإرسال: ' + err.message;
@@ -175,6 +182,7 @@
       var box = document.getElementById(opts.containerId || 'commentsSection');
       if (!box) return;
       if (!configured()) { box.hidden = true; box.innerHTML = ''; return; }
+      if (window.Profanity) window.Profanity.load();
       var scope = opts.scope || 'chapter';
       var chapterId = scope === 'novel' ? '' : String(opts.chapterId);
       Promise.all([
