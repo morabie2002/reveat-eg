@@ -643,45 +643,49 @@
     }
   }
 
-  /* هل الكائن ما زال في المخزن؟ الحذف الممنوع يعود بقائمة فارغة بلا خطأ،
-     لذلك نتأكد من الوجود بدل أن نعلن نجاحًا كاذبًا. */
-  function objectExists(bucket, path) {
-    return window.Auth.client().then(function (c) {
-      return c.storage.from(bucket).download(path);
-    }).then(function (r) { return !!(r && r.data); })
-      .catch(function () { return false; });
+  /* حذف الكائن القديم.
+     الحذف المباشر من المتصفح ممنوع (لا سياسة قراءة على الكائنات)، فالمسار
+     المعتمد هو عملية rm-object في الدالة بمفتاح الخدمة.
+     "الكائن غير موجود" يعني أنه محذوف فعلًا، وليس فشلًا.
+     ملاحظة: فحص الوجود عبر التنزيل غير موثوق لأن شبكة التخزين تخدم نسخة
+     مخزّنة مؤقتًا بعد الحذف، لذلك لا نبني القرار عليه. */
+  function looksMissing(message) {
+    var m = String(message || '');
+    return m.indexOf('NoSuchKey') > -1 || m.indexOf('not_found') > -1 || m.indexOf('Object not found') > -1;
   }
 
-  /* الحذف المباشر ممنوع على العميل (لا سياسة قراءة على المخزن)،
-     فنجرّبه ثم نلجأ إلى الدالة إن كانت تدعم حذف الكائن. */
   function removeOldObject(bucket, url) {
     if (!url || url.indexOf('/storage/v1/object/public/' + bucket + '/') < 0) {
       return Promise.resolve({ deleted: true, skipped: true });
     }
     var path = decodeURIComponent(url.split('/storage/v1/object/public/' + bucket + '/')[1] || '');
     if (!path) return Promise.resolve({ deleted: true, skipped: true });
-    var direct = window.Auth.client().then(function (c) {
+
+    if (useFn()) {
+      return fnCall({ op: 'rm-object', bucket: bucket, object: path }).then(function () {
+        return { deleted: true, path: path };
+      }).catch(function (err) {
+        var msg = (err && err.message) || String(err);
+        if (looksMissing(msg)) return { deleted: true, path: path, alreadyGone: true };
+        logLeftover(bucket, path, msg);
+        return { deleted: false, path: path, why: msg };
+      });
+    }
+
+    return window.Auth.client().then(function (c) {
       return c.storage.from(bucket).remove([path]);
     }).then(function (res) {
-      if (res && res.error) return { deleted: false, why: res.error.message };
-      if (res && res.data && res.data.length) return { deleted: true };
-      return objectExists(bucket, path).then(function (still) {
-        return still ? { deleted: false, why: 'refused' } : { deleted: true };
-      });
+      if (res && res.error) {
+        logLeftover(bucket, path, res.error.message);
+        return { deleted: false, path: path };
+      }
+      if (res && res.data && res.data.length) return { deleted: true, path: path };
+      logLeftover(bucket, path, 'refused');
+      return { deleted: false, path: path };
     }).catch(function (err) {
-      return { deleted: false, why: (err && err.message) || String(err) };
-    });
-    return direct.then(function (r) {
-      if (r.deleted) return { deleted: true, path: path };
-      if (!useFn()) return { deleted: false, path: path, why: r.why };
-      return fnCall({ op: 'rm-object', bucket: bucket, object: path }).then(function () {
-        return { deleted: true, path: path, viaFunction: true };
-      }).catch(function (err) {
-        return { deleted: false, path: path, why: (err && err.message) || r.why };
-      });
-    }).then(function (r) {
-      if (r.deleted === false) logLeftover(bucket, path, r.why || 'unknown');
-      return r;
+      var msg = (err && err.message) || String(err);
+      logLeftover(bucket, path, msg);
+      return { deleted: false, path: path, why: msg };
     });
   }
 

@@ -253,8 +253,11 @@ Deno.serve(async (req) => {
       });
       if (!r.ok) {
         const t = await r.text().catch(() => '');
-        return fail(r.status === 404 ? 404 : 500, 'STORAGE_DELETE',
-          'لم يُحذف الكائن: ' + String(t).slice(0, 200), { bucket, object });
+        // حذف كائن غير موجود = نجاح: النتيجة المطلوبة (لا كائن) متحققة أصلًا.
+        if (t.indexOf('NoSuchKey') > -1 || t.indexOf('not_found') > -1) {
+          return json(200, { ok: true, bucket, object, alreadyGone: true });
+        }
+        return fail(500, 'STORAGE_DELETE', 'لم يُحذف الكائن: ' + String(t).slice(0, 200), { bucket, object });
       }
       return json(200, { ok: true, bucket, object, by: user.id });
     }
