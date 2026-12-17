@@ -861,7 +861,10 @@
       if (!useFn()) return null;
       return fnCall({ op: 'rm-novel-media', slug: n.slug }).then(function (j) {
         if (j && j.failed && j.failed.length && window.console) {
-          console.warn('[storage] بقيت صور لم تُحذف', n.slug, j.failed);
+          console.warn('[storage] بقيت صور أو صفوف لم تُحذف', n.slug, j.failed);
+        }
+        if (j && typeof j.readsDeleted === 'number' && window.console) {
+          console.info('[storage] حُذفت صفوف قراءة الرواية', n.slug, j.readsDeleted);
         }
         return j;
       }).catch(function (err) {
