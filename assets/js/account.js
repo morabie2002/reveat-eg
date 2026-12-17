@@ -216,6 +216,11 @@
       resendNote('أُرسلت رسالة قبل قليل. انتظر ' + Math.ceil(left / 1000) + ' ثانية قبل طلب أخرى.', 'err');
       return;
     }
+    var gateR = window.TurnstileGate;
+    if (gateR) {
+      var msgR = gateR.requireToken('tsResend');
+      if (msgR) { resendNote(msgR, 'err'); return; }
+    }
     resendNote('جارٍ الإرسال…');
     // الحدّ الحقيقي في القاعدة: عدّاد واحد لكل مستخدم عبر كل الإجراءات
     window.Auth.checkAuthEmail('resend', email).then(function (r) {
@@ -228,7 +233,7 @@
         e.limited = true;
         throw e;
       }
-      return window.Auth.resendConfirmation(email, '');
+      return window.Auth.resendConfirmation(email, gateR ? gateR.token('tsResend') : '');
     })
       .then(function () {
         try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
