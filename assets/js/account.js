@@ -29,7 +29,6 @@
     });
     if (window.TurnstileGate) {
       window.TurnstileGate.mount(signin ? 'signinTurnstile' : 'signupTurnstile');
-      window.TurnstileGate.mount('tsResend');
     }
 
   }
@@ -227,13 +226,15 @@
       return;
     }
     var gateR = window.TurnstileGate;
-    if (gateR) {
-      var msgR = gateR.requireToken('tsResend');
-      if (msgR) { resendNote(msgR, 'err'); return; }
-    }
-    resendNote('جارٍ الإرسال…');
+    var boxR = document.getElementById('tsResend');
+    if (boxR && boxR.hidden) boxR.hidden = false;
+    resendNote('جارٍ التحقق…');
+    // ودجة إعادة الإرسال تُركّب عند الطلب ثم ننتظر رمزها
+    var tokenR = gateR ? gateR.ensureToken('tsResend', 12000) : Promise.resolve('');
     // الحدّ الحقيقي في القاعدة: عدّاد واحد لكل مستخدم عبر كل الإجراءات
-    window.Auth.checkAuthEmail('resend', email).then(function (r) {
+    Promise.all([window.Auth.checkAuthEmail('resend', email), tokenR]).then(function (pair) {
+      var r = pair[0];
+      var tok = pair[1];
       if (r && r.ok === false) {
         var mins = Math.ceil((r.wait_seconds || 60) / 60);
         var why = r.reason === 'hourly'
@@ -243,7 +244,12 @@
         e.limited = true;
         throw e;
       }
-      return window.Auth.resendConfirmation(email, gateR ? gateR.token('tsResend') : '');
+      if (gateR && !tok) {
+        var e2 = new Error('أكمل التحقق من الإنسان ثم اضغط الزر مرة أخرى.');
+        e2.limited = true;
+        throw e2;
+      }
+      return window.Auth.resendConfirmation(email, tok || '');
     })
       .then(function () {
         try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
