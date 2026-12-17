@@ -445,9 +445,15 @@
     if (slugLine) {
       slugLine.textContent = 'معرّف الرواية في الرابط: ' + n.slug + ' (ثابت بعد الإنشاء)';
     }
-    $('nCover').value = m.cover || '';
+
     $('nExcerpt').value = m.excerpt || '';
     $('nDescription').value = m.description || '';
+    state.coverUrl = m.cover || '';
+    var pv = $('coverPreview');
+    if (pv) {
+      if (m.cover) { pv.src = m.cover; pv.hidden = false; } else { pv.hidden = true; pv.removeAttribute('src'); }
+    }
+    setStatus('coverStatus', '');
     $('novelEditor').hidden = false;
     setStatus('novelStatus', '');
     $('novelEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -459,7 +465,7 @@
     var meta = Object.assign({}, n.meta || {}, {
       title: $('nTitle').value.trim(),
       author: $('nAuthor').value.trim(),
-      cover: $('nCover').value.trim(),
+      cover: (state.coverUrl !== undefined ? state.coverUrl : (n.meta && n.meta.cover) || ''),
       status: $('nStatus').value,
       genres: pickedGenres(),
       excerpt: $('nExcerpt').value.trim(),
@@ -1466,6 +1472,7 @@
     if ($('ceUser')) $('ceUser').addEventListener('focus', refreshEditorUsers, { once: true });
 
     if ($('addCategoryBtn')) $('addCategoryBtn').addEventListener('click', addCategory);
+    bindCoverUpload();
 
     if ($('retryNovelsBtn')) {
       $('retryNovelsBtn').addEventListener('click', function () {

@@ -142,7 +142,17 @@
     els.meta.textContent = 'الفصل ' + chapter.id + ' من ' + novel.chapterCount + ' · ' +
       App.formatDate(chapter.date) + ' · ' + minutes + ' دقيقة قراءة';
 
+    // العلامة [[img:URL]] داخل نص الفصل تتحول إلى صورة في مكانها
+    var IMG = /^\[\[img:(.+)\]\]$/;
     els.body.innerHTML = chapter.paragraphs.map(function (p) {
+      var t = String(p || '').trim();
+      var m = t.match(IMG);
+      if (m) {
+        var src = m[1].trim();
+        if (!/^https:\/\/[^\s"'<>]+$/i.test(src)) return '';
+        return '<figure class="chapter-figure"><img src="' + App.esc(src) + '" alt="" loading="lazy" decoding="async" ' +
+          'onerror="this.closest(\'figure\').classList.add(\'is-missing\')"><figcaption class="figure-missing">تعذّر تحميل الصورة</figcaption></figure>';
+      }
       return '<p>' + App.esc(p) + '</p>';
     }).join('');
 

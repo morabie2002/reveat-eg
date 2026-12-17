@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=f6ed00b0">
+<link rel="stylesheet" href="assets/css/style.css?v=c9a32b9a">
 </head>
 <body class="page-admin">
 
@@ -165,7 +165,17 @@
       <div class="field"><label>التصنيفات</label><div id="nGenresPicker" class="genre-picker"></div>
         <p class="hint" id="nGenresHint">اختر من التصنيفات المعرّفة. لإضافة تصنيف جديد استخدم بطاقة «التصنيفات» أعلاه.</p></div>
       <p class="hint" id="nSlugLine"></p>
-      <div class="field"><label for="nCover">مسار الغلاف</label><input id="nCover" dir="ltr" placeholder="assets/covers/my-novel.jpg"></div>
+      <div class="field"><label>غلاف الرواية</label>
+        <div class="cover-row">
+          <img id="coverPreview" class="cover-preview" alt="" hidden width="96" height="144">
+          <div>
+            <input type="file" id="coverFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <button class="btn btn-ghost" id="coverPickBtn" type="button">اختر صورة من جهازك</button>
+            <button class="btn btn-ghost" id="coverRemoveBtn" type="button">إزالة الغلاف</button>
+            <p class="hint" id="coverStatus">PNG أو JPEG أو WebP، بحد أقصى 2 ميجابايت.</p>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="field"><label for="nExcerpt">سطر التعريف (يظهر في البطاقة المميزة)</label><input id="nExcerpt"></div>
     <div class="field"><label for="nDescription">الوصف الكامل</label><textarea id="nDescription" style="min-height:120px"></textarea></div>
@@ -196,6 +206,12 @@
     <div class="field">
       <label for="chapterText">محتوى الملف</label>
       <textarea id="chapterText" class="code" spellcheck="false"></textarea>
+      <div class="field">
+        <input type="file" id="chapterImageFile" accept="image/png,image/jpeg,image/webp" hidden>
+        <button class="btn btn-ghost" id="chapterImageBtn" type="button">أدرج صورة عند موضع المؤشر</button>
+        <span class="status" id="chapterImageStatus"></span>
+        <p class="hint">تُدرج العلامة [[img:رابط]] في سطر مستقل، وتظهر الصورة في مكانها للقارئ.</p>
+      </div>
     </div>
     <div class="row-actions">
       <button class="btn btn-primary" id="saveChapterBtn" type="button">حفظ في GitHub</button>
@@ -383,7 +399,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=03349118"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=6f70bbcb"></script>
+<script src="assets/js/admin.js?v=5cbec9f8"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

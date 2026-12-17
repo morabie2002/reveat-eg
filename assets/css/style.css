@@ -1139,3 +1139,11 @@ button { font: inherit; color: inherit; }
   .comment-avatar { width: 32px; height: 32px; flex-basis: 32px; }
   .comment-date { font-size: .72rem; }
 }
+
+/* رفع الأغلفة وصور الفصول */
+.cover-row { display: flex; gap: 1rem; align-items: flex-start; }
+.cover-preview { width: 96px; height: 144px; object-fit: cover; border-radius: .5rem; }
+.chapter-figure { margin: 1.25rem 0; text-align: center; }
+.chapter-figure img { max-width: 100%; height: auto; border-radius: .5rem; }
+.chapter-figure .figure-missing { display: none; }
+.chapter-figure.is-missing .figure-missing { display: block; font-size: .85rem; opacity: .7; }
