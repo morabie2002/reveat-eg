@@ -137,7 +137,10 @@
     if (!site) return;
     if (site.title) {
       document.querySelectorAll('[data-site-title]').forEach(function (n) { n.textContent = site.title; });
-      if (document.title.indexOf('—') > -1) {
+      if (document.body.classList.contains('page-home')) {
+        // الصفحة الرئيسية: الاسم ثم الوصف، لا تكرار للاسم
+        document.title = site.title + (site.tagline ? ' — ' + site.tagline : '');
+      } else if (document.title.indexOf('—') > -1) {
         var parts = document.title.split('—');
         parts[parts.length - 1] = ' ' + site.title;
         document.title = parts.join('—');
