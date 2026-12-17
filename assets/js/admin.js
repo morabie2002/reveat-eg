@@ -255,8 +255,22 @@
   }
 
   /* ---------- الروايات ---------- */
+  // سبب واضح بدل قائمة فارغة صامتة
+  function novelsReason(err) {
+    if (!authState.session) return 'سجّل الدخول لعرض الروايات.';
+    if (!canWrite()) return 'لا تملك صلاحية تعديل المحتوى. المالك وحده يمنحها من تبويب الألقاب والشارات.';
+    if (err) return 'تعذّر التحميل: ' + (err.message || String(err));
+    return 'لا توجد روايات بعد.';
+  }
+
   function loadNovels() {
     setStatus('novelsStatus', 'جارٍ التحميل…');
+    if (!authState.session) {
+      state.novels = [];
+      renderNovels();
+      setStatus('novelsStatus', novelsReason(null), 'err');
+      return Promise.resolve([]);
+    }
     return listDir(NOVELS_DIR).then(function (items) {
       var dirs = items.filter(function (i) { return i.type === 'dir'; });
       return Promise.all(dirs.map(function (d) {
@@ -267,15 +281,11 @@
     }).then(function (list) {
       state.novels = list.filter(Boolean);
       renderNovels();
-      setStatus('novelsStatus', state.novels.length ? '' : 'لا توجد روايات بعد.');
+      setStatus('novelsStatus', state.novels.length ? '' : novelsReason(null), state.novels.length ? '' : 'err');
     }).catch(function (err) {
-      var c = cfg();
-      if (err.status === 404 || err.status === 403) {
-        setStatus('novelsStatus', 'جارٍ التحقق من المستودع…');
-        diagnoseRepo(c.owner, c.repo).then(function (msg) { setStatus('novelsStatus', msg, 'err'); });
-        return;
-      }
-      setStatus('novelsStatus', 'تعذّر التحميل: ' + err.message, 'err');
+      state.novels = [];
+      renderNovels();
+      setStatus('novelsStatus', novelsReason(err), 'err');
     });
   }
 
@@ -1244,6 +1254,12 @@
     if ($('ceGrant')) $('ceGrant').addEventListener('click', function () { setContentEditor(true); });
     if ($('ceRevoke')) $('ceRevoke').addEventListener('click', function () { setContentEditor(false); });
     if ($('ceUser')) $('ceUser').addEventListener('focus', refreshEditorUsers, { once: true });
+
+    if ($('retryNovelsBtn')) {
+      $('retryNovelsBtn').addEventListener('click', function () {
+        refreshContentPermission().then(function () { return loadNovels(); });
+      });
+    }
 
     $('newNovelBtn').addEventListener('click', newNovel);
     $('saveNovelBtn').addEventListener('click', saveNovel);
