@@ -64,8 +64,39 @@
       "children": []
     }
   ],
-  "generated": "2026-12-17T21:45:46.520Z",
+  "generated": "2026-12-17T21:45:56.233Z",
   "novels": [
+    {
+      "slug": "test",
+      "title": "test n",
+      "author": "محمد ربيع",
+      "cover": "assets/covers/test.jpg",
+      "status": "ongoing",
+      "genres": [],
+      "altTitles": [],
+      "categories": [],
+      "translator": "",
+      "team": "",
+      "tags": [],
+      "rating": null,
+      "volumes": [],
+      "excerpt": "",
+      "description": "",
+      "published": "2026-12-17",
+      "chapterCount": 1,
+      "latest": {
+        "id": "1",
+        "title": "الفصل الأول",
+        "date": "2026-12-17"
+      },
+      "chapters": [
+        {
+          "id": "1",
+          "title": "الفصل الأول",
+          "date": "2026-12-17"
+        }
+      ]
+    },
     {
       "slug": "shadow-of-the-last-city",
       "title": "ظلّ المدينة الأخير",

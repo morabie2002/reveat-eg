@@ -116,6 +116,24 @@
     </div>
   </section>
 
+  <section class="card" id="categoriesCard" hidden>
+    <div class="card-head">
+      <h2>التصنيفات</h2>
+      <span class="pill-mode">بيانات حقيقية</span>
+    </div>
+    <p class="hint">التصنيفات تُحفظ في <code>content/categories.json</code> ويقرأها الموقع منها. أضف أو أعد التسمية هنا بدل كتابة نص حر في نموذج الرواية.</p>
+    <ul class="admin-list" id="categoriesList"></ul>
+    <div class="grant-form">
+      <label>اسم التصنيف الجديد
+        <input id="newCategoryLabel" maxlength="40" placeholder="مثال: فانتازيا">
+      </label>
+      <div class="auth-actions">
+        <button class="btn btn-primary" id="addCategoryBtn" type="button">أضف تصنيفًا</button>
+        <span class="status" id="categoriesStatus"></span>
+      </div>
+    </div>
+  </section>
+
   <section class="card" id="novelsCard" hidden>
     <div class="card-head">
       <h2>الروايات</h2>
@@ -361,7 +379,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=40ea524d"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=95671133"></script>
+<script src="assets/js/admin.js?v=e89d5ee4"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

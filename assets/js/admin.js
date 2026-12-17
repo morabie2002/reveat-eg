@@ -289,6 +289,78 @@
     });
   }
 
+
+  /* ---------- التصنيفات (بيانات، لا نص حر) ---------- */
+  var CATS_PATH = 'content/categories.json';
+  var catsState = { list: [], sha: null };
+
+  function catSlug(label) {
+    return slugify(label).slice(0, 24) || ('cat-' + Math.random().toString(36).slice(2, 6));
+  }
+
+  function loadCategories() {
+    var box = $('categoriesList');
+    if (!box) return Promise.resolve();
+    if (!authState.session) { box.innerHTML = ''; setStatus('categoriesStatus', 'سجّل الدخول أولًا.', 'err'); return Promise.resolve(); }
+    setStatus('categoriesStatus', 'جارٍ التحميل…');
+    return getFile(CATS_PATH).then(function (f) {
+      catsState.sha = f.sha;
+      var arr = [];
+      try { arr = JSON.parse(f.text); } catch (e) { arr = []; }
+      catsState.list = Array.isArray(arr) ? arr : [];
+      renderCategories();
+      setStatus('categoriesStatus', '');
+    }).catch(function (err) {
+      setStatus('categoriesStatus', 'تعذّر التحميل: ' + err.message, 'err');
+    });
+  }
+
+  function renderCategories() {
+    var box = $('categoriesList');
+    if (!box) return;
+    if (!catsState.list.length) { box.innerHTML = '<li><div class="grow"><div class="t">لا تصنيفات بعد</div></div></li>'; return; }
+    box.innerHTML = catsState.list.map(function (c, i) {
+      var kids = (c.children || []).map(function (k) { return k.label; }).join('، ');
+      return '<li><div class="grow"><div class="t">' + esc(c.label) + '</div>' +
+        '<div class="s">' + esc(c.key) + (kids ? ' · ' + esc(kids) : '') + '</div></div>' +
+        '<button class="btn btn-ghost" data-rename="' + i + '" type="button">إعادة تسمية</button></li>';
+    }).join('');
+    box.querySelectorAll('[data-rename]').forEach(function (b) {
+      b.addEventListener('click', function () { renameCategory(parseInt(b.dataset.rename, 10)); });
+    });
+  }
+
+  function saveCategories(message) {
+    return putFile(CATS_PATH, JSON.stringify(catsState.list, null, 2) + '\n', message, catsState.sha)
+      .then(function (res) {
+        catsState.sha = (res && res.content && res.content.sha) || catsState.sha;
+        renderCategories();
+        setStatus('categoriesStatus', 'تم الحفظ. النشر التلقائي يبدأ الآن.', 'ok');
+      })
+      .catch(function (err) { setStatus('categoriesStatus', 'فشل الحفظ: ' + err.message, 'err'); });
+  }
+
+  function addCategory() {
+    var label = ($('newCategoryLabel').value || '').trim();
+    if (!label) { setStatus('categoriesStatus', 'اكتب اسم التصنيف.', 'err'); return; }
+    var exists = catsState.list.some(function (c) { return c.label === label; });
+    if (exists) { setStatus('categoriesStatus', 'هذا التصنيف موجود بالفعل.', 'err'); return; }
+    var key = catSlug(label);
+    if (catsState.list.some(function (c) { return c.key === key; })) key = key + '-' + (catsState.list.length + 1);
+    catsState.list.push({ key: key, label: label, children: [] });
+    $('newCategoryLabel').value = '';
+    saveCategories('تصنيف جديد: ' + label);
+  }
+
+  function renameCategory(i) {
+    var c = catsState.list[i];
+    if (!c) return;
+    var label = prompt('الاسم الجديد للتصنيف', c.label);
+    if (!label || !label.trim() || label.trim() === c.label) return;
+    c.label = label.trim();
+    saveCategories('إعادة تسمية تصنيف: ' + c.label);
+  }
+
   function renderNovels() {
     var ul = $('novelsList');
     $('novelsCard').hidden = false;
@@ -685,7 +757,7 @@
       refreshEditors();
       if (ready()) {
         setStatus('cfgStatus', 'متصل عبر الدالة. جارٍ تحميل المحتوى…');
-        loadNovels().then(function () { setStatus('cfgStatus', '', 'ok'); });
+        loadNovels().then(function () { return loadCategories(); }).then(function () { setStatus('cfgStatus', '', 'ok'); });
       }
       });
     });
@@ -1334,6 +1406,8 @@
     if ($('ceGrant')) $('ceGrant').addEventListener('click', function () { setContentEditor(true); });
     if ($('ceRevoke')) $('ceRevoke').addEventListener('click', function () { setContentEditor(false); });
     if ($('ceUser')) $('ceUser').addEventListener('focus', refreshEditorUsers, { once: true });
+
+    if ($('addCategoryBtn')) $('addCategoryBtn').addEventListener('click', addCategory);
 
     if ($('retryNovelsBtn')) {
       $('retryNovelsBtn').addEventListener('click', function () {
