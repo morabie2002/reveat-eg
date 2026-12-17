@@ -237,7 +237,7 @@
       .then(function () {
         try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
         if (gate) gate.reset('tsResend');
-        resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها. يمكنك طلب رسالة أخرى بعد 10 دقائق، وبحد أقصى 3 رسائل لهذا البريد في اليوم.', 'ok');
+        resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها. يمكنك طلب رسالة أخرى بعد 10 دقائق، وبحد أقصى 4 رسائل في الساعة لهذا الحساب.', 'ok');
       })
       .catch(function (err) {
         if (gate) gate.reset('tsResend');
