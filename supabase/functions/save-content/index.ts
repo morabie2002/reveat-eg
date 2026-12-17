@@ -6,7 +6,9 @@
    وفي مجلد content/ فقط، وبعد التحقق من صلاحية content.edit
    في القاعدة (RLS/الدوال هي المرجع، وليس الواجهة).
 
-   العمليات: get | list | put | del
+   العمليات: get | list | put | del | rm-object
+   rm-object: حذف صورة من مخزن covers/chapter-images بمفتاح الخدمة، لأن
+   سياسات المخزن تمنع الحذف من المتصفح (لا سياسة قراءة على الكائنات).
    ============================================================ */
 
 const OWNER = 'morabie2002';
@@ -17,6 +19,12 @@ const MAX_TEXT = 512 * 1024;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const GH_TOKEN = Deno.env.get('GITHUB_TOKEN_REWAYAT') || '';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+
+const STORAGE_BUCKETS = ['covers', 'chapter-images'];
+const OBJECT_RULES: RegExp[] = [
+  /^[a-z0-9][a-z0-9-]{0,60}\/(cover|img)-\d{6,20}\.(png|jpg|jpeg|webp)$/,
+];
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +34,8 @@ const CORS = {
 
 type Body = {
   op?: string;
+  bucket?: string;
+  object?: string;
   path?: string;
   text?: string;
   message?: string;
@@ -222,6 +232,28 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ message, sha: body.sha, branch: BRANCH }),
       });
       return json(200, { ok: true, path, commit: j.commit && j.commit.sha });
+    }
+
+    if (op === 'rm-object') {
+      const bucket = String(body.bucket || '');
+      const object = String(body.object || '').replace(/^\/+/, '');
+      if (STORAGE_BUCKETS.indexOf(bucket) < 0) return fail(400, 'BAD_BUCKET', 'مخزن غير مسموح: ' + bucket);
+      if (!OBJECT_RULES.some((r) => r.test(object))) return fail(400, 'BAD_PATH', 'مسار صورة غير مسموح: ' + object);
+      if (!SERVICE_KEY) return fail(500, 'NO_SERVICE', 'مفتاح الخدمة غير متاح في أسرار الدالة.');
+      const encoded = object.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+      const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${encoded}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          apikey: SERVICE_KEY,
+        },
+      });
+      if (!r.ok) {
+        const t = await r.text().catch(() => '');
+        return fail(r.status === 404 ? 404 : 500, 'STORAGE_DELETE',
+          'لم يُحذف الكائن: ' + String(t).slice(0, 200), { bucket, object });
+      }
+      return json(200, { ok: true, bucket, object, by: user.id });
     }
 
     return fail(400, 'BAD_OP', 'عملية غير معروفة: ' + op);
