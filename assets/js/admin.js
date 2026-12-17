@@ -41,10 +41,43 @@
   }
 
   /* ---------- الإعدادات ---------- */
+  var TOKEN_KEY = 'gh.token';
+
+  // الإعدادات غير السرية في localStorage، والتوكن في sessionStorage فقط:
+  // يموت مع التبويب ولا يبقى على القرص بعد إغلاق المتصفح.
   function cfg() {
-    try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; }
+    var base = {};
+    try { base = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) { base = {}; }
+    // ترحيل: أي توكن قديم محفوظ في localStorage يُنقل للجلسة ثم يُحذف
+    if (base.token) {
+      try {
+        sessionStorage.setItem(TOKEN_KEY, base.token);
+        delete base.token;
+        localStorage.setItem(CFG_KEY, JSON.stringify(base));
+      } catch (e) {}
+    }
+    var token = '';
+    try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { token = ''; }
+    base.token = token || base.token || '';
+    return base;
   }
-  function saveCfg(c) { localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
+
+  function saveCfg(c) {
+    var copy = Object.assign({}, c);
+    var token = (copy.token || '').trim();
+    delete copy.token;
+    try {
+      if (token) sessionStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(CFG_KEY, JSON.stringify(copy));
+    } catch (e) { /* وضع خاص/تخزين ممتلئ */ }
+  }
+
+  function clearToken() {
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    var c = cfg();
+    delete c.token;
+    try { localStorage.setItem(CFG_KEY, JSON.stringify({ owner: c.owner, repo: c.repo, branch: c.branch })); } catch (e) {}
+  }
   function ready() { var c = cfg(); return !!(c.owner && c.repo); }
   function canWrite() { return !!(cfg().token); }
 
@@ -123,7 +156,8 @@
     $('cfgOwner').value = c.owner || '';
     $('cfgRepo').value = c.repo || '';
     $('cfgBranch').value = c.branch || 'main';
-    $('cfgToken').value = c.token || '';
+    $('cfgToken').value = '';
+    if (c.token) $('cfgToken').placeholder = 'التوكن محفوظ لهذه الجلسة — اتركه فارغًا للإبقاء عليه';
     renderMode();
   }
 
@@ -885,7 +919,7 @@
         owner: $('cfgOwner').value.trim(),
         repo: $('cfgRepo').value.trim(),
         branch: $('cfgBranch').value.trim() || 'main',
-        token: $('cfgToken').value.trim()
+        token: $('cfgToken').value.trim() || cfg().token || ''
       };
       saveCfg(c);
       renderMode();
@@ -899,10 +933,11 @@
     });
 
     $('clearToken').addEventListener('click', function () {
-      var c = cfg(); delete c.token; saveCfg(c);
+      clearToken();
       $('cfgToken').value = '';
+      $('cfgToken').placeholder = 'github_pat_…';
       renderMode();
-      setStatus('cfgStatus', 'تم حذف التوكن من هذا المتصفح.', 'ok');
+      setStatus('cfgStatus', 'تم مسح التوكن من هذه الجلسة.', 'ok');
     });
 
     $('newNovelBtn').addEventListener('click', newNovel);

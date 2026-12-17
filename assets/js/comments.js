@@ -34,9 +34,11 @@
     });
   }
 
-  function submit(slug, scope, chapterId, body) {
+  function submit(slug, scope, chapterId, body, userId) {
+    if (!userId) return Promise.reject(new Error('سجّل الدخول أولًا.'));
     return client().then(function (c) {
       return c.from('comments').insert({
+        user_id: userId,
         novel_slug: slug,
         scope: scope,
         chapter_id: String(chapterId),
@@ -93,7 +95,7 @@
       var st = box.querySelector('#commentStatus');
       st.className = 'status';
       st.textContent = 'جارٍ الإرسال…';
-      submit(slug, scope, chapterId, body).then(function () {
+      submit(slug, scope, chapterId, body, session && session.user ? session.user.id : null).then(function () {
         st.className = 'status ok';
         st.textContent = 'وصل تعليقك، وسيظهر بعد المراجعة.';
         box.querySelector('#commentBody').value = '';
