@@ -1021,3 +1021,9 @@ button { font: inherit; color: inherit; }
 .updates-list .up-chapter { display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; }
 .updates-list .up-novel { font-size:12.5px; color:var(--accent); text-decoration:none; padding-inline-start:2px; }
 .updates-list .up-novel:hover { text-decoration:underline; }
+
+/* ---------- التعليقات: حالة فارغة دائمة الظهور ---------- */
+.comments-empty { color:var(--muted); font-size:14px; padding:14px 0 6px; }
+.comments-signin { color:var(--muted); font-size:13.5px; padding:6px 0 2px; }
+.comments-signin a { color:var(--accent); text-decoration:none; }
+.comments-signin a:hover { text-decoration:underline; }

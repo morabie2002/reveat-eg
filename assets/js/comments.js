@@ -62,7 +62,6 @@
   }
 
   function render(box, rows, slug, scope, chapterId, session, label, placeholder) {
-    if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
     var items = rows.map(function (r) {
       var name = (r.profiles && r.profiles.display_name) || 'قارئ';
       return '<li class="comment"><div class="comment-head"><span class="comment-name">' + esc(name) +
@@ -70,14 +69,18 @@
         '<p class="comment-body">' + esc(r.body) + '</p></li>';
     }).join('');
 
+    var count = rows.length;
     box.innerHTML =
-      '<h2 class="comments-title">' + esc(label || 'تعليقات القرّاء') + ' <span class="comments-count">' + rows.length + '</span></h2>' +
-      '<ul class="comments-list">' + items + '</ul>' +
+      '<h2 class="comments-title">' + esc(label || 'تعليقات القرّاء') +
+        (count ? ' <span class="comments-count">' + count + '</span>' : '') + '</h2>' +
+      (count
+        ? '<ul class="comments-list">' + items + '</ul>'
+        : '<p class="comments-empty">لسه مفيش تعليقات — كن أول من يعلّق.</p>') +
       (session
         ? '<form class="comment-form" id="commentForm"><textarea id="commentBody" maxlength="2000" placeholder="' + esc(placeholder) + '" required></textarea>' +
           '<div class="comment-form-row"><button class="btn btn-primary" type="submit">أرسل</button>' +
           '<span class="status" id="commentStatus">يظهر التعليق بعد المراجعة.</span></div></form>'
-        : '');
+        : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
 
     var form = box.querySelector('#commentForm');
