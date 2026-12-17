@@ -78,8 +78,12 @@
     delete c.token;
     try { localStorage.setItem(CFG_KEY, JSON.stringify({ owner: c.owner, repo: c.repo, branch: c.branch })); } catch (e) {}
   }
-  function ready() { var c = cfg(); return !!(c.owner && c.repo); }
-  function canWrite() { return !!(cfg().token); }
+  function ready() {
+    if (canEditContent) return true;            // وضع الدالة: لا يحتاج إعدادًا في المتصفح
+    var c = cfg(); return !!(c.owner && c.repo);
+  }
+  function canWrite() { return !!(canEditContent || cfg().token); }
+  function useFn() { return !cfg().token && canEditContent; }
 
   /* ---------- GitHub API ---------- */
   function headers() {
@@ -111,15 +115,62 @@
     var c = cfg();
     return '/repos/' + c.owner + '/' + c.repo + '/contents/' + p + '?ref=' + encodeURIComponent(c.branch || 'main');
   }
+  /* ---------- النقل عبر Edge Function (لا توكن في المتصفح) ---------- */
+  function fnEndpoint() {
+    var c = window.SUPABASE_CONFIG || {};
+    return c.url ? String(c.url).replace(/\/$/, '') + '/functions/v1/save-content' : '';
+  }
+
+  function fnCall(payload) {
+    var url = fnEndpoint();
+    if (!url) return Promise.reject(new Error('لم يُضبط اتصال Supabase.'));
+    return window.Auth.getSession().then(function (session) {
+      if (!session) throw new Error('سجّل الدخول أولًا.');
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || '',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify(payload)
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        if (!r.ok || j.ok === false) {
+          var err = new Error(j.error || ('فشل الطلب (' + r.status + ')'));
+          err.code = j.code;
+          err.status = r.status;
+          throw err;
+        }
+        return j;
+      });
+    });
+  }
+
   function getFile(p) {
+    if (useFn()) {
+      return fnCall({ op: 'get', path: p }).then(function (j) {
+        return { path: p, sha: j.sha, text: j.text, size: j.size };
+      });
+    }
     return gh(repoPath(encodeURI(p))).then(function (j) {
       return { path: p, sha: j.sha, text: unb64(j.content), size: j.size };
     });
   }
   function listDir(p) {
+    if (useFn()) {
+      return fnCall({ op: 'list', path: p }).then(function (j) { return j.items || []; });
+    }
     return gh(repoPath(encodeURI(p))).then(function (j) { return Array.isArray(j) ? j : []; });
   }
   function putFile(p, text, message, sha) {
+    if (useFn()) {
+      return fnCall({ op: 'put', path: p, text: text, message: message, sha: sha || null })
+        .then(function (j) { return { content: { sha: j.sha }, commit: j.commit }; });
+    }
     var body = { message: message, content: b64(text), branch: cfg().branch || 'main' };
     if (sha) body.sha = sha;
     return gh('/repos/' + cfg().owner + '/' + cfg().repo + '/contents/' + encodeURI(p), {
@@ -127,6 +178,10 @@
     });
   }
   function delFile(p, sha, message) {
+    if (useFn()) {
+      return fnCall({ op: 'del', path: p, sha: sha, message: message })
+        .then(function (j) { return { commit: j.commit }; });
+    }
     return gh('/repos/' + cfg().owner + '/' + cfg().repo + '/contents/' + encodeURI(p), {
       method: 'DELETE', body: JSON.stringify({ message: message, sha: sha, branch: cfg().branch || 'main' })
     });
@@ -135,9 +190,10 @@
   /* ---------- إعداد اللوحة ---------- */
   function renderMode() {
     var pill = $('modePill');
-    if (!ready()) { pill.textContent = 'غير مربوط'; pill.className = 'pill-mode readonly'; }
-    else if (!canWrite()) { pill.textContent = 'قراءة فقط (بلا توكن)'; pill.className = 'pill-mode readonly'; }
-    else { pill.textContent = 'قراءة وكتابة'; pill.className = 'pill-mode'; }
+    if (canEditContent) { pill.textContent = 'قراءة وكتابة عبر الدالة'; pill.className = 'pill-mode'; }
+    else if (!ready()) { pill.textContent = 'غير مربوط'; pill.className = 'pill-mode readonly'; }
+    else if (!canWrite()) { pill.textContent = 'قراءة فقط (بلا صلاحية)'; pill.className = 'pill-mode readonly'; }
+    else { pill.textContent = 'قراءة وكتابة (توكن الطوارئ)'; pill.className = 'pill-mode'; }
     var link = $('actionsLink');
     if (ready()) {
       link.hidden = false;
@@ -412,6 +468,59 @@
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحذف: ' + err.message, 'err'); });
   }
 
+
+  /* ---------- صلاحية تعديل المحتوى (منح المالك فقط) ---------- */
+  function refreshEditorUsers() {
+    var sel = $('ceUser');
+    if (!sel) return;
+    if (!authState.session) { sel.innerHTML = '<option value="">سجّل الدخول أولًا</option>'; return; }
+    window.Auth.listProfiles().then(function (rows) {
+      sel.innerHTML = (rows || []).map(function (r) {
+        return '<option value="' + esc(r.id) + '">' + esc(r.display_name || r.email || r.id) + '</option>';
+      }).join('') || '<option value="">لا مستخدمون</option>';
+    }).catch(function (err) {
+      sel.innerHTML = '<option value="">تعذّر التحميل</option>';
+      setStatus('ceStatus', 'تعذّر تحميل المستخدمين: ' + err.message, 'err');
+    });
+  }
+
+  function refreshEditors() {
+    var box = $('ceList');
+    if (!box) return;
+    if (!authState.session) { box.innerHTML = '<p class="hint">سجّل الدخول أولًا.</p>'; return; }
+    window.Auth.client().then(function (c) { return c.rpc('list_content_editors'); })
+      .then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        var rows = res.data || [];
+        if (!rows.length) { box.innerHTML = '<p class="hint">لا أحد غير المالك يملك الصلاحية الآن.</p>'; return; }
+        box.innerHTML = rows.map(function (r) {
+          return '<div class="grant-item"><span class="grant-kind">محرّر</span>' +
+            '<span class="grant-label">' + esc(r.display_name || r.user_id) + '</span>' +
+            '<span class="grant-src">' + esc(String(r.granted_at || '').slice(0, 10)) + '</span></div>';
+        }).join('');
+      })
+      .catch(function (err) { box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(err.message) + '</p>'; });
+  }
+
+  function setContentEditor(allow) {
+    var sel = $('ceUser');
+    var target = sel && sel.value;
+    if (!target) { setStatus('ceStatus', 'اختر مستخدمًا أولًا.', 'err'); return; }
+    setStatus('ceStatus', allow ? 'جارٍ المنح…' : 'جارٍ السحب…');
+    window.Auth.client().then(function (c) {
+      return c.rpc('set_content_editor', { target: target, allow: !!allow });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      setStatus('ceStatus', allow ? 'تم منح الصلاحية.' : 'تم سحب الصلاحية.', 'ok');
+      refreshEditors();
+      refreshContentPermission();
+    }).catch(function (err) {
+      var msg = err.message || '';
+      if (/owner only/i.test(msg)) msg = 'القاعدة ترفض: المنح للمالك فقط.';
+      setStatus('ceStatus', 'تعذّر: ' + msg, 'err');
+    });
+  }
+
   /* ---------- التبويبات ---------- */
   function initTabs() {
     var tabs = document.querySelectorAll('.admin-tab');
@@ -431,6 +540,8 @@
 
   /* ---------- المصادقة وبوابة الدخول ---------- */
   var authState = { session: null, profile: null };
+  // صلاحية تعديل المحتوى كما تقرّرها القاعدة (content.edit) — الواجهة تعرض فقط
+  var canEditContent = false;
 
   function enterPanel(mode) {
     $('authGate').hidden = true;
@@ -473,11 +584,30 @@
       $('authRole').textContent = (profile && profile.role) || 'بلا دور';
       $('loginForm').hidden = true;
       enterPanel('session');
+      return refreshContentPermission().then(function () {
       refreshModerators();
       refreshComments();
       refreshGrantUsers();
       refreshReports();
+      refreshEditors();
+      if (ready()) {
+        setStatus('cfgStatus', 'متصل عبر الدالة. جارٍ تحميل المحتوى…');
+        loadNovels().then(function () { setStatus('cfgStatus', '', 'ok'); });
+      }
+      });
     });
+  }
+
+  // الصلاحية تُقرأ من القاعدة عبر دالة can_edit_content — لا حساب في الواجهة
+  function refreshContentPermission() {
+    if (!window.Auth || !window.Auth.client) { canEditContent = false; return Promise.resolve(false); }
+    return window.Auth.client().then(function (c) { return c.rpc('can_edit_content'); })
+      .then(function (res) {
+        canEditContent = !res.error && res.data === true;
+        renderMode();
+        return canEditContent;
+      })
+      .catch(function () { canEditContent = false; renderMode(); return false; });
   }
 
   function initAuth() {
@@ -1090,6 +1220,10 @@
       renderMode();
       setStatus('cfgStatus', 'تم مسح التوكن من هذه الجلسة.', 'ok');
     });
+
+    if ($('ceGrant')) $('ceGrant').addEventListener('click', function () { setContentEditor(true); });
+    if ($('ceRevoke')) $('ceRevoke').addEventListener('click', function () { setContentEditor(false); });
+    if ($('ceUser')) $('ceUser').addEventListener('focus', refreshEditorUsers, { once: true });
 
     $('newNovelBtn').addEventListener('click', newNovel);
     $('saveNovelBtn').addEventListener('click', saveNovel);

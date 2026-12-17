@@ -99,10 +99,14 @@
         <label for="cfgBranch">الفرع</label>
         <input id="cfgBranch" placeholder="main" value="main" autocomplete="off" dir="ltr">
       </div>
-      <div class="field">
-        <label for="cfgToken">توكن GitHub (صلاحية Contents: Read and write على هذا المستودع فقط)</label>
-        <input id="cfgToken" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr">
-      </div>
+      <details class="hint" id="tokenFallback">
+        <summary>وضع الطوارئ: توكن GitHub (يُزال بعد إثبات دالة الحفظ)</summary>
+        <p class="hint">لا تحتاجه في الاستخدام العادي. الحفظ يمرّ عبر دالة على الخادم، والتوكن هناك لا في المتصفح. املأه فقط إذا تعطّلت الدالة، ويبقى في هذه الجلسة وحدها.</p>
+        <div class="field">
+          <label for="cfgToken">توكن GitHub للكتابة</label>
+          <input id="cfgToken" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr">
+        </div>
+      </details>
     </div>
     <div class="row-actions">
       <button class="btn btn-primary" id="saveCfg" type="button">حفظ واختبار الاتصال</button>
@@ -271,6 +275,26 @@
       <h3 class="grant-sub">الممنوح حاليًا</h3>
       <div id="grantList"><p class="hint">اختر مستخدمًا لعرض ألقابه وشاراته.</p></div>
     </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>صلاحية تعديل المحتوى</h2>
+        <span class="pill-mode">المالك فقط يمنحها</span>
+      </div>
+      <p class="hint">من يملك هذه الصلاحية يستطيع حفظ الروايات والفصول من تبويب المحتوى. الحفظ يمرّ عبر دالة على الخادم تحمل توكن GitHub، فلا يوجد أي توكن في المتصفح. المنح والسحب للمالك فقط، والقاعدة ترفض أي طلب من غيره.</p>
+      <div class="grant-form">
+        <label>المستخدم
+          <select id="ceUser"><option value="">جارٍ التحميل…</option></select>
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="ceGrant" type="button">امنح الصلاحية</button>
+          <button class="btn btn-danger" id="ceRevoke" type="button">اسحب الصلاحية</button>
+          <span class="status" id="ceStatus"></span>
+        </div>
+      </div>
+      <h3 class="grant-sub">المحرّرون حاليًا</h3>
+      <div id="ceList"><p class="hint">جارٍ التحميل…</p></div>
+    </section>
+
   </div>
 
   <div class="tab-panel" id="tab-reports" hidden>
@@ -336,7 +360,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=e65f09f5"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=d7f011ed"></script>
+<script src="assets/js/admin.js?v=c16b97e6"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>
