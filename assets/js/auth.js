@@ -14,6 +14,29 @@
   var session = null;
   var profile = null;
 
+  /* تصنيف أخطاء رسائل المصادقة: حدّ مؤقت مقابل فشل إرسال حقيقي */
+  function emailError(err) {
+    var msg = String((err && err.message) || err || '');
+    var code = String((err && (err.code || err.error_code)) || '');
+    var status = (err && err.status) || 0;
+    var wait = null;
+    var m = msg.match(/(\d+)\s*(?:seconds?|ثانية|ثواني)/i);
+    if (m) wait = parseInt(m[1], 10);
+    if (status === 429 || /over_email_send_rate_limit|rate limit|too many|الحد الأقصى|انتظر/i.test(msg) || code === 'over_email_send_rate_limit') {
+      return {
+        kind: 'throttle',
+        message: 'محاولات كثيرة الآن. جرّب بعد ' + (wait ? Math.ceil(wait / 60) + ' دقيقة' : 'بضع دقائق') + '.'
+      };
+    }
+    if (status >= 500 || /unexpected_failure|Error sending|sending.*email|تعذّر الإرسال/i.test(msg) || code === 'unexpected_failure') {
+      return {
+        kind: 'send',
+        message: 'تعذّر إرسال الرسالة الآن من خدمة البريد. جرّب بعد قليل — المشكلة عندنا لا عندك.'
+      };
+    }
+    return { kind: 'other', message: msg || 'تعذّر إتمام الطلب.' };
+  }
+
   function accountUrl(extra) {
     try {
       var u = new URL('account.html', document.baseURI);
@@ -163,6 +186,7 @@
     signIn: signIn,
     signUp: signUp,
     accountUrl: accountUrl,
+    emailError: emailError,
     resendConfirmation: resendConfirmation,
     checkAuthEmail: checkAuthEmail,
     signOut: signOut,

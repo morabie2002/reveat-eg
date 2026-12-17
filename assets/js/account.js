@@ -274,7 +274,9 @@
         } else if (/captcha/i.test(m)) {
           resendNote('تعذّر التحقق من الإنسان. أكمل التحقق ثم أعد المحاولة.', 'err');
         } else {
-          resendNote('تعذّر الإرسال: ' + m, 'err');
+          var cls = window.Auth.emailError ? window.Auth.emailError(err) : { kind: 'other', message: m };
+          resendNote(cls.message, 'err');
+          if (cls.kind === 'send') console.error('AUTH_EMAIL_SEND_FAILURE', m);
         }
       });
   }
@@ -375,7 +377,11 @@
         if ($('resendZone')) $('resendZone').hidden = false;
           return null;
         })
-        .catch(function (err) { setStatus('signupStatus', 'تعذّر إنشاء الحساب: ' + err.message, 'err'); });
+        .catch(function (err) {
+          var cls = window.Auth.emailError ? window.Auth.emailError(err) : { kind: 'other', message: err.message };
+          if (cls.kind === 'send') console.error('AUTH_EMAIL_SEND_FAILURE', err.message);
+          setStatus('signupStatus', (cls.kind === 'other' ? 'تعذّر إنشاء الحساب: ' + cls.message : cls.message), 'err');
+        });
     });
 
     $('signOutBtn').addEventListener('click', function () {

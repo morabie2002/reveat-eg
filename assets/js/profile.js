@@ -197,7 +197,11 @@
       setStatus('emailStatus',
         'أرسلنا رابط تأكيد إلى ' + email + '. البريد الجديد يصبح فعّالًا بعد تأكيدك من الرسالة، وستصلك بعدها رسالة تنبيه على بريدك الحالي.', 'ok');
       resetCaptcha('tsEmail');
-    }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
+    }).catch(function (err) {
+      var cls = window.Auth.emailError ? window.Auth.emailError(err) : { kind: 'other', message: err.message };
+      if (cls.kind === 'send') console.error('AUTH_EMAIL_SEND_FAILURE', err.message);
+      setStatus('emailStatus', cls.message, 'err');
+    });
     });
   }
 
@@ -237,7 +241,11 @@
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
-    }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+    }).catch(function (err) {
+      var cls = window.Auth.emailError ? window.Auth.emailError(err) : { kind: 'other', message: err.message };
+      if (cls.kind === 'send') console.error('AUTH_EMAIL_SEND_FAILURE', err.message);
+      setStatus('passwordStatus', cls.message, 'err');
+    });
     });
   }
 
