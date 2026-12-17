@@ -66,6 +66,7 @@
     var copy = Object.assign({}, c);
     var token = (copy.token || '').trim();
     delete copy.token;
+    if (!token) token = (c.token || '').trim();
     try {
       if (token) sessionStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem(CFG_KEY, JSON.stringify(copy));
@@ -212,8 +213,10 @@
     $('cfgOwner').value = c.owner || '';
     $('cfgRepo').value = c.repo || '';
     $('cfgBranch').value = c.branch || 'main';
-    $('cfgToken').value = '';
-    if (c.token) $('cfgToken').placeholder = 'التوكن محفوظ لهذه الجلسة — اتركه فارغًا للإبقاء عليه';
+    if ($('cfgToken')) {
+      $('cfgToken').value = '';
+      if (c.token) $('cfgToken').placeholder = 'التوكن محفوظ لهذه الجلسة — اتركه فارغًا للإبقاء عليه';
+    }
     renderMode();
   }
 
@@ -320,7 +323,7 @@
   function saveNovel() {
     var n = state.current;
     if (!n) return;
-    var meta = {
+    var meta = Object.assign({}, n.meta || {}, {
       title: $('nTitle').value.trim(),
       author: $('nAuthor').value.trim(),
       cover: $('nCover').value.trim(),
@@ -329,7 +332,7 @@
       excerpt: $('nExcerpt').value.trim(),
       description: $('nDescription').value.trim(),
       published: $('nPublished').value.trim()
-    };
+    });
     if (!meta.title) { setStatus('novelStatus', 'العنوان مطلوب', 'err'); return; }
     setStatus('novelStatus', 'جارٍ الحفظ…');
     putFile(NOVELS_DIR + '/' + n.slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n',
@@ -1213,13 +1216,13 @@
         .catch(function (err) { setStatus('cfgStatus', 'تعذّر الاتصال: ' + err.message, 'err'); });
     });
 
-    $('clearToken').addEventListener('click', function () {
-      clearToken();
-      $('cfgToken').value = '';
-      $('cfgToken').placeholder = 'github_pat_…';
-      renderMode();
-      setStatus('cfgStatus', 'تم مسح التوكن من هذه الجلسة.', 'ok');
-    });
+    if ($('clearToken')) {
+      $('clearToken').addEventListener('click', function () {
+        clearToken();
+        renderMode();
+        setStatus('cfgStatus', 'تم مسح التوكن من هذه الجلسة.', 'ok');
+      });
+    }
 
     if ($('ceGrant')) $('ceGrant').addEventListener('click', function () { setContentEditor(true); });
     if ($('ceRevoke')) $('ceRevoke').addEventListener('click', function () { setContentEditor(false); });

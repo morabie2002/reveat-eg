@@ -99,18 +99,9 @@
         <label for="cfgBranch">الفرع</label>
         <input id="cfgBranch" placeholder="main" value="main" autocomplete="off" dir="ltr">
       </div>
-      <details class="hint" id="tokenFallback">
-        <summary>وضع الطوارئ: توكن GitHub (يُزال بعد إثبات دالة الحفظ)</summary>
-        <p class="hint">لا تحتاجه في الاستخدام العادي. الحفظ يمرّ عبر دالة على الخادم، والتوكن هناك لا في المتصفح. املأه فقط إذا تعطّلت الدالة، ويبقى في هذه الجلسة وحدها.</p>
-        <div class="field">
-          <label for="cfgToken">توكن GitHub للكتابة</label>
-          <input id="cfgToken" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr">
-        </div>
-      </details>
     </div>
     <div class="row-actions">
       <button class="btn btn-primary" id="saveCfg" type="button">حفظ واختبار الاتصال</button>
-      <button class="btn btn-ghost" id="clearToken" type="button">حذف التوكن من هذا المتصفح</button>
       <a class="btn btn-ghost" id="actionsLink" href="#" target="_blank" rel="noopener" hidden>سجل النشر على GitHub</a>
       <span class="status" id="cfgStatus"></span>
     </div>
@@ -360,7 +351,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=a6c732e7"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/admin.js?v=c16b97e6"></script>
+<script src="assets/js/admin.js?v=b07f1c56"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>
