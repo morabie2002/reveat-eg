@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+/* ============================================================
+   build.mjs — يقرأ محتوى الروايات ويكتب ملفات data/ التي يقرأها الموقع.
+   التشغيل:  node scripts/build.mjs
+   لا يحتاج أي حزم خارجية.
+   ============================================================ */
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CONTENT = path.join(ROOT, 'content');
+const DATA = path.join(ROOT, 'data');
+
+const read = (p) => fs.readFile(p, 'utf8');
+const exists = async (p) => { try { await fs.access(p); return true; } catch { return false; } };
+
+function parseFrontMatter(raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return { meta: {}, body: raw.trim() };
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^\s*([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
+    if (!kv) continue;
+    meta[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, '');
+  }
+  return { meta, body: m[2].trim() };
+}
+
+const paragraphsOf = (text) =>
+  text.split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s*\r?\n\s*/g, ' ').trim()).filter(Boolean);
+
+function die(msg) {
+  console.error('✖ ' + msg);
+  process.exit(1);
+}
+
+async function build() {
+  const sitePath = path.join(CONTENT, 'site.json');
+  if (!(await exists(sitePath))) die('ملف content/site.json غير موجود');
+  const site = JSON.parse(await read(sitePath));
+
+  const novelsDir = path.join(CONTENT, 'novels');
+  if (!(await exists(novelsDir))) die('مجلد content/novels غير موجود');
+  const dirs = (await fs.readdir(novelsDir, { withFileTypes: true }))
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+
+  const novels = [];
+  let chaptersTotal = 0;
+
+  for (const dir of dirs) {
+    const novelDir = path.join(novelsDir, dir);
+    const metaPath = path.join(novelDir, 'novel.json');
+    if (!(await exists(metaPath))) {
+      console.warn(`! تجاهلت المجلد ${dir}: لا يوجد novel.json`);
+      continue;
+    }
+    const meta = JSON.parse(await read(metaPath));
+    if (!meta.title) die(`${dir}: حقل title مطلوب في novel.json`);
+
+    const chaptersDir = path.join(novelDir, 'chapters');
+    const files = (await exists(chaptersDir))
+      ? (await fs.readdir(chaptersDir)).filter((f) => f.endsWith('.md')).sort()
+      : [];
+
+    const chapters = [];
+    const outDir = path.join(DATA, 'chapters', dir);
+    await fs.mkdir(outDir, { recursive: true });
+
+    for (let i = 0; i < files.length; i++) {
+      const { meta: fm, body } = parseFrontMatter(await read(path.join(chaptersDir, files[i])));
+      const fileNum = (files[i].match(/^(\d+)/) || [])[1];
+      const id = fm.id || (fileNum ? String(parseInt(fileNum, 10)) : String(i + 1));
+      const chapter = {
+        id,
+        title: fm.title || `الفصل ${id}`,
+        date: fm.date || meta.published || '',
+        paragraphs: paragraphsOf(body)
+      };
+      await fs.writeFile(
+        path.join(outDir, `${id}.json`),
+        JSON.stringify(chapter),
+        'utf8'
+      );
+      chapters.push({ id: chapter.id, title: chapter.title, date: chapter.date });
+      chaptersTotal++;
+    }
+
+    if (!chapters.length) console.warn(`! ${dir}: لا يوجد أي فصل في chapters/`);
+
+    if (meta.cover) {
+      const coverPath = path.join(ROOT, meta.cover);
+      if (await exists(coverPath)) {
+        const size = (await fs.stat(coverPath)).size;
+        if (size > 250 * 1024) {
+          console.warn(`! ${dir}: الغلاف ${meta.cover} حجمه ${Math.round(size / 1024)} كيلوبايت — الأفضل WebP أو JPEG أقل من 150 كيلوبايت للسرعة.`);
+        }
+      } else {
+        console.warn(`! ${dir}: مسار الغلاف غير موجود: ${meta.cover}`);
+      }
+    }
+
+    novels.push({
+      slug: dir,
+      title: meta.title,
+      author: meta.author || site.owner || '',
+      cover: meta.cover || '',
+      status: meta.status === 'completed' ? 'completed' : 'ongoing',
+      genres: Array.isArray(meta.genres) ? meta.genres : [],
+      altTitles: Array.isArray(meta.altTitles) ? meta.altTitles : [],
+      team: meta.team || meta.translator || '',
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      rating: meta.rating && typeof meta.rating === 'object'
+        ? { score: Number(meta.rating.score) || null, votes: Number(meta.rating.votes) || 0 }
+        : (typeof meta.rating === 'number' ? { score: meta.rating, votes: 0 } : null),
+      volumes: Array.isArray(meta.volumes) ? meta.volumes : [],
+      excerpt: meta.excerpt || '',
+      description: meta.description || meta.excerpt || '',
+      published: meta.published || '',
+      chapterCount: chapters.length,
+      latest: chapters.length ? chapters[chapters.length - 1] : null,
+      chapters
+    });
+  }
+
+  novels.sort((a, b) => {
+    const da = a.latest ? a.latest.date : a.published;
+    const db = b.latest ? b.latest.date : b.published;
+    return String(db).localeCompare(String(da));
+  });
+
+  await fs.mkdir(DATA, { recursive: true });
+  await fs.writeFile(
+    path.join(DATA, 'library.json'),
+    JSON.stringify({ site, generated: new Date().toISOString(), novels }, null, 2),
+    'utf8'
+  );
+
+  console.log(`✔ ${novels.length} رواية · ${chaptersTotal} فصل → data/library.json`);
+}
+
+build().catch((err) => die(err.stack || String(err)));

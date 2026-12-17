@@ -1,0 +1,199 @@
+/* ============================================================
+   site.js — الأساس المشترك لكل الصفحات
+   ============================================================ */
+(function () {
+  'use strict';
+
+  // كل قراءة للمحتوى تمرّ عبر طبقة البيانات (assets/js/data.js)
+  function loadLibrary() {
+    return window.Data.getLibrary();
+  }
+
+  /* ---------- التواريخ والأرقام ---------- */
+  var dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  });
+  var shortFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    day: 'numeric', month: 'short'
+  });
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return '';
+    return dateFmt.format(d);
+  }
+  function formatShortDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return '';
+    return shortFmt.format(d);
+  }
+  function plural(n, one, two, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + many;
+    return n + ' ' + one;
+  }
+  function chapterCountLabel(n) {
+    if (n === 1) return 'فصل واحد';
+    if (n === 2) return 'فصلان';
+    if (n >= 3 && n <= 10) return n + ' فصول';
+    return n + ' فصلاً';
+  }
+  function novelCountLabel(n) {
+    if (n === 1) return 'رواية واحدة';
+    if (n === 2) return 'روايتان';
+    if (n >= 3 && n <= 10) return n + ' روايات';
+    return n + ' رواية';
+  }
+  function statusLabel(status) {
+    return status === 'completed' ? 'مكتملة' : 'مستمرة';
+  }
+  function statusClass(status) {
+    return status === 'completed' ? 'badge-status-completed' : 'badge-status-ongoing';
+  }
+
+  /* ---------- الروابط ---------- */
+  function novelUrl(slug) { return 'novel.html?n=' + encodeURIComponent(slug); }
+  function chapterUrl(slug, id) {
+    return 'reader.html?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(id);
+  }
+
+  /* ---------- أدوات ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function el(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+
+  /* ---------- المظهر العام ---------- */
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  }
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('site.theme', theme); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f5f2ec' : '#0d0e11');
+    document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
+  }
+  function initThemeToggle() {
+    var btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      setTheme(currentTheme() === 'light' ? 'dark' : 'light');
+    });
+  }
+
+  /* ---------- موضع القراءة ---------- */
+  function progressKey(slug) { return 'progress:' + slug; }
+  function getProgress(slug) {
+    try {
+      var raw = localStorage.getItem(progressKey(slug));
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function saveProgress(slug, data) {
+    try {
+      localStorage.setItem(progressKey(slug), JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  /* ---------- إعدادات الموقع ---------- */
+  function applySite(site) {
+    if (!site) return;
+    if (site.title) {
+      document.querySelectorAll('[data-site-title]').forEach(function (n) { n.textContent = site.title; });
+      if (document.title.indexOf('—') > -1) {
+        var parts = document.title.split('—');
+        parts[parts.length - 1] = ' ' + site.title;
+        document.title = parts.join('—');
+      }
+    }
+    if (site.tagline) {
+      document.querySelectorAll('[data-site-tagline]').forEach(function (n) { n.textContent = site.tagline; });
+    }
+    if (site.footerNote) {
+      document.querySelectorAll('[data-site-footer]').forEach(function (n) { n.textContent = site.footerNote; });
+    }
+  }
+
+  /* ---------- تخمين مسبق (prefetch) عند مرور المؤشر أو اللمس ---------- */
+  var prefetched = {};
+
+  function prefetch(href) {
+    if (!href || prefetched[href] || href.charAt(0) === '#') return;
+    if (href.indexOf('http') === 0 && href.indexOf(location.origin) !== 0) return;
+    prefetched[href] = true;
+    try {
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = href;
+      document.head.appendChild(link);
+
+      var u = new URL(href, location.href);
+      var n = u.searchParams.get('n');
+      var c = u.searchParams.get('c');
+      if (n && c) {
+        var data = document.createElement('link');
+        data.rel = 'prefetch';
+        data.as = 'fetch';
+        data.crossOrigin = 'anonymous';
+        data.href = 'data/chapters/' + encodeURIComponent(n) + '/' + encodeURIComponent(c) + '.json';
+        document.head.appendChild(data);
+      }
+    } catch (e) { /* تجاهل */ }
+  }
+
+  function initPrefetch() {
+    function onIntent(e) {
+      var el = e.target;
+      if (!el || !el.closest) return;
+      var a = el.closest('a[href]');
+      if (a) prefetch(a.getAttribute('href'));
+    }
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('touchstart', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent);
+  }
+
+  /* ---------- PWA ---------- */
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* الموقع يعمل بدونه */ });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initThemeToggle();
+    initPrefetch();
+    registerServiceWorker();
+  });
+
+  window.App = {
+    loadLibrary: loadLibrary,
+    formatDate: formatDate,
+    formatShortDate: formatShortDate,
+    chapterCountLabel: chapterCountLabel,
+    novelCountLabel: novelCountLabel,
+    statusLabel: statusLabel,
+    statusClass: statusClass,
+    novelUrl: novelUrl,
+    chapterUrl: chapterUrl,
+    esc: esc,
+    el: el,
+    getProgress: getProgress,
+    saveProgress: saveProgress,
+    setTheme: setTheme,
+    currentTheme: currentTheme,
+    applySite: applySite
+  };
+})();

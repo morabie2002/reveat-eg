@@ -1,0 +1,251 @@
+/* ============================================================
+   reader.js — قارئ الفصول: التنقل، حجم الخط، المظهر، حفظ الموضع
+   ============================================================ */
+(function () {
+  'use strict';
+  var App = window.App;
+  var params = new URLSearchParams(location.search);
+  var slug = params.get('n');
+  var chapterId = params.get('c');
+
+  var els = {
+    novelTitle: document.getElementById('readerNovelTitle'),
+    novelLink: document.getElementById('readerNovelLink'),
+    select: document.getElementById('chapterSelect'),
+    title: document.getElementById('chapterTitle'),
+    meta: document.getElementById('chapterMeta'),
+    body: document.getElementById('chapterBody'),
+    prev: document.getElementById('prevChapter'),
+    next: document.getElementById('nextChapter'),
+    back: document.getElementById('backToNovel'),
+    progressBar: document.getElementById('readProgressBar'),
+    settings: document.getElementById('readerSettings'),
+    settingsToggle: document.getElementById('settingsToggle'),
+    fontValue: document.getElementById('fontValue'),
+    fontUp: document.getElementById('fontUp'),
+    fontDown: document.getElementById('fontDown'),
+    themeSwatches: document.getElementById('readerThemeSwatches'),
+    lhSwatches: document.getElementById('lineHeightSwatches'),
+    widthSwatches: document.getElementById('widthSwatches')
+  };
+
+  var store = {
+    get: function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  var novel = null;
+  var chapterIndex = 0;
+
+  /* ---------- إعدادات القراءة ---------- */
+  function applyFontSize(px) {
+    px = Math.max(16, Math.min(30, px));
+    document.documentElement.style.setProperty('--reader-font-size', px + 'px');
+    els.fontValue.textContent = px;
+    store.set('reader.fontSize', px);
+  }
+  function applyReaderTheme(theme) {
+    document.documentElement.dataset.readerTheme = theme;
+    store.set('reader.theme', theme);
+    els.themeSwatches.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.readerTheme === theme));
+    });
+  }
+  function applyLineHeight(lh) {
+    document.documentElement.style.setProperty('--reader-line-height', lh);
+    store.set('reader.lineHeight', lh);
+    els.lhSwatches.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.lineHeight === lh));
+    });
+  }
+
+  function applyWidth(px) {
+    px = Math.max(480, Math.min(900, px));
+    document.documentElement.style.setProperty('--reader-max-width', px + 'px');
+    store.set('reader.width', px);
+    els.widthSwatches.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.width === String(px)));
+    });
+  }
+
+  function initSettings() {
+    var size = parseInt(store.get('reader.fontSize', '20'), 10) || 20;
+    applyFontSize(size);
+    applyReaderTheme(store.get('reader.theme', 'auto'));
+    applyLineHeight(store.get('reader.lineHeight', '2.15'));
+    applyWidth(parseInt(store.get('reader.width', '680'), 10) || 680);
+
+    els.fontUp.addEventListener('click', function () {
+      applyFontSize((parseInt(els.fontValue.textContent, 10) || 20) + 1);
+    });
+    els.fontDown.addEventListener('click', function () {
+      applyFontSize((parseInt(els.fontValue.textContent, 10) || 20) - 1);
+    });
+    els.themeSwatches.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-reader-theme]');
+      if (b) applyReaderTheme(b.dataset.readerTheme);
+    });
+    els.lhSwatches.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-line-height]');
+      if (b) applyLineHeight(b.dataset.lineHeight);
+    });
+    els.widthSwatches.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-width]');
+      if (b) applyWidth(parseInt(b.dataset.width, 10));
+    });
+    els.settingsToggle.addEventListener('click', function () {
+      els.settings.hidden = !els.settings.hidden;
+      els.settingsToggle.setAttribute('aria-expanded', String(!els.settings.hidden));
+    });
+  }
+
+  /* ---------- شريط التقدم وحفظ الموضع ---------- */
+  function scrollPercent() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    if (max <= 0) return 1;
+    return Math.min(1, Math.max(0, window.scrollY / max));
+  }
+  var saveTimer;
+  function onScroll() {
+    els.progressBar.style.width = (scrollPercent() * 100).toFixed(1) + '%';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 400);
+  }
+  function persist() {
+    if (!novel) return;
+    var chapter = novel.chapters[chapterIndex];
+    if (!chapter) return;
+    var pct = scrollPercent();
+    App.saveProgress(novel.slug, {
+      chapterId: chapter.id,
+      percent: pct,
+      at: new Date().toISOString()
+    });
+  }
+
+  /* ---------- تحميل الفصل ---------- */
+  function fetchChapter(id) {
+    return window.Data.getChapter(slug, id);
+  }
+
+  function wordsIn(paragraphs) {
+    return paragraphs.join(' ').trim().split(/\s+/).length;
+  }
+
+  function renderChapter(chapter) {
+    els.title.textContent = chapter.title;
+    els.select.value = chapter.id;
+
+    var words = wordsIn(chapter.paragraphs);
+    var minutes = Math.max(1, Math.round(words / 180));
+    els.meta.textContent = 'الفصل ' + chapter.id + ' من ' + novel.chapterCount + ' · ' +
+      App.formatDate(chapter.date) + ' · ' + minutes + ' دقيقة قراءة';
+
+    els.body.innerHTML = chapter.paragraphs.map(function (p) {
+      return '<p>' + App.esc(p) + '</p>';
+    }).join('');
+
+    var prev = novel.chapters[chapterIndex - 1];
+    var next = novel.chapters[chapterIndex + 1];
+
+    if (prev) {
+      els.prev.href = App.chapterUrl(novel.slug, prev.id);
+      els.prev.textContent = 'الفصل السابق';
+      els.prev.title = prev.title;
+      els.prev.removeAttribute('aria-disabled');
+    } else {
+      els.prev.href = '#';
+      els.prev.textContent = 'هذا أول فصل';
+      els.prev.removeAttribute('title');
+      els.prev.setAttribute('aria-disabled', 'true');
+    }
+    if (next) {
+      els.next.href = App.chapterUrl(novel.slug, next.id);
+      els.next.textContent = 'الفصل التالي';
+      els.next.title = next.title;
+      els.next.removeAttribute('aria-disabled');
+    } else {
+      els.next.href = App.novelUrl(novel.slug);
+      els.next.textContent = 'رجوع لصفحة الرواية';
+      els.next.removeAttribute('title');
+      els.next.removeAttribute('aria-disabled');
+    }
+
+    document.title = chapter.title + ' — ' + novel.title;
+  }
+
+  function restorePosition() {
+    var saved = App.getProgress(novel.slug);
+    var chapter = novel.chapters[chapterIndex];
+    if (!saved || !chapter || saved.chapterId !== chapter.id) return;
+    if (!saved.percent || saved.percent < 0.03) return;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    if (max <= 0) return;
+    window.scrollTo(0, Math.round(max * saved.percent));
+  }
+
+  function loadChapter(id, restore) {
+    var idx = novel.chapters.map(function (c) { return c.id; }).indexOf(String(id));
+    chapterIndex = idx < 0 ? 0 : idx;
+    var chapter = novel.chapters[chapterIndex];
+    return fetchChapter(chapter.id).then(function (data) {
+      renderChapter(data);
+      if (restore) {
+        // لا نكتب الموضع قبل استعادته، وإلا صار 0 مكان المحفوظ
+        requestAnimationFrame(function () { setTimeout(restorePosition, 60); });
+        setTimeout(restorePosition, 380); // بعد تحميل الخطوط والصور
+      } else {
+        window.scrollTo(0, 0);
+        persist();
+      }
+      els.progressBar.style.width = (scrollPercent() * 100).toFixed(1) + '%';
+    });
+  }
+
+  function initNav() {
+    els.select.addEventListener('change', function () {
+      persist();
+      location.href = App.chapterUrl(novel.slug, els.select.value);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.target.matches('input, select, textarea')) return;
+      // في العربية (RTL) الفصل التالي إلى اليسار
+      if (e.key === 'ArrowLeft') {
+        if (!els.next.hasAttribute('aria-disabled') && els.next.getAttribute('href') !== '#') location.href = els.next.href;
+      } else if (e.key === 'ArrowRight') {
+        if (!els.prev.hasAttribute('aria-disabled') && els.prev.getAttribute('href') !== '#') location.href = els.prev.href;
+      }
+    });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('beforeunload', persist);
+  }
+
+  App.loadLibrary().then(function (lib) {
+    App.applySite(lib.site);
+    novel = (lib.novels || []).filter(function (n) { return n.slug === slug; })[0];
+    if (!novel) {
+      document.querySelector('.reader-article').innerHTML =
+        '<p class="empty">لم نجد هذه الرواية. <a href="index.html">ارجع للمكتبة</a>.</p>';
+      return;
+    }
+    els.novelTitle.textContent = novel.title;
+    els.novelLink.textContent = novel.title;
+    els.novelLink.href = App.novelUrl(novel.slug);
+    els.back.href = App.novelUrl(novel.slug);
+    els.select.innerHTML = novel.chapters.map(function (c) {
+      return '<option value="' + App.esc(c.id) + '">الفصل ' + App.esc(c.id) + ' — ' + App.esc(c.title) + '</option>';
+    }).join('');
+
+    var saved = App.getProgress(novel.slug) || {};
+    var target = chapterId || saved.chapterId || (novel.chapters[0] || {}).id;
+    var restore = saved.chapterId != null && String(saved.chapterId) === String(target);
+    initSettings();
+    initNav();
+    return loadChapter(target, restore);
+  }).catch(function (err) {
+    document.getElementById('chapterBody').innerHTML =
+      '<p class="empty">تعذّر تحميل الفصل: ' + App.esc(err.message) + '</p>';
+  });
+})();

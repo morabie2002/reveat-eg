@@ -1,0 +1,73 @@
+/* ============================================================
+   sw.js — عمل الموقع دون إنترنت بعد أول زيارة
+   ============================================================ */
+const VERSION = 'v2';
+const SHELL_CACHE = `shell-${VERSION}`;
+const DATA_CACHE = `data-${VERSION}`;
+
+const SHELL = [
+  './',
+  './index.html',
+  './novel.html',
+  './reader.html',
+  './manifest.webmanifest',
+  './assets/css/style.css',
+  './assets/js/site.js',
+  './assets/js/home.js',
+  './assets/js/novel.js',
+  './assets/js/reader.js',
+  './assets/icons/icon-192.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+
+  // لوحة التحكم: من الشبكة دائماً (تعمل مع GitHub API)
+  if (url.pathname.endsWith('/admin.html')) {
+    event.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
+
+  // بيانات الروايات: من الشبكة أولاً حتى تظهر التحديثات، ثم من الذاكرة
+  if (url.pathname.includes('/data/')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(DATA_CACHE).then((c) => c.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // بقية الملفات: من الذاكرة أولاً
+  event.respondWith(
+    caches.match(req).then((hit) => {
+      if (hit) return hit;
+      return fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+        return res;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>القراءة — روايات EG</title>
+<meta name="description" content="قارئ الروايات: خط عربي مريح، حجم خط متغير، مظهر فاتح وداكن، وحفظ موضع القراءة.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<script>
+  (function () {
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark';
+      document.documentElement.dataset.readerTheme = localStorage.getItem('reader.theme') || 'auto';
+      document.documentElement.style.setProperty('--reader-font-size', (localStorage.getItem('reader.fontSize') || '20') + 'px');
+    } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<script type="speculationrules">
+{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
+</script>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="page-reader">
+
+<div class="read-progress" aria-hidden="true"><span id="readProgressBar"></span></div>
+
+<header class="reader-bar">
+  <div class="reader-bar-inner">
+    <a class="icon-btn" id="backToNovel" href="index.html" aria-label="رجوع لصفحة الرواية" title="رجوع">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.3 4.3 3.6 10l5.7 5.7 1.4-1.4L7.4 11H20V9H7.4l3.3-3.3-1.4-1.4Z" fill="currentColor"/></svg>
+    </a>
+    <div class="reader-title">
+      <strong id="readerNovelTitle">…</strong>
+      <select id="chapterSelect" aria-label="اختيار الفصل"></select>
+    </div>
+    <button class="icon-btn" id="settingsToggle" type="button" aria-label="إعدادات القراءة" title="إعدادات القراءة">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h9v2H4V6Zm0 5h16v2H4v-2Zm0 5h11v2H4v-2Zm15-9h-2V4h-2v3h-2v2h2v3h2V9h2V7Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="reader-settings" id="readerSettings" hidden>
+    <div class="setting-row">
+      <span>حجم الخط</span>
+      <div class="stepper">
+        <button type="button" id="fontDown" aria-label="تصغير الخط">أ−</button>
+        <output id="fontValue">20</output>
+        <button type="button" id="fontUp" aria-label="تكبير الخط">أ+</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>مظهر القراءة</span>
+      <div class="swatches" id="readerThemeSwatches">
+        <button type="button" data-reader-theme="light">فاتح</button>
+        <button type="button" data-reader-theme="sepia">سيبيا</button>
+        <button type="button" data-reader-theme="dark">داكن</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>عرض النص</span>
+      <div class="swatches" id="widthSwatches">
+        <button type="button" data-width="560">ضيّق</button>
+        <button type="button" data-width="680">متوسط</button>
+        <button type="button" data-width="820">واسع</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>المسافة بين السطور</span>
+      <div class="swatches" id="lineHeightSwatches">
+        <button type="button" data-line-height="1.9">مضغوطة</button>
+        <button type="button" data-line-height="2.15">عادية</button>
+        <button type="button" data-line-height="2.45">واسعة</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="reader-main">
+  <article class="reader-article">
+    <header class="reader-head">
+      <a class="reader-kicker" id="readerNovelLink" href="index.html">…</a>
+      <h1 id="chapterTitle">…</h1>
+      <p class="reader-meta"><span id="chapterMeta"></span></p>
+    </header>
+    <div class="reader-body" id="chapterBody"></div>
+
+    <nav class="reader-nav" aria-label="التنقل بين الفصول">
+      <a class="btn btn-ghost" id="prevChapter" href="#">الفصل السابق</a>
+      <a class="btn btn-primary" id="nextChapter" href="#">الفصل التالي</a>
+    </nav>
+  </article>
+</main>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/reader.js"></script>
+</body>
+</html>

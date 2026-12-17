@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة التحكم — روايات EG</title>
+<link rel="icon" href="assets/icons/icon-192.png">
+<script>
+  (function () {
+    try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
+    catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ر</span>
+      <span class="brand-text">
+        <strong data-site-title>روايات EG</strong>
+        <small>لوحة التحكم</small>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">عرض الموقع</a>
+    </nav>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap admin-main">
+
+  <section class="card gate" id="authGate" hidden>
+    <div class="card-head">
+      <h2>دخول المشرفين</h2>
+      <span class="pill-mode" id="gateMode">Supabase</span>
+    </div>
+    <p class="hint">لوحة الإدارة تحتاج جلسة دخول حقيقية. الصلاحيات تُفرض في قاعدة البيانات، وليست في هذه الصفحة.</p>
+    <form id="gateForm" novalidate>
+      <div class="grid-2">
+        <div class="field"><label for="gateEmail">البريد الإلكتروني</label><input id="gateEmail" type="email" dir="ltr" autocomplete="username"></div>
+        <div class="field"><label for="gatePass">كلمة المرور</label><input id="gatePass" type="password" dir="ltr" autocomplete="current-password"></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="gateBtn" type="submit">تسجيل الدخول</button>
+        <button class="btn btn-ghost" id="gateSkip" type="button">الدخول إلى تحرير المحتوى بتوكن GitHub</button>
+        <span class="status" id="gateStatus"></span>
+      </div>
+    </form>
+  </section>
+
+  <nav class="admin-tabs" role="tablist" aria-label="أقسام اللوحة">
+    <button class="admin-tab is-active" data-tab="content" role="tab" aria-selected="true" type="button">المحتوى</button>
+    <button class="admin-tab" data-tab="stats" role="tab" aria-selected="false" type="button">الإحصاءات</button>
+    <button class="admin-tab" data-tab="mods" role="tab" aria-selected="false" type="button">المشرفون</button>
+    <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
+    <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
+  </nav>
+
+  <div class="tab-panel" id="tab-content">
+  <p class="notice" id="tokenModeNote" hidden>
+    أنت في وضع تحرير المحتوى بتوكن GitHub، بلا جلسة مشرف. هذا يكتب في المستودع مباشرة، ولا يمنح أي صلاحية أخرى في اللوحة.
+  </p>
+
+  <section class="card" id="setupCard">
+    <div class="card-head">
+      <h2>ربط المستودع</h2>
+      <span class="pill-mode" id="modePill">غير مربوط</span>
+    </div>
+    <p class="hint">
+      اللوحة تعمل من المتصفح مباشرة مع مستودع GitHub، بلا سيرفر. تُقرأ ملفات <code>content/</code> وتُكتب عبر GitHub API،
+      وكل حفظ = تعديل (commit) في المستودع، فيعيد GitHub Actions بناء الموقع ونشره تلقائياً.
+      التوكن يبقى في هذا المتصفح فقط ولا يُرسل إلا إلى <code>api.github.com</code>.
+    </p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="cfgOwner">صاحب المستودع (اسم المستخدم)</label>
+        <input id="cfgOwner" placeholder="username" autocomplete="off" dir="ltr">
+      </div>
+      <div class="field">
+        <label for="cfgRepo">اسم المستودع</label>
+        <input id="cfgRepo" placeholder="novels" autocomplete="off" dir="ltr">
+      </div>
+      <div class="field">
+        <label for="cfgBranch">الفرع</label>
+        <input id="cfgBranch" placeholder="main" value="main" autocomplete="off" dir="ltr">
+      </div>
+      <div class="field">
+        <label for="cfgToken">توكن GitHub (صلاحية Contents: Read and write على هذا المستودع فقط)</label>
+        <input id="cfgToken" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr">
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="saveCfg" type="button">حفظ واختبار الاتصال</button>
+      <button class="btn btn-ghost" id="clearToken" type="button">حذف التوكن من هذا المتصفح</button>
+      <a class="btn btn-ghost" id="actionsLink" href="#" target="_blank" rel="noopener" hidden>سجل النشر على GitHub</a>
+      <span class="status" id="cfgStatus"></span>
+    </div>
+  </section>
+
+  <section class="card" id="novelsCard" hidden>
+    <div class="card-head">
+      <h2>الروايات</h2>
+      <button class="btn btn-ghost" id="newNovelBtn" type="button">رواية جديدة</button>
+    </div>
+    <p class="hint">كل رواية = مجلد داخل <code>content/novels/</code> فيه <code>novel.json</code> ومجلد <code>chapters/</code>.</p>
+    <ul class="admin-list" id="novelsList"></ul>
+    <p class="status" id="novelsStatus"></p>
+  </section>
+
+  <section class="card" id="novelEditor" hidden>
+    <div class="card-head">
+      <h2 id="novelEditorTitle">تعديل الرواية</h2>
+      <button class="btn btn-ghost" id="closeNovelEditor" type="button">إغلاق</button>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="nTitle">العنوان</label><input id="nTitle"></div>
+      <div class="field"><label for="nAuthor">المؤلف</label><input id="nAuthor"></div>
+      <div class="field"><label for="nStatus">الحالة</label>
+        <select id="nStatus">
+          <option value="ongoing">مستمرة</option>
+          <option value="completed">مكتملة</option>
+        </select>
+      </div>
+      <div class="field"><label for="nPublished">تاريخ أول نشر (سنة-شهر-يوم)</label><input id="nPublished" dir="ltr" placeholder="2026-12-01"></div>
+      <div class="field"><label for="nGenres">التصنيفات (مفصولة بفاصلة)</label><input id="nGenres" placeholder="فانتازيا، مغامرة"></div>
+      <div class="field"><label for="nCover">مسار الغلاف</label><input id="nCover" dir="ltr" placeholder="assets/covers/my-novel.jpg"></div>
+    </div>
+    <div class="field"><label for="nExcerpt">سطر التعريف (يظهر في البطاقة المميزة)</label><input id="nExcerpt"></div>
+    <div class="field"><label for="nDescription">الوصف الكامل</label><textarea id="nDescription" style="min-height:120px"></textarea></div>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="saveNovelBtn" type="button">حفظ في GitHub</button>
+      <button class="btn btn-ghost" id="manageChaptersBtn" type="button">فصول هذه الرواية</button>
+      <button class="btn btn-danger" id="deleteNovelBtn" type="button">حذف الرواية</button>
+      <span class="status" id="novelStatus"></span>
+    </div>
+  </section>
+
+  <section class="card" id="chaptersCard" hidden>
+    <div class="card-head">
+      <h2 id="chaptersTitle">الفصول</h2>
+      <button class="btn btn-ghost" id="newChapterBtn" type="button">فصل جديد</button>
+    </div>
+    <p class="hint">كل فصل ملف <code>.md</code> داخل <code>chapters/</code>، واسمه يبدأ برقم الفصل. لا تغيّر الرقم بعد النشر.</p>
+    <ul class="admin-list" id="chaptersList"></ul>
+    <p class="status" id="chaptersStatus"></p>
+  </section>
+
+  <section class="card" id="chapterEditor" hidden>
+    <div class="card-head">
+      <h2 id="chapterEditorTitle">تعديل الفصل</h2>
+      <button class="btn btn-ghost" id="closeChapterEditor" type="button">إغلاق</button>
+    </div>
+    <p class="hint">الجزء الأول بين <code>---</code> هو بيانات الفصل (العنوان والتاريخ)، وما بعده نص الفصل. اترك سطراً فارغاً بين الفقرات.</p>
+    <div class="field">
+      <label for="chapterText">محتوى الملف</label>
+      <textarea id="chapterText" class="code" spellcheck="false"></textarea>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="saveChapterBtn" type="button">حفظ في GitHub</button>
+      <button class="btn btn-danger" id="deleteChapterBtn" type="button">حذف الفصل</button>
+      <span class="status" id="chapterStatus"></span>
+    </div>
+  </section>
+
+  </div><!-- /tab-content -->
+
+  <div class="tab-panel" id="tab-stats" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>الإحصاءات</h2>
+        <span class="pill-mode readonly">لا بيانات بعد</span>
+      </div>
+      <p class="hint">هذه شاشة الشكل النهائي: الأرقام تصل من قاعدة البيانات (Supabase) عبر سياسات RLS، ولا تُعرض أي أرقام حتى يُربط المشروع. لا توجد بيانات تجريبية هنا.</p>
+      <div class="kpi-grid">
+        <div class="kpi"><span>قرّاء اليوم</span><strong>—</strong><small>جلسات قراءة فريدة</small></div>
+        <div class="kpi"><span>فصول تُقرأ يومياً</span><strong>—</strong><small>مجموع الفصول المفتوحة</small></div>
+        <div class="kpi"><span>متوسط زمن الجلسة</span><strong>—</strong><small>دقيقة/جلسة</small></div>
+        <div class="kpi"><span>أكثر رواية تُقرأ</span><strong>—</strong><small>آخر 7 أيام</small></div>
+        <div class="kpi"><span>نسبة إكمال الفصل</span><strong>—</strong><small>وصلوا لآخر الفصل</small></div>
+        <div class="kpi"><span>روايات بانتظار المراجعة</span><strong>—</strong><small>من مؤلفين مستقلين</small></div>
+      </div>
+      <p class="hint" style="margin-top:16px">ما سيُقاس لاحقاً: قراءات كل فصل، مسار التنقل بين الفصول، مصادر الزيارات، ونسبة من يُكمل الرواية. التتبع سيُفعّل بموافقة الزائر فقط.</p>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-mods" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>المشرفون والصلاحيات</h2>
+        <span class="pill-mode">RLS في القاعدة</span>
+      </div>
+      <p class="hint">الأدوار والصلاحيات تُخزَّن في جدول <code>profiles</code> وتُطبَّق بسياسات RLS في قاعدة البيانات، لا في هذه الصفحة. أنت المالك الأعلى (owner).</p>
+      <div id="moderatorsArea">
+        <p class="status" id="moderatorsStatus"></p>
+        <div id="moderatorsList"></div>
+        <p class="hint">الصلاحيات الفردية تُستخدم مع دور «مشرف». المالك والمدير يملكان صلاحياتهما بحكم الدور في القاعدة. كل حفظ يمرّ عبر <code>admin_set_access</code>.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-account" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>تسجيل دخول المشرفين</h2>
+        <span class="pill-mode readonly" id="authState">غير مُهيّأ</span>
+      </div>
+      <p class="hint">الدخول عبر Supabase Auth (بريد وكلمة مرور). لا يوجد دخول وهمي: ما دام المشروع غير مربوط، الحقول معطّلة ولا تُقبل أي جلسة.</p>
+      <div class="notice" id="authNotConfigured">
+        <strong>Supabase غير مربوط بعد.</strong>
+        املأ <code>assets/js/supabase-config.js</code> بمفتاح المشروع و<code>anon key</code>، ثم أنشئ جدول <code>profiles</code> بسياسات RLS (الوصف في README). حتى ذلك الحين يبقى تحرير المحتوى متاحاً من تبويب «المحتوى» بتوكن GitHub.
+      </div>
+      <form id="loginForm" novalidate>
+        <div class="grid-2">
+          <div class="field"><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" dir="ltr" autocomplete="username" placeholder="you@example.com"></div>
+          <div class="field"><label for="authPass">كلمة المرور</label><input id="authPass" type="password" dir="ltr" autocomplete="current-password"></div>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" id="loginBtn" type="submit">تسجيل الدخول</button>
+          <span class="status" id="authStatus"></span>
+        </div>
+      </form>
+      <div id="authSessionBox" hidden>
+        <p class="hint" style="margin:14px 0 10px">مسجّل الدخول: <strong id="authWho">—</strong> · الدور: <strong id="authRole">—</strong></p>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">تسجيل الخروج</button>
+      </div>
+      <p class="hint" style="margin-top:18px">تنبيه صريح: فحص الدور في المتصفح ترتيبٌ للواجهة فقط وليس حماية. الحماية الفعلية هي سياسات RLS على الجداول، وأي شخص يعدّل الصفحة لن يتجاوزها.</p>
+    </section>
+  </div>
+
+
+</main>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/supabase-config.js"></script>
+<script src="assets/js/access-model.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>

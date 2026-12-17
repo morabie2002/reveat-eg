@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الرواية — روايات EG</title>
+<meta name="description" content="صفحة الرواية: الفصول، التصنيفات، وبدء القراءة.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<script>
+  (function () {
+    try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
+    catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<script type="speculationrules">
+{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
+</script>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="page-novel">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ر</span>
+      <span class="brand-text">
+        <strong data-site-title>رواياتي</strong>
+        <small data-site-tagline>مكتبة رواياتي الخاصة</small>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">الرئيسية</a>
+      <a href="index.html#library">المكتبة</a>
+    </nav>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap novel-page" id="novelPage">
+  <p class="empty" id="notFound" hidden>لم نجد هذه الرواية. <a href="index.html">ارجع للمكتبة</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span data-site-title>رواياتي</span> — <span data-site-footer>كل الحقوق محفوظة للمؤلف.</span></p>
+    <p class="footer-note">موقع ثابت يعمل بلا سيرفر · يعمل دون إنترنت بعد أول زيارة</p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/novel.js"></script>
+</body>
+</html>

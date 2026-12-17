@@ -1,0 +1,644 @@
+/* ============================================================
+   admin.js — لوحة تحكم تعمل من المتصفح مع مستودع GitHub
+   ------------------------------------------------------------
+   تقرأ وتكتب ملفات content/ مباشرة عبر GitHub Contents API.
+   لا سيرفر ولا قاعدة بيانات. كل حفظ = commit، وGitHub Actions
+   يبني الموقع وينشره بعدها تلقائياً.
+   التوكن يُخزَّن في هذا المتصفح فقط (localStorage) ولا يُرسل
+   إلى أي جهة غير api.github.com.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var API = 'https://api.github.com';
+  var CFG_KEY = 'gh.cfg';
+  var NOVELS_DIR = 'content/novels';
+
+  var state = { novels: [], current: null, chapters: [], chapterFile: null, chapterSha: null };
+
+  /* ---------- أدوات ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function b64(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function unb64(s) {
+    var bin = atob(String(s).replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function setStatus(el, msg, kind) {
+    var n = typeof el === 'string' ? $(el) : el;
+    if (!n) return;
+    n.textContent = msg || '';
+    n.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  /* ---------- الإعدادات ---------- */
+  function cfg() {
+    try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function saveCfg(c) { localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
+  function ready() { var c = cfg(); return !!(c.owner && c.repo); }
+  function canWrite() { return !!(cfg().token); }
+
+  /* ---------- GitHub API ---------- */
+  function headers() {
+    var h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (cfg().token) h.Authorization = 'Bearer ' + cfg().token;
+    return h;
+  }
+  function gh(path, opts) {
+    opts = opts || {};
+    return fetch(API + path, {
+      method: opts.method || 'GET',
+      headers: Object.assign(headers(), opts.headers || {}),
+      body: opts.body
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) {
+          var msg = t;
+          try { msg = JSON.parse(t).message || t; } catch (e) {}
+          throw new Error(r.status + ' — ' + msg);
+        }
+        return t ? JSON.parse(t) : null;
+      });
+    });
+  }
+  function repoPath(p) {
+    var c = cfg();
+    return '/repos/' + c.owner + '/' + c.repo + '/contents/' + p + '?ref=' + encodeURIComponent(c.branch || 'main');
+  }
+  function getFile(p) {
+    return gh(repoPath(encodeURI(p))).then(function (j) {
+      return { path: p, sha: j.sha, text: unb64(j.content), size: j.size };
+    });
+  }
+  function listDir(p) {
+    return gh(repoPath(encodeURI(p))).then(function (j) { return Array.isArray(j) ? j : []; });
+  }
+  function putFile(p, text, message, sha) {
+    var body = { message: message, content: b64(text), branch: cfg().branch || 'main' };
+    if (sha) body.sha = sha;
+    return gh('/repos/' + cfg().owner + '/' + cfg().repo + '/contents/' + encodeURI(p), {
+      method: 'PUT', body: JSON.stringify(body)
+    });
+  }
+  function delFile(p, sha, message) {
+    return gh('/repos/' + cfg().owner + '/' + cfg().repo + '/contents/' + encodeURI(p), {
+      method: 'DELETE', body: JSON.stringify({ message: message, sha: sha, branch: cfg().branch || 'main' })
+    });
+  }
+
+  /* ---------- إعداد اللوحة ---------- */
+  function renderMode() {
+    var pill = $('modePill');
+    if (!ready()) { pill.textContent = 'غير مربوط'; pill.className = 'pill-mode readonly'; }
+    else if (!canWrite()) { pill.textContent = 'قراءة فقط (بلا توكن)'; pill.className = 'pill-mode readonly'; }
+    else { pill.textContent = 'قراءة وكتابة'; pill.className = 'pill-mode'; }
+    var link = $('actionsLink');
+    if (ready()) {
+      link.hidden = false;
+      link.href = 'https://github.com/' + cfg().owner + '/' + cfg().repo + '/actions';
+    } else { link.hidden = true; }
+    ['saveNovelBtn', 'saveChapterBtn', 'newNovelBtn', 'newChapterBtn', 'deleteNovelBtn', 'deleteChapterBtn'].forEach(function (id) {
+      var b = $(id); if (!b) return;
+      b.disabled = !canWrite();
+      b.title = canWrite() ? '' : 'أضف توكن GitHub للكتابة';
+      b.style.opacity = canWrite() ? '' : '0.5';
+    });
+  }
+
+  function loadConfigForm() {
+    var c = cfg();
+    $('cfgOwner').value = c.owner || '';
+    $('cfgRepo').value = c.repo || '';
+    $('cfgBranch').value = c.branch || 'main';
+    $('cfgToken').value = c.token || '';
+    renderMode();
+  }
+
+  function testConnection() {
+    var c = cfg();
+    if (!c.owner || !c.repo) return Promise.reject(new Error('اكتب اسم صاحب المستودع واسم المستودع'));
+    return gh('/repos/' + c.owner + '/' + c.repo).then(function (j) {
+      var perms = j.permissions || {};
+      return j.full_name + (perms.push ? ' · لديك صلاحية الكتابة' : ' · قراءة فقط');
+    });
+  }
+
+  /* ---------- الروايات ---------- */
+  function loadNovels() {
+    setStatus('novelsStatus', 'جارٍ التحميل…');
+    return listDir(NOVELS_DIR).then(function (items) {
+      var dirs = items.filter(function (i) { return i.type === 'dir'; });
+      return Promise.all(dirs.map(function (d) {
+        return getFile(NOVELS_DIR + '/' + d.name + '/novel.json')
+          .then(function (f) { return { slug: d.name, meta: JSON.parse(f.text), sha: f.sha }; })
+          .catch(function () { return null; });
+      }));
+    }).then(function (list) {
+      state.novels = list.filter(Boolean);
+      renderNovels();
+      setStatus('novelsStatus', state.novels.length ? '' : 'لا توجد روايات بعد.');
+    }).catch(function (err) {
+      setStatus('novelsStatus', 'تعذّر التحميل: ' + err.message, 'err');
+    });
+  }
+
+  function renderNovels() {
+    var ul = $('novelsList');
+    $('novelsCard').hidden = false;
+    ul.innerHTML = state.novels.map(function (n) {
+      var m = n.meta;
+      return '<li>' +
+        '<img src="' + esc(m.cover || '') + '" alt="">' +
+        '<div class="grow"><div class="t">' + esc(m.title || n.slug) + '</div>' +
+        '<div class="s">' + esc(n.slug) + ' · ' + (m.status === 'completed' ? 'مكتملة' : 'مستمرة') +
+        ' · ' + esc((m.genres || []).join('، ')) + '</div></div>' +
+        '<button class="btn btn-ghost" data-edit="' + esc(n.slug) + '" type="button">تعديل</button>' +
+        '<button class="btn btn-ghost" data-chapters="' + esc(n.slug) + '" type="button">الفصول</button>' +
+      '</li>';
+    }).join('');
+    ul.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.addEventListener('click', function () { openNovel(b.dataset.edit); });
+    });
+    ul.querySelectorAll('[data-chapters]').forEach(function (b) {
+      b.addEventListener('click', function () { openChapters(b.dataset.chapters); });
+    });
+  }
+
+  function openNovel(slug) {
+    var n = state.novels.filter(function (x) { return x.slug === slug; })[0];
+    if (!n) return;
+    state.current = n;
+    var m = n.meta;
+    $('novelEditorTitle').textContent = 'تعديل: ' + (m.title || slug);
+    $('nTitle').value = m.title || '';
+    $('nAuthor').value = m.author || '';
+    $('nStatus').value = m.status === 'completed' ? 'completed' : 'ongoing';
+    $('nPublished').value = m.published || '';
+    $('nGenres').value = (m.genres || []).join('، ');
+    $('nCover').value = m.cover || '';
+    $('nExcerpt').value = m.excerpt || '';
+    $('nDescription').value = m.description || '';
+    $('novelEditor').hidden = false;
+    setStatus('novelStatus', '');
+    $('novelEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function saveNovel() {
+    var n = state.current;
+    if (!n) return;
+    var meta = {
+      title: $('nTitle').value.trim(),
+      author: $('nAuthor').value.trim(),
+      cover: $('nCover').value.trim(),
+      status: $('nStatus').value,
+      genres: $('nGenres').value.split(/[،,]/).map(function (s) { return s.trim(); }).filter(Boolean),
+      excerpt: $('nExcerpt').value.trim(),
+      description: $('nDescription').value.trim(),
+      published: $('nPublished').value.trim()
+    };
+    if (!meta.title) { setStatus('novelStatus', 'العنوان مطلوب', 'err'); return; }
+    setStatus('novelStatus', 'جارٍ الحفظ…');
+    putFile(NOVELS_DIR + '/' + n.slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n',
+      'تحديث بيانات الرواية: ' + n.slug, n.sha)
+      .then(function (res) {
+        n.meta = meta; n.sha = res.content.sha;
+        renderNovels();
+        setStatus('novelStatus', 'تم الحفظ في GitHub. النشر التلقائي يبدأ الآن.', 'ok');
+      })
+      .catch(function (err) { setStatus('novelStatus', 'فشل الحفظ: ' + err.message, 'err'); });
+  }
+
+  function newNovel() {
+    var slug = prompt('معرّف الرواية في الرابط (حروف إنجليزية صغيرة وشرطات، مثل: my-new-novel)');
+    if (!slug) return;
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) { alert('استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط.'); return; }
+    var title = prompt('عنوان الرواية');
+    if (!title) return;
+    var today = new Date().toISOString().slice(0, 10);
+    var meta = {
+      title: title, author: '', cover: 'assets/covers/' + slug + '.jpg', status: 'ongoing',
+      genres: [], excerpt: '', description: '', published: today
+    };
+    var chapterTemplate = '---\ntitle: الفصل الأول\ndate: ' + today + '\n---\nاكتب الفصل هنا.\n\nفقرة ثانية.\n';
+    setStatus('novelsStatus', 'جارٍ إنشاء الرواية…');
+    putFile(NOVELS_DIR + '/' + slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n', 'رواية جديدة: ' + slug, null)
+      .then(function () { return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', chapterTemplate, 'أول فصل: ' + slug, null); })
+      .then(function () { return loadNovels(); })
+      .then(function () { setStatus('novelsStatus', 'تم إنشاء «' + title + '». أضف الغلاف ثم اكتب الفصل الأول.', 'ok'); })
+      .catch(function (err) { setStatus('novelsStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
+  }
+
+  function deleteNovel() {
+    var n = state.current;
+    if (!n) return;
+    if (!confirm('حذف «' + (n.meta.title || n.slug) + '» وكل فصولها من المستودع؟')) return;
+    setStatus('novelStatus', 'جارٍ الحذف…');
+    listDir(NOVELS_DIR + '/' + n.slug + '/chapters').then(function (items) {
+      var files = items.filter(function (i) { return i.type === 'file'; });
+      return files.reduce(function (chain, f) {
+        return chain.then(function () {
+          return delFile(NOVELS_DIR + '/' + n.slug + '/chapters/' + f.name, f.sha, 'حذف فصل: ' + f.name);
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      return delFile(NOVELS_DIR + '/' + n.slug + '/novel.json', n.sha, 'حذف رواية: ' + n.slug);
+    }).then(function () {
+      $('novelEditor').hidden = true;
+      $('chaptersCard').hidden = true;
+      setStatus('novelStatus', '');
+      return loadNovels();
+    }).catch(function (err) { setStatus('novelStatus', 'فشل الحذف: ' + err.message, 'err'); });
+  }
+
+  /* ---------- الفصول ---------- */
+  function openChapters(slug) {
+    var n = state.novels.filter(function (x) { return x.slug === slug; })[0];
+    state.current = n || { slug: slug, meta: {} };
+    $('chaptersTitle').textContent = 'فصول: ' + ((n && n.meta.title) || slug);
+    $('chaptersCard').hidden = false;
+    setStatus('chaptersStatus', 'جارٍ التحميل…');
+    listDir(NOVELS_DIR + '/' + slug + '/chapters').then(function (items) {
+      state.chapters = items.filter(function (i) { return i.type === 'file' && /\.md$/.test(i.name); })
+        .sort(function (a, b) { return a.name.localeCompare(b.name); });
+      $('chaptersList').innerHTML = state.chapters.map(function (f) {
+        var num = (f.name.match(/^(\d+)/) || [])[1] || '—';
+        return '<li><div class="grow"><div class="t">' + esc(f.name) + '</div>' +
+          '<div class="s">الفصل ' + esc(num) + ' · ' + Math.max(1, Math.round((f.size || 0) / 1024)) + ' كيلوبايت</div></div>' +
+          '<button class="btn btn-ghost" data-file="' + esc(f.name) + '" type="button">تحرير</button></li>';
+      }).join('') || '<li><div class="grow"><div class="t">لا فصول بعد</div></div></li>';
+      $('chaptersList').querySelectorAll('[data-file]').forEach(function (b) {
+        b.addEventListener('click', function () { openChapter(b.dataset.file); });
+      });
+      setStatus('chaptersStatus', '');
+      $('chaptersCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (err) {
+      setStatus('chaptersStatus', 'تعذّر التحميل: ' + err.message, 'err');
+    });
+  }
+
+  function openChapter(file) {
+    var slug = state.current.slug;
+    setStatus('chapterStatus', 'جارٍ التحميل…');
+    getFile(NOVELS_DIR + '/' + slug + '/chapters/' + file).then(function (f) {
+      state.chapterFile = file;
+      state.chapterSha = f.sha;
+      $('chapterEditorTitle').textContent = 'تحرير: ' + file;
+      $('chapterText').value = f.text;
+      $('chapterEditor').hidden = false;
+      setStatus('chapterStatus', '');
+      $('chapterEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (err) { setStatus('chapterStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
+  }
+
+  function saveChapter() {
+    if (!state.chapterFile) return;
+    var slug = state.current.slug;
+    setStatus('chapterStatus', 'جارٍ الحفظ…');
+    putFile(NOVELS_DIR + '/' + slug + '/chapters/' + state.chapterFile, $('chapterText').value,
+      'تحديث الفصل: ' + state.chapterFile, state.chapterSha)
+      .then(function (res) {
+        state.chapterSha = res.content.sha;
+        setStatus('chapterStatus', 'تم الحفظ. النشر التلقائي يبدأ الآن.', 'ok');
+        return loadNovels();
+      })
+      .catch(function (err) { setStatus('chapterStatus', 'فشل الحفظ: ' + err.message, 'err'); });
+  }
+
+  function newChapter() {
+    var slug = state.current.slug;
+    var nums = state.chapters.map(function (f) { return parseInt((f.name.match(/^(\d+)/) || [0, 0])[1], 10) || 0; });
+    var next = (nums.length ? Math.max.apply(null, nums) : 0) + 1;
+    var name = String(next).padStart(3, '0') + '.md';
+    var today = new Date().toISOString().slice(0, 10);
+    var text = '---\ntitle: الفصل ' + next + '\ndate: ' + today + '\n---\nاكتب نص الفصل هنا.\n\nفقرة ثانية.\n';
+    setStatus('chaptersStatus', 'جارٍ إنشاء الفصل…');
+    putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, text, 'فصل جديد: ' + slug + ' / ' + name, null)
+      .then(function () { return openChapters(slug); })
+      .then(function () { return openChapter(name); })
+      .catch(function (err) { setStatus('chaptersStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
+  }
+
+  function deleteChapter() {
+    if (!state.chapterFile) return;
+    var slug = state.current.slug;
+    if (!confirm('حذف ' + state.chapterFile + ' من المستودع؟')) return;
+    setStatus('chapterStatus', 'جارٍ الحذف…');
+    delFile(NOVELS_DIR + '/' + slug + '/chapters/' + state.chapterFile, state.chapterSha,
+      'حذف فصل: ' + state.chapterFile)
+      .then(function () {
+        $('chapterEditor').hidden = true;
+        return openChapters(slug);
+      })
+      .catch(function (err) { setStatus('chapterStatus', 'فشل الحذف: ' + err.message, 'err'); });
+  }
+
+  /* ---------- التبويبات ---------- */
+  function initTabs() {
+    var tabs = document.querySelectorAll('.admin-tab');
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        tabs.forEach(function (x) {
+          x.classList.toggle('is-active', x === t);
+          x.setAttribute('aria-selected', String(x === t));
+        });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.hidden = p.id !== 'tab-' + t.dataset.tab;
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* ---------- المصادقة وبوابة الدخول ---------- */
+  var authState = { session: null, profile: null };
+
+  function enterPanel(mode) {
+    $('authGate').hidden = true;
+    document.querySelector('.admin-tabs').hidden = false;
+    document.querySelectorAll('.tab-panel').forEach(function (p) {
+      p.hidden = p.id !== 'tab-content';
+    });
+    document.querySelectorAll('.admin-tab').forEach(function (t) {
+      t.classList.toggle('is-active', t.dataset.tab === 'content');
+      t.setAttribute('aria-selected', String(t.dataset.tab === 'content'));
+    });
+    var note = $('tokenModeNote');
+    if (note) note.hidden = mode !== 'token';
+  }
+
+  function updatePills() {
+    var pill = $('authPill');
+    var statePill = $('authState');
+    if (!window.Auth || !window.Auth.configured()) {
+      pill.textContent = 'الدخول: غير مُهيّأ';
+      statePill.textContent = 'غير مُهيّأ';
+      return;
+    }
+    if (!authState.session) {
+      pill.textContent = 'الدخول: غير مسجّل';
+      statePill.textContent = 'غير مسجّل';
+      return;
+    }
+    var roleKey = (authState.profile && authState.profile.role) || 'بلا دور';
+    pill.textContent = 'الدخول: ' + authState.session.user.email + ' · ' + roleKey;
+    statePill.textContent = 'مسجّل';
+  }
+
+  function afterSignIn() {
+    return window.Auth.getProfile().then(function (profile) {
+      authState.profile = profile;
+      updatePills();
+      $('authSessionBox').hidden = false;
+      $('authWho').textContent = authState.session.user.email;
+      $('authRole').textContent = (profile && profile.role) || 'بلا دور';
+      $('loginForm').hidden = true;
+      enterPanel('session');
+      refreshModerators();
+    });
+  }
+
+  function initAuth() {
+    var gate = $('authGate');
+    var form = $('gateForm');
+    var statePill = $('authState');
+    var notice = $('authNotConfigured');
+
+    if (!window.Auth || !window.Auth.configured()) {
+      // بلا إعداد: لا بوابة ولا دخول وهمي، والمحتوى يعمل بتوكن GitHub
+      gate.hidden = true;
+      notice.hidden = false;
+      $('authEmail').disabled = true;
+      $('authPass').disabled = true;
+      $('loginBtn').disabled = true;
+      $('loginBtn').style.opacity = '0.5';
+      setStatus('authStatus', 'لن يعمل الدخول قبل ضبط اتصال Supabase.', 'err');
+      updatePills();
+      return;
+    }
+
+    notice.hidden = true;
+    gate.hidden = false;
+    document.querySelector('.admin-tabs').hidden = true;
+    document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = true; });
+
+    window.Auth.getSession().then(function (session) {
+      authState.session = session;
+      if (!session) { updatePills(); return null; }
+      return afterSignIn();
+    }).catch(function (err) {
+      setStatus('gateStatus', err.message, 'err');
+      updatePills();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('gateEmail').value.trim();
+      var pass = $('gatePass').value;
+      if (!email || !pass) { setStatus('gateStatus', 'أدخل البريد وكلمة المرور', 'err'); return; }
+      setStatus('gateStatus', 'جارٍ تسجيل الدخول…');
+      window.Auth.signIn(email, pass).then(function (session) {
+        authState.session = session;
+        setStatus('gateStatus', 'تم تسجيل الدخول.', 'ok');
+        $('gatePass').value = '';
+        return afterSignIn();
+      }).catch(function (err) {
+        setStatus('gateStatus', 'تعذّر الدخول: ' + err.message, 'err');
+      });
+    });
+
+    $('gateSkip').addEventListener('click', function () { enterPanel('token'); });
+
+    $('logoutBtn').addEventListener('click', function () {
+      window.Auth.signOut().then(function () {
+        authState.session = null; authState.profile = null;
+        updatePills();
+        $('authSessionBox').hidden = true;
+        $('loginForm').hidden = false;
+        setStatus('authStatus', 'تم تسجيل الخروج.', 'ok');
+        // العودة إلى بوابة الدخول
+        $('authGate').hidden = false;
+        document.querySelector('.admin-tabs').hidden = true;
+        document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = true; });
+        refreshModerators();
+      }).catch(function (err) { setStatus('authStatus', err.message, 'err'); });
+    });
+
+    // نموذج الدخول داخل تبويب «الحساب» يستخدم نفس المسار
+    $('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('authEmail').value.trim();
+      var pass = $('authPass').value;
+      if (!email || !pass) { setStatus('authStatus', 'أدخل البريد وكلمة المرور', 'err'); return; }
+      setStatus('authStatus', 'جارٍ تسجيل الدخول…');
+      window.Auth.signIn(email, pass).then(function (session) {
+        authState.session = session;
+        setStatus('authStatus', 'تم تسجيل الدخول.', 'ok');
+        $('authPass').value = '';
+        return afterSignIn();
+      }).catch(function (err) {
+        setStatus('authStatus', 'تعذّر الدخول: ' + err.message, 'err');
+      });
+    });
+    void statePill;
+  }
+
+  /* ---------- المشرفون والصلاحيات ----------
+     القائمة تُقرأ من جدول profiles بجلسة المستخدم، وسياسات RLS هي التي
+     تحدد من يرى أي صف. الحفظ يمرّ عبر admin_set_access(target, new_role,
+     new_permissions, new_active). الواجهة لا تفرض شيئاً. */
+  var ACCESS_ROLES = null;
+
+  function roleLabel(key) {
+    var roles = (window.ACCESS_MODEL && window.ACCESS_MODEL.roles) || [];
+    for (var i = 0; i < roles.length; i++) if (roles[i].key === key) return roles[i].label;
+    return key || '—';
+  }
+
+  function permGrid(selected, disabled) {
+    var perms = (window.ACCESS_MODEL && window.ACCESS_MODEL.permissions) || [];
+    return perms.map(function (p) {
+      var on = (selected || []).indexOf(p.key) > -1;
+      return '<label title="' + esc(p.description || '') + '"><input type="checkbox" value="' +
+        esc(p.key) + '"' + (on ? ' checked' : '') + (disabled ? ' disabled' : '') + '>' + esc(p.label) + '</label>';
+    }).join('');
+  }
+
+  function renderAccessRows(rows, editable) {
+    if (!rows.length) return '<p class="hint">لا صفوف في جدول الملفات الشخصية بعد.</p>';
+    var me = authState.session ? authState.session.user.id : null;
+    return rows.map(function (r) {
+      var isMe = r.id === me;
+      return '<div class="mod-row" data-user="' + esc(r.id) + '">' +
+        '<div class="mod-head">' +
+          '<div class="who"><strong>' + esc(r.display_name || r.email || r.id) +
+            (isMe ? ' <span class="you-tag">أنت</span>' : '') + '</strong>' +
+          '<small>' + esc(r.email || '') + ' · ' + esc(r.id) + '</small></div>' +
+          '<select class="mod-role"' + (editable ? '' : ' disabled') + '>' +
+            ((window.ACCESS_MODEL && window.ACCESS_MODEL.roles) || []).map(function (role) {
+              return '<option value="' + esc(role.key) + '"' + (role.key === r.role ? ' selected' : '') + '>' +
+                esc(role.label) + '</option>';
+            }).join('') +
+          '</select>' +
+          '<label class="mod-active"><input type="checkbox" class="mod-active-box"' +
+            (r.is_active !== false ? ' checked' : '') + (editable ? '' : ' disabled') + '> نشط</label>' +
+          '<button class="btn btn-primary" data-save type="button"' + (editable ? '' : ' disabled style="opacity:.5"') + '>حفظ</button>' +
+        '</div>' +
+        '<div class="perm-grid">' + permGrid(r.permissions, !editable) + '</div>' +
+        '<p class="status" data-status></p>' +
+      '</div>';
+    }).join('');
+  }
+
+  function bindAccessRows() {
+    document.querySelectorAll('#moderatorsList [data-save]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var row = btn.closest('.mod-row');
+        var target = row.dataset.user;
+        var role = row.querySelector('.mod-role').value;
+        var active = row.querySelector('.mod-active-box').checked;
+        var perms = [].map.call(row.querySelectorAll('.perm-grid input:checked'), function (i) { return i.value; });
+        var st = row.querySelector('[data-status]');
+        st.className = 'status';
+        st.textContent = 'جارٍ الحفظ…';
+        window.Auth.setAccess(target, role, perms, active).then(function () {
+          st.className = 'status ok';
+          st.textContent = 'تم الحفظ في قاعدة البيانات.';
+        }).catch(function (err) {
+          st.className = 'status err';
+          st.textContent = 'فشل الحفظ: ' + err.message;
+        });
+      });
+    });
+  }
+
+  function refreshModerators() {
+    var box = $('moderatorsList');
+    if (!box) return;
+    var configured = !!(window.Auth && window.Auth.configured());
+    var signedIn = !!authState.session;
+    var isOwner = signedIn && authState.profile && authState.profile.role === 'owner';
+
+    if (!configured) { box.innerHTML = ''; setStatus('moderatorsStatus', 'إدارة الوصول تحتاج اتصال Supabase أولاً.'); return; }
+    if (!signedIn) {
+      box.innerHTML = '';
+      setStatus('moderatorsStatus', 'سجّل الدخول لعرض الحسابات. القائمة يحددها جدول profiles وسياسات RLS، لا هذه الصفحة.');
+      return;
+    }
+    setStatus('moderatorsStatus', 'جارٍ تحميل الحسابات…');
+    window.Auth.listProfiles().then(function (rows) {
+      box.innerHTML = renderAccessRows(rows, isOwner);
+      bindAccessRows();
+      var notes = [];
+      if (!isOwner) notes.push('أنت لست المالك: العرض للقراءة فقط، وأي حفظ يرفضه القاعدة.');
+      if (rows.length <= 1) notes.push('يوجد حساب واحد فقط في القاعدة الآن، فلم نتحقق من ظهور حسابات أخرى — الاختبار الحقيقي يحتاج حساباً ثانياً.');
+      setStatus('moderatorsStatus', notes.join(' '), isOwner && rows.length > 1 ? '' : '');
+    }).catch(function (err) {
+      box.innerHTML = '';
+      setStatus('moderatorsStatus', 'تعذّر تحميل الحسابات: ' + err.message, 'err');
+    });
+  }
+
+  function initModerators() {
+    refreshModerators();
+  }
+
+  /* ---------- ربط الأحداث ---------- */
+  document.addEventListener('DOMContentLoaded', function () {
+    initTabs();
+    initAuth();
+    initModerators();
+    loadConfigForm();
+
+    $('saveCfg').addEventListener('click', function () {
+      var c = {
+        owner: $('cfgOwner').value.trim(),
+        repo: $('cfgRepo').value.trim(),
+        branch: $('cfgBranch').value.trim() || 'main',
+        token: $('cfgToken').value.trim()
+      };
+      saveCfg(c);
+      renderMode();
+      setStatus('cfgStatus', 'جارٍ اختبار الاتصال…');
+      testConnection()
+        .then(function (who) {
+          setStatus('cfgStatus', 'متصل: ' + who, 'ok');
+          return loadNovels();
+        })
+        .catch(function (err) { setStatus('cfgStatus', 'تعذّر الاتصال: ' + err.message, 'err'); });
+    });
+
+    $('clearToken').addEventListener('click', function () {
+      var c = cfg(); delete c.token; saveCfg(c);
+      $('cfgToken').value = '';
+      renderMode();
+      setStatus('cfgStatus', 'تم حذف التوكن من هذا المتصفح.', 'ok');
+    });
+
+    $('newNovelBtn').addEventListener('click', newNovel);
+    $('saveNovelBtn').addEventListener('click', saveNovel);
+    $('deleteNovelBtn').addEventListener('click', deleteNovel);
+    $('manageChaptersBtn').addEventListener('click', function () { openChapters(state.current.slug); });
+    $('closeNovelEditor').addEventListener('click', function () { $('novelEditor').hidden = true; });
+    $('newChapterBtn').addEventListener('click', newChapter);
+    $('saveChapterBtn').addEventListener('click', saveChapter);
+    $('deleteChapterBtn').addEventListener('click', deleteChapter);
+    $('closeChapterEditor').addEventListener('click', function () { $('chapterEditor').hidden = true; });
+
+    if (ready()) {
+      setStatus('cfgStatus', 'جارٍ الاتصال…');
+      testConnection()
+        .then(function (who) { setStatus('cfgStatus', 'متصل: ' + who, 'ok'); return loadNovels(); })
+        .catch(function (err) { setStatus('cfgStatus', 'تعذّر الاتصال: ' + err.message, 'err'); });
+    }
+  });
+})();

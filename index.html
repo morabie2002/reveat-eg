@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>روايات EG — مكتبة روايات عربية</title>
+<meta name="description" content="روايات EG — مكتبة عربية لقراءة الروايات فصلاً بعد فصل، بتجربة قراءة مريحة على الهاتف والحاسوب.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('site.theme') || 'dark';
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<script type="speculationrules">
+{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
+</script>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="page-home">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ر</span>
+      <span class="brand-text">
+        <strong data-site-title>رواياتي</strong>
+        <small data-site-tagline>مكتبة رواياتي الخاصة</small>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="index.html" class="is-active">الرئيسية</a>
+      <a href="index.html#library">المكتبة</a>
+    </nav>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" id="hero" aria-label="الرواية المميزة">
+    <div class="hero-skeleton" aria-hidden="true"></div>
+  </section>
+
+  <section class="wrap resume-section" id="resumeSection" hidden aria-label="أكمل القراءة"></section>
+
+  <section class="wrap updates-section" aria-labelledby="updates-title">
+    <div class="section-head">
+      <h2 id="updates-title">أحدث التحديثات</h2>
+      <span class="section-sub">آخر الفصول المنشورة</span>
+    </div>
+    <div id="updatesRail"></div>
+  </section>
+
+  <section class="wrap library" id="library" aria-labelledby="library-title">
+    <div class="section-head">
+      <h2 id="library-title">المكتبة</h2>
+      <span class="section-sub" id="libraryCount"></span>
+    </div>
+
+    <div class="library-tools">
+      <label class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg>
+        <input type="search" id="searchInput" placeholder="ابحث باسم الرواية أو المؤلف…" autocomplete="off" aria-label="بحث">
+      </label>
+      <div class="chips" id="genreChips" role="group" aria-label="تصفية حسب النوع"></div>
+    </div>
+
+    <div class="grid" id="novelGrid"></div>
+    <p class="empty" id="emptyState" hidden>لا توجد رواية مطابقة. جرّب كلمة أخرى أو أزل التصفية.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span data-site-title>رواياتي</span> — <span data-site-footer>كل الحقوق محفوظة للمؤلف.</span></p>
+    <p class="footer-note">موقع ثابت يعمل بلا سيرفر · يعمل دون إنترنت بعد أول زيارة</p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/home.js"></script>
+</body>
+</html>
