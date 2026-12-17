@@ -79,6 +79,22 @@
       });
   }
 
+  /* العدّاد الحقيقي في القاعدة (request_auth_email). إن لم تكن الدالة
+     منشورة بعد، نكمل بدون حجب ونسجّل أن الحدّ غير مفعّل. */
+  function checkAuthEmail(kind, email) {
+    return loadClient().then(function (c) {
+      return c.rpc('request_auth_email', { target_email: email, kind: kind });
+    }).then(function (res) {
+      if (res.error) {
+        if (/PGRST202|does not exist|schema cache/i.test(res.error.message || '')) {
+          return { ok: true, degraded: true };
+        }
+        throw new Error(res.error.message);
+      }
+      return res.data || { ok: true };
+    });
+  }
+
   function resendConfirmation(email, captchaToken) {
     return loadClient().then(function (c) {
       var opts = {};
@@ -138,6 +154,7 @@
     signIn: signIn,
     signUp: signUp,
     resendConfirmation: resendConfirmation,
+    checkAuthEmail: checkAuthEmail,
     signOut: signOut,
     role: role,
     setAccess: setAccess,

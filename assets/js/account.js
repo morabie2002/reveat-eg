@@ -221,16 +221,30 @@
       if (msg) { resendNote(msg, 'err'); return; }
     }
     resendNote('جارٍ الإرسال…');
-    window.Auth.resendConfirmation(email, gate ? gate.token('tsResend') : '')
+    // الحدّ الحقيقي في القاعدة: عدّاد واحد لكل مستخدم عبر كل الإجراءات
+    window.Auth.checkAuthEmail('resend', email).then(function (r) {
+      if (r && r.ok === false) {
+        var mins = Math.ceil((r.wait_seconds || 60) / 60);
+        var why = r.reason === 'hourly'
+          ? 'بلغت الحد الأقصى (4 رسائل في الساعة) لهذا الحساب. تقدر تجرّب بعد حوالي ' + mins + ' دقيقة.'
+          : 'أُرسلت رسالة قبل قليل. جرّب بعد حوالي ' + mins + ' دقيقة.';
+        var e = new Error(why);
+        e.limited = true;
+        throw e;
+      }
+      return window.Auth.resendConfirmation(email, gate ? gate.token('tsResend') : '');
+    })
       .then(function () {
         try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
         if (gate) gate.reset('tsResend');
-        resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها، وانتظر دقيقة قبل طلب رسالة أخرى.', 'ok');
+        resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها. يمكنك طلب رسالة أخرى بعد 10 دقائق، وبحد أقصى 3 رسائل لهذا البريد في اليوم.', 'ok');
       })
       .catch(function (err) {
         if (gate) gate.reset('tsResend');
         var m = err.message || '';
-        if (/already confirmed|already registered/i.test(m)) {
+        if (err.limited) {
+          resendNote(m, 'err');
+        } else if (/already confirmed|already registered/i.test(m)) {
           resendNote('هذا البريد مؤكَّد بالفعل. سجّل الدخول مباشرة.', 'err');
         } else if (/captcha/i.test(m)) {
           resendNote('تعذّر التحقق من الإنسان. أكمل التحقق ثم أعد المحاولة.', 'err');

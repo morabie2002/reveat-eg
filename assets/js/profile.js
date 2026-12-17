@@ -177,8 +177,20 @@
     if (!email) { setStatus('emailStatus', 'اكتب البريد الجديد.', 'err'); return; }
     var tok = captcha('tsEmail', 'emailStatus');
     if (tok === null) return;
+    var curAddr = (state.session && state.session.user && state.session.user.email) || email;
+    var limit = window.Auth.checkAuthEmail('email_change', curAddr).then(function (r) {
+      if (r && r.ok === false) {
+        var mins = Math.ceil((r.wait_seconds || 60) / 60);
+        throw new Error(r.reason === 'hourly'
+          ? 'بلغت الحد الأقصى (4 رسائل في الساعة) لهذا الحساب. تقدر تجرّب بعد حوالي ' + mins + ' دقيقة.'
+          : 'أُرسلت رسالة قبل قليل. جرّب بعد حوالي ' + mins + ' دقيقة.');
+      }
+      return null;
+    });
     setStatus('emailStatus', 'جارٍ الإرسال…');
-    state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined).then(function (res) {
+    limit.then(function () {
+      return state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined);
+    }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       var oldAddr = (state.session && state.session.user && state.session.user.email) || 'بريدك الحالي';
       setStatus('emailStatus',
@@ -207,9 +219,20 @@
     if (!email) return;
     var tok = captcha('tsReset', 'passwordStatus');
     if (tok === null) return;
+    var limit = window.Auth.checkAuthEmail('reset', email).then(function (r) {
+      if (r && r.ok === false) {
+        var mins = Math.ceil((r.wait_seconds || 60) / 60);
+        throw new Error(r.reason === 'hourly'
+          ? 'بلغت الحد الأقصى (4 رسائل في الساعة) لهذا الحساب. تقدر تجرّب بعد حوالي ' + mins + ' دقيقة.'
+          : 'أُرسلت رسالة قبل قليل. جرّب بعد حوالي ' + mins + ' دقيقة.');
+      }
+      return null;
+    });
     setStatus('passwordStatus', 'جارٍ الإرسال…');
     var back = new URL('account.html?mode=recovery', document.baseURI).href;
-    state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tok }).then(function (res) {
+    limit.then(function () {
+      return state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tok });
+    }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
       resetCaptcha('tsReset');
