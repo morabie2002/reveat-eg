@@ -192,10 +192,8 @@
       return state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined);
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      var oldAddr = (state.session && state.session.user && state.session.user.email) || 'بريدك الحالي';
       setStatus('emailStatus',
-        'أرسلنا رابطين: واحد إلى بريدك الحالي ' + oldAddr + ' (أكّده أولًا) وواحد إلى ' + email +
-        '. البريد لن يتغيّر قبل تأكيد العنوانين بهذا الترتيب.', 'ok');
+        'أرسلنا رابط تأكيد إلى ' + email + '. البريد الجديد يصبح فعّالًا بعد تأكيدك من الرسالة، وستصلك بعدها رسالة تنبيه على بريدك الحالي.', 'ok');
       resetCaptcha('tsEmail');
     }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
   }
