@@ -439,6 +439,7 @@
       enterPanel('session');
       refreshModerators();
       refreshComments();
+      refreshGrantUsers();
     });
   }
 
@@ -766,12 +767,117 @@
     refreshComments();
   }
 
+
+  /* ---------- منح الألقاب والشارات ---------- */
+  var grantState = { users: [], current: null };
+
+  function grantKindLabel(k) { return k === 'title' ? 'لقب' : 'شارة'; }
+  function grantSourceLabel(s) {
+    return s === 'support' ? 'دعم مالي' : (s === 'role' ? 'دور' : 'إداري');
+  }
+
+  function refreshGrantUsers() {
+    var sel = $('grantUser');
+    if (!sel) return;
+    if (!authState.session) { sel.innerHTML = '<option value="">سجّل الدخول أولًا</option>'; return; }
+    window.Auth.listProfiles().then(function (rows) {
+      grantState.users = rows || [];
+      sel.innerHTML = rows.map(function (r) {
+        return '<option value="' + esc(r.id) + '">' + esc(r.display_name || r.email || r.id) + '</option>';
+      }).join('') || '<option value="">لا مستخدمون</option>';
+      grantState.current = sel.value || null;
+      refreshGrantList();
+    }).catch(function (err) {
+      sel.innerHTML = '<option value="">تعذّر التحميل</option>';
+      setStatus('grantStatus', 'تعذّر تحميل المستخدمين: ' + err.message, 'err');
+    });
+  }
+
+  function refreshGrantList() {
+    var box = $('grantList');
+    if (!box) return;
+    if (!grantState.current) { box.innerHTML = '<p class="hint">اختر مستخدمًا لعرض ألقابه وشاراته.</p>'; return; }
+    window.Auth.client().then(function (c) {
+      return c.from('profile_grants')
+        .select('kind, key, label, source, granted_at')
+        .eq('user_id', grantState.current)
+        .order('granted_at', { ascending: true });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      var rows = res.data || [];
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا شيء ممنوح لهذا المستخدم.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="grant-item"><span class="grant-kind">' + grantKindLabel(r.kind) + '</span>' +
+          '<strong>' + esc(r.label) + '</strong>' +
+          '<span class="grant-src">' + grantSourceLabel(r.source) + '</span>' +
+          '<button class="btn btn-danger" data-revoke="' + esc(r.kind) + '|' + esc(r.key) + '" type="button">إلغاء</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-revoke]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.dataset.revoke.split('|');
+          setStatus('grantStatus', 'جارٍ الإلغاء…');
+          window.Auth.client().then(function (c) {
+            return c.rpc('revoke_badge', { target: grantState.current, gkind: parts[0], gkey: parts[1] });
+          }).then(function (res) {
+            if (res.error) throw new Error(res.error.message);
+            setStatus('grantStatus', 'تم الإلغاء.', 'ok');
+            refreshGrantList();
+          }).catch(function (err) { setStatus('grantStatus', 'تعذّر الإلغاء: ' + err.message, 'err'); });
+        });
+      });
+    }).catch(function (err) {
+      box.innerHTML = '<p class="hint">تعذّر تحميل الألقاب: ' + esc(err.message) + '</p>';
+    });
+  }
+
+  function doGrant() {
+    if (!grantState.current) { setStatus('grantStatus', 'اختر مستخدمًا.', 'err'); return; }
+    var label = $('grantLabel').value.trim();
+    var key = $('grantKey').value.trim();
+    if (!label) { setStatus('grantStatus', 'اكتب اسم اللقب أو الشارة.', 'err'); return; }
+    if (!key) {
+      key = 'g-' + Date.now().toString(36);
+      $('grantKey').value = key;
+    }
+    setStatus('grantStatus', 'جارٍ المنح…');
+    window.Auth.client().then(function (c) {
+      return c.rpc('grant_badge', {
+        target: grantState.current,
+        gkind: $('grantKind').value,
+        gkey: key,
+        glabel: label,
+        gsource: $('grantSource').value
+      });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      setStatus('grantStatus', 'تم المنح.', 'ok');
+      $('grantLabel').value = '';
+      $('grantKey').value = '';
+      refreshGrantList();
+    }).catch(function (err) {
+      setStatus('grantStatus', 'تعذّر المنح: ' + err.message, 'err');
+    });
+  }
+
+  function initGrants() {
+    var sel = $('grantUser');
+    if (!sel) return;
+    sel.addEventListener('change', function () {
+      grantState.current = sel.value;
+      refreshGrantList();
+    });
+    var btn = $('grantBtn');
+    if (btn) btn.addEventListener('click', doGrant);
+    refreshGrantUsers();
+  }
+
   /* ---------- ربط الأحداث ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     initTabs();
     initAuth();
     initModerators();
     initComments();
+    initGrants();
     loadConfigForm();
 
     $('saveCfg').addEventListener('click', function () {

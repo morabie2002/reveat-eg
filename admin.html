@@ -69,6 +69,7 @@
     <button class="admin-tab" data-tab="stats" role="tab" aria-selected="false" type="button">الإحصاءات</button>
     <button class="admin-tab" data-tab="mods" role="tab" aria-selected="false" type="button">المشرفون</button>
     <button class="admin-tab" data-tab="comments" role="tab" aria-selected="false" type="button">التعليقات</button>
+    <button class="admin-tab" data-tab="grants" role="tab" aria-selected="false" type="button">الألقاب والشارات</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
   </nav>
@@ -230,6 +231,48 @@
       </div>
       <p class="status" id="cmtStatus"></p>
       <div id="cmtList"></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-grants" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>منح الألقاب والشارات</h2>
+        <span class="pill-mode">للمالك والمدير فقط</span>
+      </div>
+      <p class="hint">الألقاب وشارات الدعم والشارات الدوريّة (ناشر، مؤلف، مترجم، محرر) تُمنح من هنا فقط، ولا يستطيع أي مستخدم منح نفسه شيئًا: القاعدة ترفض أي طلب من غير owner/admin. شارات القراءة تُحسب تلقائيًا من سجل القراءة ولا تُمنح يدويًا.</p>
+
+      <div class="grant-form">
+        <label>المستخدم
+          <select id="grantUser"><option value="">جارٍ التحميل…</option></select>
+        </label>
+        <label>النوع
+          <select id="grantKind">
+            <option value="title">لقب</option>
+            <option value="badge">شارة</option>
+          </select>
+        </label>
+        <label>الاسم الظاهر للقب/الشارة
+          <input type="text" id="grantLabel" maxlength="40" placeholder="مثال: داعم المكتبة">
+        </label>
+        <label>المصدر
+          <select id="grantSource">
+            <option value="support">دعم مالي</option>
+            <option value="role">دور (ناشر/مؤلف/مترجم/محرر)</option>
+            <option value="staff">إداري</option>
+          </select>
+        </label>
+        <label>المفتاح (حروف لاتينية)
+          <input type="text" id="grantKey" maxlength="40" placeholder="supporter" dir="ltr">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="grantBtn" type="button">منح</button>
+          <span class="status" id="grantStatus"></span>
+        </div>
+      </div>
+
+      <h3 class="grant-sub">الممنوح حاليًا</h3>
+      <div id="grantList"><p class="hint">اختر مستخدمًا لعرض ألقابه وشاراته.</p></div>
     </section>
   </div>
 
