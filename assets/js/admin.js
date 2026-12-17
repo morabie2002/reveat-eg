@@ -632,14 +632,35 @@
     });
   }
 
-  /* حذف كائن قديم من المخزن إن كان من نفس المخزن */
+  /* حذف كائن قديم من المخزن إن كان من نفس المخزن.
+     إن تعذّر الحذف لا نفشل الحفظ: يُسجَّل الكائن المتبقي ويُكمَل العمل. */
+  var leftoverObjects = [];
+
+  function logLeftover(bucket, path, message) {
+    leftoverObjects.push({ bucket: bucket, path: path, error: message });
+    if (window.console && console.warn) {
+      console.warn('[storage] لم يُحذف الكائن القديم', bucket, path, message);
+    }
+  }
+
   function removeOldObject(bucket, url) {
-    if (!url || url.indexOf('/storage/v1/object/public/' + bucket + '/') < 0) return Promise.resolve();
-    var path = url.split('/storage/v1/object/public/' + bucket + '/')[1];
-    if (!path) return Promise.resolve();
+    if (!url || url.indexOf('/storage/v1/object/public/' + bucket + '/') < 0) {
+      return Promise.resolve({ deleted: true, skipped: true });
+    }
+    var path = decodeURIComponent(url.split('/storage/v1/object/public/' + bucket + '/')[1] || '');
+    if (!path) return Promise.resolve({ deleted: true, skipped: true });
     return window.Auth.client().then(function (c) {
-      return c.storage.from(bucket).remove([decodeURIComponent(path)]);
-    }).catch(function () { /* لا نُفشل الحفظ بسبب تنظيف */ });
+      return c.storage.from(bucket).remove([path]);
+    }).then(function (res) {
+      if (res && res.error) {
+        logLeftover(bucket, path, res.error.message);
+        return { deleted: false, path: path };
+      }
+      return { deleted: true, path: path };
+    }).catch(function (err) {
+      logLeftover(bucket, path, (err && err.message) || String(err));
+      return { deleted: false, path: path };
+    });
   }
 
   function bindCoverUpload() {
@@ -658,14 +679,14 @@
         var prev = (state.current && state.current.meta && state.current.meta.cover) || '';
         uploadImage('covers', slug + '/cover-' + Date.now() + '.' + ext, file).then(function (url) {
           state.coverUrl = url;
-          return removeOldObject('covers', prev).then(function () { return url; });
           var img = $('coverPreview');
           if (img) { img.src = url + '?t=' + Date.now(); img.hidden = false; }
-          setStatus('coverStatus', 'تم الرفع. احفظ الرواية لتثبيت الغلاف.', 'ok');
-        }).then(function (url) {
-          var img2 = $('coverPreview');
-          if (img2) { img2.src = url; img2.hidden = false; }
-          setStatus('coverStatus', 'تم الرفع. احفظ الرواية لتثبيت الغلاف.', 'ok');
+          return removeOldObject('covers', prev).then(function (rm) {
+            var note = 'تم الرفع. احفظ الرواية لتثبيت الغلاف.';
+            if (rm && rm.deleted === false) note += ' (تعذّر حذف الغلاف القديم، بقي في المخزن.)';
+            setStatus('coverStatus', note, rm && rm.deleted === false ? 'warn' : 'ok');
+            return url;
+          });
         }).catch(function (err) {
           setStatus('coverStatus', 'فشل الرفع: ' + err.message, 'err');
         });

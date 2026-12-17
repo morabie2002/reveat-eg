@@ -769,6 +769,7 @@ button { font: inherit; color: inherit; }
 .status { font-size: 12.5px; color: var(--text-dim); min-height: 20px; }
 .status.ok { color: #4ec9a3; }
 .status.err { color: #f08a8a; }
+.status.warn { color: #e0b25a; }
 
 .admin-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; }
 .admin-list li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
