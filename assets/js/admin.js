@@ -125,7 +125,7 @@
   function fnCall(payload) {
     var url = fnEndpoint();
     if (!url) return Promise.reject(new Error('لم يُضبط اتصال Supabase.'));
-    return window.Auth.getSession().then(function (session) {
+    return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
       if (!session) throw new Error('سجّل الدخول أولًا.');
       return fetch(url, {
         method: 'POST',

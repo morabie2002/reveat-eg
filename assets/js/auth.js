@@ -138,6 +138,23 @@
     });
   }
 
+  /* جلسة صالحة للاستخدام الآن: تُجدَّد إن كانت منتهية أو تنتهي خلال دقيقة */
+  function freshSession() {
+    return loadClient().then(function (c) {
+      return c.auth.getSession().then(function (res) {
+        var sess = res && res.data && res.data.session;
+        if (!sess) return null;
+        var exp = (sess.expires_at || 0) * 1000;
+        if (exp && exp - Date.now() > 60000) return sess;
+        return c.auth.refreshSession().then(function (r) {
+          var s2 = r && r.data && r.data.session;
+          session = s2 || sess;
+          return session;
+        }).catch(function () { return sess; });
+      });
+    });
+  }
+
   function signOut() {
     return loadClient().then(function (c) { return c.auth.signOut(); }).then(function () {
       session = null; profile = null;
@@ -182,6 +199,7 @@
     configured: configured,
     client: loadClient,
     getSession: getSession,
+    freshSession: freshSession,
     getProfile: getProfile,
     signIn: signIn,
     signUp: signUp,
