@@ -189,7 +189,9 @@
     });
     setStatus('emailStatus', 'جارٍ الإرسال…');
     limit.then(function () {
-      return state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined);
+      var optsEmail = { emailRedirectTo: (window.Auth && window.Auth.accountUrl ? window.Auth.accountUrl() : undefined) };
+      if (tok) optsEmail.captchaToken = tok;
+      return state.client.auth.updateUser({ email: email }, optsEmail);
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('emailStatus',

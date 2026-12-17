@@ -14,6 +14,14 @@
   var session = null;
   var profile = null;
 
+  function accountUrl(extra) {
+    try {
+      var u = new URL('account.html', document.baseURI);
+      if (extra) u.search = extra;
+      return u.href;
+    } catch (e) { return 'account.html'; }
+  }
+
   function configured() { return !!(cfg.url && cfg.anonKey); }
 
   function loadClient() {
@@ -69,7 +77,8 @@
     return loadClient()
       .then(function (c) {
         var payload = { email: email, password: password };
-        if (captchaToken) payload.options = { captchaToken: captchaToken };
+        payload.options = { emailRedirectTo: accountUrl() };
+        if (captchaToken) payload.options.captchaToken = captchaToken;
         return c.auth.signInWithPassword(payload);
       })
       .then(function (res) {
@@ -97,7 +106,7 @@
 
   function resendConfirmation(email, captchaToken) {
     return loadClient().then(function (c) {
-      var opts = {};
+      var opts = { emailRedirectTo: accountUrl() };
       if (captchaToken) opts.captchaToken = captchaToken;
       return c.auth.resend({ type: 'signup', email: email, options: opts });
     }).then(function (res) {
@@ -137,7 +146,7 @@
 
   function signUp(email, password, displayName, captchaToken) {
     return loadClient().then(function (c) {
-      var options = { data: { display_name: displayName || '' } };
+      var options = { data: { display_name: displayName || '' }, emailRedirectTo: accountUrl() };
       if (captchaToken) options.captchaToken = captchaToken;
       return c.auth.signUp({ email: email, password: password, options: options });
     }).then(function (res) {
@@ -153,6 +162,7 @@
     getProfile: getProfile,
     signIn: signIn,
     signUp: signUp,
+    accountUrl: accountUrl,
     resendConfirmation: resendConfirmation,
     checkAuthEmail: checkAuthEmail,
     signOut: signOut,
