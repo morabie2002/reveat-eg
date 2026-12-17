@@ -1147,3 +1147,15 @@ button { font: inherit; color: inherit; }
 .chapter-figure img { max-width: 100%; height: auto; border-radius: .5rem; }
 .chapter-figure .figure-missing { display: none; }
 .chapter-figure.is-missing .figure-missing { display: block; font-size: .85rem; opacity: .7; }
+
+/* نافذة النماذج في اللوحة */
+.admin-modal { border: 0; border-radius: .9rem; padding: 0; width: min(640px, 94vw);
+  background: var(--surface, #1b1b22); color: var(--text, #eee); }
+.admin-modal::backdrop { background: rgba(0,0,0,.6); }
+.modal-head { display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+.modal-head h2 { margin: 0; font-size: 1.15rem; }
+.modal-body { padding: 1rem 1.25rem; max-height: 65vh; overflow: auto; }
+.modal-body .field { margin-bottom: .9rem; }
+.modal-foot { display: flex; gap: .5rem; align-items: center;
+  padding: .9rem 1.25rem; border-top: 1px solid rgba(255,255,255,.08); }

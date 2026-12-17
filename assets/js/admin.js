@@ -402,6 +402,28 @@
     return out;
   }
 
+
+  function renderGenrePickerInto(box, selected) {
+    if (!box) return;
+    var opts = genreOptions();
+    var chosen = selected || [];
+    chosen.forEach(function (g) {
+      if (!opts.some(function (o) { return o.label === g; })) opts.push({ label: g, parent: false, legacy: true });
+    });
+    if (!opts.length) { box.innerHTML = '<p class="hint">لا تصنيفات معرّفة بعد.</p>'; return; }
+    box.innerHTML = opts.map(function (o) {
+      var on = chosen.indexOf(o.label) > -1;
+      return '<label class="genre-item"><input type="checkbox" value="' + esc(o.label) + '"' + (on ? ' checked' : '') + '> ' + esc(o.label) + '</label>';
+    }).join('');
+  }
+
+  function pickedGenresIn(root) {
+    if (!root) return [];
+    return Array.prototype.slice.call(root.querySelectorAll('.genre-picker input[type=checkbox]'))
+      .filter(function (i) { return i.checked; })
+      .map(function (i) { return i.value; });
+  }
+
   function renderGenrePicker(selected) {
     var box = $('nGenresPicker');
     if (!box) return;
@@ -534,28 +556,137 @@
     return (state.novels || []).map(function (n) { return n.slug; });
   }
 
-  function newNovel() {
-    var title = prompt('عنوان الرواية');
-    if (!title || !title.trim()) return;
-    var base = slugify(title);
-    var slug = uniqueSlug(base, takenSlugs());
-    var today = new Date().toISOString().slice(0, 10);
-    var meta = {
-      title: title.trim(), author: '', cover: '', status: 'ongoing',
-      genres: [], excerpt: '', description: '', published: today
-    };
-    if (slug !== base) {
-      setStatus('novelsStatus', 'المعرّف «' + base + '» مستخدم، سنستخدم «' + slug + '».');
+
+  /* ---------- نافذة موحّدة للنماذج (بدل prompt) ---------- */
+  var modalState = { onSubmit: null, busy: false };
+
+  function modalEl() { return $('adminModal'); }
+
+  function openModal(opts) {
+    var dlg = modalEl();
+    if (!dlg) return;
+    $('adminModalTitle').textContent = opts.title || '';
+    $('adminModalBody').innerHTML = opts.body || '';
+    $('adminModalSubmit').textContent = opts.submit || 'حفظ';
+    setStatus('adminModalStatus', '');
+    modalState.onSubmit = opts.onSubmit || null;
+    modalState.busy = false;
+    if (opts.afterRender) opts.afterRender($('adminModalBody'));
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    var first = $('adminModalBody').querySelector('input, select, textarea');
+    if (first) first.focus();
+  }
+
+  function closeModal() {
+    var dlg = modalEl();
+    if (!dlg) return;
+    if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+    modalState.onSubmit = null;
+  }
+
+  function modalField(id, label, opts) {
+    opts = opts || {};
+    var help = opts.help ? '<p class="hint">' + esc(opts.help) + '</p>' : '';
+    if (opts.type === 'textarea') {
+      return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
+        '<textarea id="' + id + '" rows="' + (opts.rows || 5) + '" placeholder="' + esc(opts.placeholder || '') + '">' +
+        esc(opts.value || '') + '</textarea>' + help + '</div>';
     }
-    var chapterText = 'الفصل الأول. اكتب هنا.\n\nفقرة ثانية.';
-    setStatus('novelsStatus', 'جارٍ إنشاء الرواية…');
-    putFile(NOVELS_DIR + '/' + slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n', 'رواية جديدة: ' + slug, null)
-      .then(function () { return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', chapterText, 'أول فصل: ' + slug, null); })
-      .then(function () { return loadNovels(); })
-      .then(function () {
-        setStatus('novelsStatus', 'تم إنشاء «' + meta.title + '» بمعرّف ' + slug + '. ارفع الغلاف ثم اكتب الفصل الأول.', 'ok');
-      })
-      .catch(function (err) { setStatus('novelsStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
+    if (opts.type === 'select') {
+      return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">' +
+        (opts.options || []).map(function (o) {
+          return '<option value="' + esc(o.value) + '"' + (o.value === opts.value ? ' selected' : '') + '>' +
+            esc(o.label) + '</option>';
+        }).join('') + '</select>' + help + '</div>';
+    }
+    return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' +
+      '<input id="' + id + '" type="' + (opts.type || 'text') + '" value="' + esc(opts.value || '') + '" ' +
+      (opts.readonly ? 'readonly ' : '') + (opts.dir ? 'dir="' + opts.dir + '" ' : '') +
+      'placeholder="' + esc(opts.placeholder || '') + '">' + help + '</div>';
+  }
+
+  function newNovel() {
+    var today = new Date().toISOString().slice(0, 10);
+    var body =
+      modalField('nnTitle', 'عنوان الرواية', { placeholder: 'مثال: ظلّ المدينة الأخير', help: 'هذا ما يظهر في المكتبة وفي صفحة الرواية.' }) +
+      modalField('nnAuthor', 'المؤلف', { value: (authState.profile && authState.profile.display_name) || '', placeholder: 'اسم المؤلف' }) +
+      modalField('nnStatus', 'الحالة', { type: 'select', value: 'ongoing', options: [
+        { value: 'ongoing', label: 'مستمرة' }, { value: 'completed', label: 'مكتملة' } ] }) +
+      modalField('nnPublished', 'تاريخ أول نشر', { type: 'date', value: today, dir: 'ltr' }) +
+      '<div class="field"><label>التصنيفات</label><div id="nnGenres" class="genre-picker"></div>' +
+      '<p class="hint">اختر من التصنيفات المعرّفة. لإضافة تصنيف جديد استخدم بطاقة «التصنيفات».</p></div>' +
+      modalField('nnExcerpt', 'سطر التعريف', { placeholder: 'جملة واحدة تظهر في البطاقة' }) +
+      modalField('nnDescription', 'الوصف الكامل', { type: 'textarea', rows: 4 }) +
+      '<div class="field"><label>الغلاف (اختياري)</label>' +
+      '<input type="file" id="nnCoverFile" accept="image/png,image/jpeg,image/webp" hidden>' +
+      '<button class="btn btn-ghost" id="nnCoverPick" type="button">اختر صورة من جهازك</button>' +
+      '<img id="nnCoverPreview" class="cover-preview" alt="" hidden width="96" height="144" style="margin-top:.6rem">' +
+      '<p class="hint" id="nnCoverStatus">PNG أو JPEG أو WebP، بحد أقصى 2 ميجابايت.</p></div>' +
+      '<p class="hint">المعرّف في الرابط يُولَّد تلقائيًا من العنوان، ويُعرض بعد الإنشاء.</p>';
+
+    openModal({
+      title: 'رواية جديدة',
+      submit: 'أنشئ الرواية',
+      body: body,
+      afterRender: function (box) {
+        renderGenrePickerInto(box.querySelector('#nnGenres'), []);
+        var pick = box.querySelector('#nnCoverPick');
+        var file = box.querySelector('#nnCoverFile');
+        pick.addEventListener('click', function () { file.click(); });
+        file.addEventListener('change', function () {
+          var f = file.files && file.files[0];
+          var bad = imageError(f);
+          if (bad) { setStatus('nnCoverStatus', bad, 'err'); file.value = ''; return; }
+          modalState.coverFile = f;
+          var img = box.querySelector('#nnCoverPreview');
+          img.src = URL.createObjectURL(f);
+          img.hidden = false;
+          setStatus('nnCoverStatus', 'ستُرفع مع الحفظ.', 'ok');
+        });
+      },
+      onSubmit: function () {
+        var title = ($('nnTitle').value || '').trim();
+        if (!title) { setStatus('adminModalStatus', 'العنوان مطلوب.', 'err'); return; }
+        var published = ($('nnPublished').value || '').trim();
+        if (published && !/^\d{4}-\d{2}-\d{2}$/.test(published)) {
+          setStatus('adminModalStatus', 'تاريخ النشر غير صالح.', 'err'); return;
+        }
+        var genres = pickedGenresIn($('adminModalBody'));
+        var slug = uniqueSlug(slugify(title), takenSlugs());
+        var meta = {
+          title: title,
+          author: ($('nnAuthor').value || '').trim(),
+          cover: '',
+          status: $('nnStatus').value,
+          genres: genres,
+          excerpt: ($('nnExcerpt').value || '').trim(),
+          description: ($('nnDescription').value || '').trim(),
+          published: published || new Date().toISOString().slice(0, 10)
+        };
+        var coverFile = modalState.coverFile;
+        setStatus('adminModalStatus', coverFile ? 'جارٍ رفع الغلاف…' : 'جارٍ الإنشاء…');
+        var chain = Promise.resolve('');
+        if (coverFile) {
+          var ext = coverFile.type === 'image/png' ? 'png' : (coverFile.type === 'image/webp' ? 'webp' : 'jpg');
+          chain = uploadImage('covers', slug + '/cover.' + ext, coverFile);
+        }
+        chain.then(function (url) {
+          if (url) meta.cover = url;
+          setStatus('adminModalStatus', 'جارٍ الإنشاء…');
+          return putFile(NOVELS_DIR + '/' + slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n', 'رواية جديدة: ' + slug, null);
+        }).then(function () {
+          return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', 'الفصل الأول. اكتب هنا.\n\nفقرة ثانية.', 'أول فصل: ' + slug, null);
+        }).then(function () {
+          closeModal();
+          modalState.coverFile = null;
+          return loadNovels();
+        }).then(function () {
+          setStatus('novelsStatus', 'تم إنشاء «' + meta.title + '» بمعرّف ' + slug + '.', 'ok');
+        }).catch(function (err) {
+          setStatus('adminModalStatus', 'فشل الإنشاء: ' + err.message, 'err');
+        });
+      }
+    });
   }
 
   function deleteNovel() {
@@ -639,23 +770,39 @@
     var slug = state.current.slug;
     var nums = (state.chapters || []).map(function (f) { return parseInt((f.name.match(/^(\d+)/) || [0, 0])[1], 10) || 0; });
     var next = (nums.length ? Math.max.apply(null, nums) : 0) + 1;
-    var answer = prompt('رقم الفصل (الافتراضي ' + next + '، والرقم الحر التالي محسوب تلقائيًا)', String(next));
-    if (answer === null) return;
-    var num = parseInt(answer, 10);
-    if (!num || num < 1 || num > 9999) { setStatus('chaptersStatus', 'رقم الفصل يجب أن يكون بين 1 و9999.', 'err'); return; }
-    if (nums.indexOf(num) > -1) {
-      setStatus('chaptersStatus', 'الفصل ' + num + ' موجود بالفعل. اختر رقمًا آخر — لن نستبدل فصلًا قائمًا.', 'err');
-      return;
-    }
-    var name = String(num).padStart(3, '0') + '.md';
     var today = new Date().toISOString().slice(0, 10);
-    var text = 'الفصل ' + num + '. اكتب هنا.\n\nفقرة ثانية.';
-    setStatus('chaptersStatus', 'جارٍ إنشاء الفصل…');
-    putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, text, 'فصل جديد: ' + slug + ' / ' + name, null)
-      .then(function () { syncCatalog(slug, chapterIdFromFile(name), true); return openChapters(slug); })
-      .then(function () { return openChapter(name); })
-      .then(function () { setStatus('chapterStatus', 'أُنشئ الفصل ' + num + '. اكتب النص ثم احفظ.', 'ok'); })
-      .catch(function (err) { setStatus('chaptersStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
+    var body =
+      modalField('ncNumber', 'رقم الفصل', { type: 'number', value: String(next), dir: 'ltr',
+        help: 'مقترح تلقائيًا. الرقم الموجود مرفوض — لن يُستبدل فصل قائم.' }) +
+      modalField('ncTitle', 'عنوان الفصل', { value: 'الفصل ' + next, placeholder: 'مثال: الظرف الأول' }) +
+      modalField('ncDate', 'تاريخ النشر', { type: 'date', value: today, dir: 'ltr' }) +
+      modalField('ncBody', 'نص الفصل', { type: 'textarea', rows: 10,
+        placeholder: 'اكتب الفصل هنا. اترك سطرًا فارغًا بين الفقرات.',
+        help: 'يمكنك إدراج صورة بعد الإنشاء من محرر الفصل.' });
+
+    openModal({
+      title: 'فصل جديد — ' + ((state.current.meta && state.current.meta.title) || slug),
+      submit: 'أنشئ الفصل',
+      body: body,
+      onSubmit: function () {
+        var num = parseInt($('ncNumber').value, 10);
+        if (!num || num < 1 || num > 9999) { setStatus('adminModalStatus', 'رقم الفصل بين 1 و9999.', 'err'); return; }
+        if (nums.indexOf(num) > -1) {
+          setStatus('adminModalStatus', 'الفصل ' + num + ' موجود بالفعل. اختر رقمًا آخر.', 'err'); return;
+        }
+        var text = ($('ncBody').value || '').trim();
+        if (!text) { setStatus('adminModalStatus', 'نص الفصل مطلوب.', 'err'); return; }
+        var name = String(num).padStart(3, '0') + '.md';
+        var head = '---\ntitle: ' + (($('ncTitle').value || '').trim() || ('الفصل ' + num)) +
+          '\ndate: ' + (($('ncDate').value || '').trim() || today) + '\n---\n';
+        setStatus('adminModalStatus', 'جارٍ الإنشاء…');
+        putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, head + text + '\n', 'فصل جديد: ' + slug + ' / ' + name, null)
+          .then(function () { syncCatalog(slug, chapterIdFromFile(name), true); return loadNovels(); })
+          .then(function () { return openChapters(slug); })
+          .then(function () { closeModal(); setStatus('chaptersStatus', 'أُنشئ الفصل ' + num + '.', 'ok'); })
+          .catch(function (err) { setStatus('adminModalStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
+      }
+    });
   }
 
   function deleteChapter() {
@@ -1473,6 +1620,19 @@
 
     if ($('addCategoryBtn')) $('addCategoryBtn').addEventListener('click', addCategory);
     bindCoverUpload();
+
+    var dlg = $('adminModal');
+    if (dlg) {
+      var form = $('adminModalForm');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (modalState.busy || !modalState.onSubmit) return;
+        modalState.busy = true;
+        try { modalState.onSubmit(); } finally { modalState.busy = false; }
+      });
+      $('adminModalClose').addEventListener('click', closeModal);
+      $('adminModalCancel').addEventListener('click', closeModal);
+    }
 
     if ($('retryNovelsBtn')) {
       $('retryNovelsBtn').addEventListener('click', function () {
