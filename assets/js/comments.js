@@ -30,8 +30,26 @@
         .order('created_at', { ascending: true });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      return res.data || [];
+      var rows = res.data || [];
+      return withAuthors(rows);
     });
+  }
+
+  /* بيانات الكاتب من دالة تعيد الحقول العامة فقط (لا تُفتح profiles) */
+  function withAuthors(rows) {
+    if (!rows.length) return rows;
+    var ids = [];
+    rows.forEach(function (r) { if (r.user_id && ids.indexOf(r.user_id) < 0) ids.push(r.user_id); });
+    if (!ids.length) return rows;
+    return client().then(function (c) { return c.rpc('comment_authors', { ids: ids }); })
+      .then(function (res) {
+        if (res.error || !res.data) return rows;
+        var byId = {};
+        res.data.forEach(function (a) { byId[a.user_id] = a; });
+        rows.forEach(function (r) { r.author = byId[r.user_id] || null; });
+        return rows;
+      })
+      .catch(function () { return rows; });
   }
 
   /* النشر يمر عبر دالة الخادم: تتحقق من Turnstile ثم تُدرج بجلسة المستخدم.
@@ -88,9 +106,17 @@
 
   function render(box, rows, slug, scope, chapterId, session, label, placeholder) {
     var items = rows.map(function (r) {
-      var name = (r.profiles && r.profiles.display_name) || 'قارئ';
-      return '<li class="comment"><div class="comment-head"><span class="comment-name">' + esc(name) +
-        '</span><span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
+      var a = r.author || {};
+      var name = a.display_name || (r.profiles && r.profiles.display_name) || 'قارئ';
+      var initial = name.trim().charAt(0).toUpperCase() || '؟';
+      var avatar = a.avatar_url
+        ? '<img class="comment-avatar" src="' + esc(a.avatar_url) + '" alt="" width="40" height="40" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.dataset.i||\'؟\'))" data-i="' + esc(initial) + '">'
+        : '<span class="comment-avatar comment-avatar-fallback">' + esc(initial) + '</span>';
+      var roleChip = a.role_label ? '<span class="comment-role">' + esc(a.role_label) + '</span>' : '';
+      var badgeChip = a.badge ? '<span class="comment-badge">' + esc(a.badge) + '</span>' : '';
+      return '<li class="comment"><div class="comment-head">' + avatar +
+        '<div class="comment-who"><span class="comment-name">' + esc(name) + '</span>' + roleChip + badgeChip + '</div>' +
+        '<span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
         '<p class="comment-body">' + esc(r.body) + '</p>' +
         '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
         (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') + '</div></li>';

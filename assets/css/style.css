@@ -1122,3 +1122,20 @@ button { font: inherit; color: inherit; }
 /* منتقي التصنيفات في اللوحة */
 .genre-picker { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .35rem; }
 .genre-item { display: inline-flex; align-items: center; gap: .35rem; font-size: .95rem; }
+
+/* كاتب التعليق */
+.comment-head { display: flex; align-items: center; gap: .6rem; }
+.comment-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: 0 0 40px; }
+.comment-avatar-fallback { display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2, #2a2a33); color: var(--text, #eee); font-weight: 700; }
+.comment-who { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; flex: 1 1 auto; min-width: 0; }
+.comment-name { font-weight: 700; }
+.comment-role { font-size: .72rem; padding: .1rem .45rem; border-radius: 999px;
+  border: 1px solid currentColor; opacity: .85; }
+.comment-badge { font-size: .72rem; padding: .1rem .45rem; border-radius: 999px;
+  background: rgba(255,255,255,.12); }
+.comment-date { font-size: .78rem; opacity: .65; white-space: nowrap; }
+@media (max-width: 480px) {
+  .comment-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+  .comment-date { font-size: .72rem; }
+}
