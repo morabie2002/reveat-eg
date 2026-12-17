@@ -180,7 +180,10 @@
     setStatus('emailStatus', 'جارٍ الإرسال…');
     state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined).then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      setStatus('emailStatus', 'أرسلنا رابط التأكيد. لن يتغيّر البريد قبل تأكيد العنوان الجديد (والتأكيد من العنوان القديم أيضًا إذا كان الخيار الآمن مفعّلًا في المشروع).', 'ok');
+      var oldAddr = (state.session && state.session.user && state.session.user.email) || 'بريدك الحالي';
+      setStatus('emailStatus',
+        'أرسلنا رابطين: واحد إلى بريدك الحالي ' + oldAddr + ' (أكّده أولًا) وواحد إلى ' + email +
+        '. البريد لن يتغيّر قبل تأكيد العنوانين بهذا الترتيب.', 'ok');
       resetCaptcha('tsEmail');
     }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
   }

@@ -79,6 +79,17 @@
       });
   }
 
+  function resendConfirmation(email, captchaToken) {
+    return loadClient().then(function (c) {
+      var opts = {};
+      if (captchaToken) opts.captchaToken = captchaToken;
+      return c.auth.resend({ type: 'signup', email: email, options: opts });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return res.data;
+    });
+  }
+
   function signOut() {
     return loadClient().then(function (c) { return c.auth.signOut(); }).then(function () {
       session = null; profile = null;
@@ -126,6 +137,7 @@
     getProfile: getProfile,
     signIn: signIn,
     signUp: signUp,
+    resendConfirmation: resendConfirmation,
     signOut: signOut,
     role: role,
     setAccess: setAccess,

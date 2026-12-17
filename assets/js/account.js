@@ -27,7 +27,10 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    if (window.TurnstileGate) window.TurnstileGate.mount(signin ? 'signinTurnstile' : 'signupTurnstile');
+    if (window.TurnstileGate) {
+      window.TurnstileGate.mount(signin ? 'signinTurnstile' : 'signupTurnstile');
+      window.TurnstileGate.mount('tsResend');
+    }
   }
 
   function paint(session, profile) {
@@ -185,6 +188,58 @@
     }).catch(function () { showResult('expired'); });
   }
 
+
+  /* ---------- إعادة إرسال رسالة التأكيد ---------- */
+  var RESEND_WAIT_MS = 60000;
+
+  function resendWaitLeft() {
+    var last = 0;
+    try { last = parseInt(localStorage.getItem('resend.at') || '0', 10) || 0; } catch (e) { last = 0; }
+    return Math.max(0, RESEND_WAIT_MS - (Date.now() - last));
+  }
+
+  function resendNote(msg, kind) {
+    var el = $('resendStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'hint' + (kind ? ' ' + kind : '');
+  }
+
+  function resendConfirmation() {
+    var emailInput = $('signupForm') && !$('signupForm').hidden ? $('signupEmail') : $('signinEmail');
+    var email = (emailInput && emailInput.value || '').trim();
+    if (!email) { resendNote('اكتب بريدك أولًا في الحقل أعلاه.', 'err'); return; }
+
+    var left = resendWaitLeft();
+    if (left > 0) {
+      resendNote('أُرسلت رسالة قبل قليل. انتظر ' + Math.ceil(left / 1000) + ' ثانية قبل طلب أخرى.', 'err');
+      return;
+    }
+    var gate = window.TurnstileGate;
+    if (gate) {
+      var msg = gate.requireToken('tsResend');
+      if (msg) { resendNote(msg, 'err'); return; }
+    }
+    resendNote('جارٍ الإرسال…');
+    window.Auth.resendConfirmation(email, gate ? gate.token('tsResend') : '')
+      .then(function () {
+        try { localStorage.setItem('resend.at', String(Date.now())); } catch (e) {}
+        if (gate) gate.reset('tsResend');
+        resendNote('أرسلنا رسالة تأكيد جديدة إلى ' + email + '. افتح الرابط فيها، وانتظر دقيقة قبل طلب رسالة أخرى.', 'ok');
+      })
+      .catch(function (err) {
+        if (gate) gate.reset('tsResend');
+        var m = err.message || '';
+        if (/already confirmed|already registered/i.test(m)) {
+          resendNote('هذا البريد مؤكَّد بالفعل. سجّل الدخول مباشرة.', 'err');
+        } else if (/captcha/i.test(m)) {
+          resendNote('تعذّر التحقق من الإنسان. أكمل التحقق ثم أعد المحاولة.', 'err');
+        } else {
+          resendNote('تعذّر الإرسال: ' + m, 'err');
+        }
+      });
+  }
+
   function refresh() {
     if (!window.Auth || !window.Auth.configured()) {
       $('accountState').textContent = 'غير مُهيّأ';
@@ -216,6 +271,8 @@
         showRecovery();
       }).catch(function () {});
     }
+
+    if ($('resendBtn')) $('resendBtn').addEventListener('click', resendConfirmation);
 
     var rf = $('recoveryForm');
     if (rf) {
