@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var App = window.App;
-  var state = { novels: [], query: '', genre: 'all' };
+  var state = { novels: [], query: '', facets: [], labels: {}, heroSlug: null };
 
   function latestDate(novel) {
     return novel.latest ? novel.latest.date : (novel.published || '');
@@ -19,6 +19,22 @@
   function badge(status) {
     return '<span class="badge ' + App.statusClass(status) + '">' +
       '<span class="badge-dot"></span>' + App.statusLabel(status) + '</span>';
+  }
+
+  function badgesMarkup(novel, limit) {
+    var list = App.novelBadges(novel);
+    if (limit) list = list.slice(0, limit);
+    return list.map(function (b) {
+      return '<span class="badge ' + b.cls + '">' + b.label + '</span>';
+    }).join('');
+  }
+
+  function novelCategoryLabels(novel) {
+    var keys = novel.categories || [];
+    if (keys.length) {
+      return keys.map(function (k) { return state.labels[k] || k; }).join('، ');
+    }
+    return (novel.genres || []).join('، ');
   }
 
   /* ---------- البطاقة المميزة ---------- */
@@ -39,9 +55,7 @@
           '<h1>' + App.esc(novel.title) + '</h1>' +
           '<div class="novel-badges" style="margin-bottom:12px">' + badge(novel.status) +
             '<span class="badge">' + App.chapterCountLabel(novel.chapterCount) + '</span>' +
-            ((novel.rating && novel.rating.score)
-              ? '<span class="badge badge-rating">★ ' + Number(novel.rating.score).toFixed(1) + '</span>' : '') +
-            novel.genres.slice(0, 2).map(function (g) { return '<span class="badge">' + App.esc(g) + '</span>'; }).join('') +
+            badgesMarkup(novel) +
           '</div>' +
           '<p>' + App.esc(novel.excerpt || novel.description || '') + '</p>' +
           (novel.latest
@@ -109,35 +123,69 @@
     }).join('') + '</ul>';
   }
 
-  /* ---------- التصفية ---------- */
-  function renderChips(novels) {
+  /* ---------- التصفية: فئات متعددة الاختيار بمستويين ---------- */
+  function countFor(novels, key) {
+    return novels.filter(function (n) {
+      return (n.categories || []).indexOf(key) > -1;
+    }).length;
+  }
+
+  function renderChips(novels, categories) {
     var box = document.getElementById('genreChips');
-    var counts = {};
-    novels.forEach(function (n) {
-      n.genres.forEach(function (g) { counts[g] = (counts[g] || 0) + 1; });
+    var html = '<div class="facet-row">' +
+      '<button class="chip chip-all" data-facet="__all" aria-pressed="' + (state.facets.length ? 'false' : 'true') + '">الكل</button>' +
+      '</div>';
+    (categories || []).forEach(function (cat) {
+      var kids = (cat.children || []).filter(function (k) { return countFor(novels, k.key) > 0; });
+      var own = countFor(novels, cat.key);
+      if (!kids.length && !own) return;
+      html += '<div class="facet-group">' +
+        '<span class="facet-label">' + App.esc(cat.label) + '</span>' +
+        '<div class="facet-chips">' +
+          (own ? '<button class="chip" data-facet="' + App.esc(cat.key) + '" aria-pressed="false">' +
+            App.esc(cat.label) + ' <span class="chip-count">' + own + '</span></button>' : '') +
+          kids.map(function (k) {
+            return '<button class="chip" data-facet="' + App.esc(k.key) + '" aria-pressed="false">' +
+              App.esc(k.label) + ' <span class="chip-count">' + countFor(novels, k.key) + '</span></button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
     });
-    var genres = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
-    var html = '<button class="chip" data-genre="all" aria-pressed="true">الكل</button>';
-    html += genres.map(function (g) {
-      return '<button class="chip" data-genre="' + App.esc(g) + '" aria-pressed="false">' + App.esc(g) + '</button>';
-    }).join('');
     box.innerHTML = html;
+
     box.addEventListener('click', function (e) {
       var btn = e.target.closest('.chip');
       if (!btn) return;
-      state.genre = btn.dataset.genre;
-      box.querySelectorAll('.chip').forEach(function (c) {
-        c.setAttribute('aria-pressed', String(c === btn));
-      });
+      var key = btn.dataset.facet;
+      if (key === '__all') { state.facets = []; }
+      else {
+        var i = state.facets.indexOf(key);
+        if (i > -1) state.facets.splice(i, 1); else state.facets.push(key);
+      }
+      syncFacetState();
       renderGrid();
+    });
+    syncFacetState();
+  }
+
+  function syncFacetState() {
+    document.querySelectorAll('#genreChips .chip').forEach(function (c) {
+      var key = c.dataset.facet;
+      var on = key === '__all' ? state.facets.length === 0 : state.facets.indexOf(key) > -1;
+      c.setAttribute('aria-pressed', String(on));
     });
   }
 
   function matches(novel) {
-    if (state.genre !== 'all' && novel.genres.indexOf(state.genre) === -1) return false;
+    if (state.facets.length) {
+      var cats = novel.categories || [];
+      var hit = state.facets.some(function (k) { return cats.indexOf(k) > -1; });
+      if (!hit) return false;
+    }
     var q = state.query.trim();
     if (!q) return true;
-    var hay = [novel.title, novel.author, novel.excerpt, novel.genres.join(' ')].join(' ').toLowerCase();
+    var hay = [novel.title, novel.author, novel.excerpt, (novel.genres || []).join(' '),
+      (novel.categories || []).map(function (k) { return state.labels[k] || ''; }).join(' ')].join(' ').toLowerCase();
     return hay.indexOf(q.toLowerCase()) > -1;
   }
 
@@ -154,14 +202,14 @@
       return '<a class="novel-card" href="' + App.novelUrl(n.slug) + '">' +
         '<div class="cover-wrap">' +
           '<img src="' + App.esc(n.cover) + '" alt="غلاف ' + App.esc(n.title) + '" width="400" height="600" loading="lazy" decoding="async">' +
-          '<div class="cover-top">' + badge(n.status) + '</div>' +
+          '<div class="cover-top">' + badge(n.status) + badgesMarkup(n, 1) + '</div>' +
           '<div class="cover-bottom">' +
             '<span class="badge">' + App.chapterCountLabel(n.chapterCount) + '</span>' +
             progressBadge +
           '</div>' +
         '</div>' +
         '<h3>' + App.esc(n.title) + '</h3>' +
-        '<div class="card-meta"><span>' + App.esc(n.author) + '</span><span class="sep">·</span><span>' + App.esc(n.genres.join('، ')) + '</span></div>' +
+        '<div class="card-meta"><span>' + App.esc(n.author) + '</span><span class="sep">·</span><span>' + App.esc(novelCategoryLabels(n)) + '</span></div>' +
       '</a>';
     }).join('');
   }
@@ -176,7 +224,8 @@
     renderHero(state.novels[0]);
     renderResume(state.novels);
     renderUpdates(state.novels);
-    renderChips(state.novels);
+    state.labels = App.categoryLabels(lib);
+    renderChips(state.novels, lib.categories);
     renderGrid();
 
     var input = document.getElementById('searchInput');

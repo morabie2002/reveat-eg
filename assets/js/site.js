@@ -47,6 +47,33 @@
     if (n >= 3 && n <= 10) return n + ' روايات';
     return n + ' رواية';
   }
+  function daysSince(iso) {
+    if (!iso) return null;
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return null;
+    return Math.floor((Date.now() - d.getTime()) / 86400000);
+  }
+
+  // شارات حقيقية فقط: الحالة من الملف، وحداثة النشر/التحديث من التواريخ
+  function novelBadges(novel) {
+    var out = [];
+    if (novel.status === 'completed') out.push({ label: 'مكتملة', cls: 'badge-status-completed' });
+    var pub = daysSince(novel.published);
+    if (pub !== null && pub >= 0 && pub <= 30) out.push({ label: 'جديدة', cls: 'badge-new' });
+    var upd = daysSince(novel.latest ? novel.latest.date : null);
+    if (upd !== null && upd >= 0 && upd <= 7) out.push({ label: 'محدّثة', cls: 'badge-updated' });
+    return out;
+  }
+
+  function categoryLabels(lib) {
+    var map = {};
+    (lib.categories || []).forEach(function (c) {
+      map[c.key] = c.label;
+      (c.children || []).forEach(function (ch) { map[ch.key] = ch.label; });
+    });
+    return map;
+  }
+
   function statusLabel(status) {
     return status === 'completed' ? 'مكتملة' : 'مستمرة';
   }
@@ -185,6 +212,8 @@
     chapterCountLabel: chapterCountLabel,
     novelCountLabel: novelCountLabel,
     statusLabel: statusLabel,
+    novelBadges: novelBadges,
+    categoryLabels: categoryLabels,
     statusClass: statusClass,
     novelUrl: novelUrl,
     chapterUrl: chapterUrl,

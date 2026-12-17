@@ -923,3 +923,36 @@ button { font: inherit; color: inherit; }
 /* أدوات فهرس الفصول */
 .chapters-tools { display: flex; align-items: center; gap: 10px; }
 .chapters-tools .btn { padding: 6px 12px; font-size: 12px; }
+
+/* فئات متعددة المستويات */
+.facet-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.facet-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--border); }
+.facet-group:first-of-type { border-top: 0; }
+.facet-label { font-size: 11.5px; color: var(--text-faint); min-width: 74px; }
+.facet-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip-count { font-size: 10.5px; opacity: 0.65; margin-inline-start: 3px; }
+.chip[aria-pressed="true"] .chip-count { opacity: 0.85; }
+
+/* شارات حقيقية */
+.badge-new { color: #7fd1a8; border-color: rgba(127, 209, 168, 0.3); background: rgba(127, 209, 168, 0.12); }
+.badge-updated { color: var(--accent); border-color: rgba(240, 163, 94, 0.35); background: var(--accent-soft); }
+[data-theme="light"] .badge-new { color: #1c7a52; }
+.novel-translator { font-size: 12.5px; color: var(--text-faint); }
+
+/* تعليقات القرّاء — لا تظهر إن لم يوجد شيء */
+.comments { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--r-line); }
+.comments-title { font-family: var(--font-ui); font-size: 16px; margin: 0 0 14px; color: var(--r-text); }
+.comments-count { font-size: 12px; color: var(--r-dim); background: var(--surface-3); border-radius: 999px; padding: 2px 8px; margin-inline-start: 6px; }
+.comments-list { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.comment { background: var(--surface-2); border: 1px solid var(--r-line); border-radius: 12px; padding: 12px 14px; }
+.comment-head { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--r-dim); margin-bottom: 6px; }
+.comment-name { font-weight: 700; color: var(--r-text); font-family: var(--font-ui); }
+.comment-body { margin: 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.9; color: var(--r-text); }
+.comment-form textarea {
+  width: 100%; min-height: 84px; resize: vertical; font: inherit; font-family: var(--font-ui); font-size: 14px;
+  color: var(--r-text); background: var(--surface-2); border: 1px solid var(--r-line); border-radius: 12px; padding: 10px 12px;
+}
+.comment-form-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.comment-form-row .status { font-size: 12px; color: var(--r-dim); }
+.comment-form-row .status.ok { color: #4ec9a3; }
+.comment-form-row .status.err { color: #f08a8a; }

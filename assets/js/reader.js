@@ -201,6 +201,7 @@
         persist();
       }
       els.progressBar.style.width = (scrollPercent() * 100).toFixed(1) + '%';
+      if (window.Comments) window.Comments.mount(novel.slug, chapter.id);
     });
   }
 

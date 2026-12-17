@@ -108,6 +108,7 @@
 
   window.Auth = {
     configured: configured,
+    client: loadClient,
     getSession: getSession,
     getProfile: getProfile,
     signIn: signIn,

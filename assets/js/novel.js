@@ -84,8 +84,12 @@
                   return '<span>' + App.esc(t) + '</span>';
                 }).join(' · ') + '</p>'
               : '') +
-            '<p class="novel-byline">بقلم <span>' + App.esc(novel.author) + '</span></p>' +
+            '<p class="novel-byline">بقلم <span>' + App.esc(novel.author) + '</span>' +
+              (novel.translator ? '<br><span class="novel-translator">ترجمة: ' + App.esc(novel.translator) + '</span>' : '') +
+            '</p>' +
             '<div class="novel-badges">' + badge(novel.status) +
+              App.novelBadges(novel).filter(function (b) { return b.cls !== 'badge-status-completed'; })
+                .map(function (b) { return '<span class="badge ' + b.cls + '">' + b.label + '</span>'; }).join('') +
               '<span class="badge">' + App.chapterCountLabel(novel.chapterCount) + '</span>' +
               novel.genres.map(function (g) { return '<span class="badge">' + App.esc(g) + '</span>'; }).join('') +
             '</div>' +

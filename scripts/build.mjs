@@ -40,6 +40,9 @@ async function build() {
   if (!(await exists(sitePath))) die('ملف content/site.json غير موجود');
   const site = JSON.parse(await read(sitePath));
 
+  const categoriesPath = path.join(CONTENT, 'categories.json');
+  const categories = (await exists(categoriesPath)) ? JSON.parse(await read(categoriesPath)) : [];
+
   const novelsDir = path.join(CONTENT, 'novels');
   if (!(await exists(novelsDir))) die('مجلد content/novels غير موجود');
   const dirs = (await fs.readdir(novelsDir, { withFileTypes: true }))
@@ -110,6 +113,8 @@ async function build() {
       status: meta.status === 'completed' ? 'completed' : 'ongoing',
       genres: Array.isArray(meta.genres) ? meta.genres : [],
       altTitles: Array.isArray(meta.altTitles) ? meta.altTitles : [],
+      categories: Array.isArray(meta.categories) ? meta.categories : [],
+      translator: meta.translator || '',
       team: meta.team || meta.translator || '',
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       rating: meta.rating && typeof meta.rating === 'object'
@@ -134,7 +139,7 @@ async function build() {
   await fs.mkdir(DATA, { recursive: true });
   await fs.writeFile(
     path.join(DATA, 'library.json'),
-    JSON.stringify({ site, generated: new Date().toISOString(), novels }, null, 2),
+    JSON.stringify({ site, categories, generated: new Date().toISOString(), novels }, null, 2),
     'utf8'
   );
 

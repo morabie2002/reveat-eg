@@ -1,0 +1,17 @@
+[
+  { "key": "fiction", "label": "خيال", "children": [
+      { "key": "fantasy", "label": "فانتازيا" },
+      { "key": "scifi", "label": "خيال علمي" },
+      { "key": "horror", "label": "رعب" }
+  ]},
+  { "key": "mystery", "label": "غموض وتشويق", "children": [
+      { "key": "crime", "label": "جريمة" },
+      { "key": "psychological", "label": "غموض نفسي" }
+  ]},
+  { "key": "drama", "label": "دراما", "children": [
+      { "key": "romance", "label": "رومانسية" },
+      { "key": "family", "label": "عائلي" }
+  ]},
+  { "key": "adventure", "label": "مغامرة", "children": [] },
+  { "key": "historical", "label": "تاريخي", "children": [] }
+]

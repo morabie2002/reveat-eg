@@ -6,7 +6,65 @@
     "owner": "محمد ربيع",
     "footerNote": "كل الحقوق محفوظة للمؤلف."
   },
-  "generated": "2026-12-17T18:09:43.178Z",
+  "categories": [
+    {
+      "key": "fiction",
+      "label": "خيال",
+      "children": [
+        {
+          "key": "fantasy",
+          "label": "فانتازيا"
+        },
+        {
+          "key": "scifi",
+          "label": "خيال علمي"
+        },
+        {
+          "key": "horror",
+          "label": "رعب"
+        }
+      ]
+    },
+    {
+      "key": "mystery",
+      "label": "غموض وتشويق",
+      "children": [
+        {
+          "key": "crime",
+          "label": "جريمة"
+        },
+        {
+          "key": "psychological",
+          "label": "غموض نفسي"
+        }
+      ]
+    },
+    {
+      "key": "drama",
+      "label": "دراما",
+      "children": [
+        {
+          "key": "romance",
+          "label": "رومانسية"
+        },
+        {
+          "key": "family",
+          "label": "عائلي"
+        }
+      ]
+    },
+    {
+      "key": "adventure",
+      "label": "مغامرة",
+      "children": []
+    },
+    {
+      "key": "historical",
+      "label": "تاريخي",
+      "children": []
+    }
+  ],
+  "generated": "2026-12-17T18:15:23.592Z",
   "novels": [
     {
       "slug": "shadow-of-the-last-city",
@@ -22,6 +80,12 @@
         "ظلّ المدينة",
         "The Last Shadow of the City"
       ],
+      "categories": [
+        "mystery",
+        "psychological",
+        "fantasy"
+      ],
+      "translator": "",
       "team": "",
       "tags": [
         "نوار",
@@ -88,6 +152,11 @@
         "دراما"
       ],
       "altTitles": [],
+      "categories": [
+        "drama",
+        "romance"
+      ],
+      "translator": "",
       "team": "",
       "tags": [],
       "rating": null,
@@ -132,6 +201,12 @@
       "altTitles": [
         "عندما ينام البحر"
       ],
+      "categories": [
+        "fiction",
+        "scifi",
+        "adventure"
+      ],
+      "translator": "",
       "team": "",
       "tags": [
         "بحر",
