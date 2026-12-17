@@ -60,7 +60,8 @@
   }
 
   function mountProfileGate() {
-    if (window.TurnstileGate) window.TurnstileGate.mount('profileTurnstile');
+    if (!window.TurnstileGate) return;
+    ['tsEmail', 'tsPassword', 'tsReset'].forEach(function (id) { window.TurnstileGate.mount(id); });
   }
 
   function showRecovery() {

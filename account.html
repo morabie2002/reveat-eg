@@ -117,7 +117,6 @@
     </div>
 
     <div id="accountPanel" hidden>
-      <div class="turnstile-box" id="profileTurnstile"></div>
       <div class="profile-head">
         <div class="avatar-wrap">
           <img id="avatarImg" class="avatar" alt="صورتك الشخصية" hidden width="96" height="96">
@@ -167,6 +166,7 @@
         </label>
         <div class="auth-actions">
           <button class="btn btn-ghost" id="changeEmailBtn" type="button">أرسل تأكيد تغيير البريد</button>
+          <div class="turnstile-box" id="tsEmail"></div>
           <span class="status" id="emailStatus"></span>
         </div>
         <label>كلمة مرور جديدة (٦ أحرف على الأقل)
@@ -175,6 +175,8 @@
         <div class="auth-actions">
           <button class="btn btn-ghost" id="changePasswordBtn" type="button">تغيير كلمة المرور</button>
           <button class="btn btn-ghost" id="sendResetBtn" type="button">أرسل رابط التغيير بالبريد</button>
+          <div class="turnstile-box" id="tsPassword"></div>
+          <div class="turnstile-box" id="tsReset"></div>
           <span class="status" id="passwordStatus"></span>
         </div>
         <p class="hint" id="mailHint"></p>
@@ -201,8 +203,8 @@
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
 <script src="assets/js/turnstile.js?v=4f4ab64c"></script>
-<script src="assets/js/account.js?v=c702f556"></script>
-<script src="assets/js/profile.js?v=70f68e1a"></script>
+<script src="assets/js/account.js?v=20dd956c"></script>
+<script src="assets/js/profile.js?v=99b73eda"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
 <script src="assets/js/auth.js?v=a6c732e7"></script>

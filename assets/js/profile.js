@@ -160,7 +160,7 @@
   function captcha(el, statusEl) {
     var gate = window.TurnstileGate;
     if (!gate) return '';
-    var msg = gate.requireToken('profileTurnstile');
+    var msg = gate.requireToken(el);
     if (msg) {
       setStatus(statusEl, msg, 'err');
       return null;
@@ -168,48 +168,48 @@
     return gate.token('profileTurnstile');
   }
 
-  function resetCaptcha() {
-    if (window.TurnstileGate) window.TurnstileGate.reset('profileTurnstile');
+  function resetCaptcha(el) {
+    if (window.TurnstileGate) window.TurnstileGate.reset(el);
   }
 
   function changeEmail() {
     var email = $('newEmail').value.trim();
     if (!email) { setStatus('emailStatus', 'اكتب البريد الجديد.', 'err'); return; }
-    var tok = captcha('profileTurnstile', 'emailStatus');
+    var tok = captcha('tsEmail', 'emailStatus');
     if (tok === null) return;
     setStatus('emailStatus', 'جارٍ الإرسال…');
     state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('emailStatus', 'أرسلنا رابط التأكيد. لن يتغيّر البريد قبل تأكيد العنوان الجديد (والتأكيد من العنوان القديم أيضًا إذا كان الخيار الآمن مفعّلًا في المشروع).', 'ok');
-      resetCaptcha();
+      resetCaptcha('tsEmail');
     }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
   function changePassword() {
     var pw = $('newPassword').value;
     if (!pw || pw.length < 6) { setStatus('passwordStatus', 'كلمة المرور ٦ أحرف على الأقل.', 'err'); return; }
-    var tok = captcha('profileTurnstile', 'passwordStatus');
+    var tok = captcha('tsPassword', 'passwordStatus');
     if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ التغيير…');
     state.client.auth.updateUser({ password: pw }, tok ? { captchaToken: tok } : undefined).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       $('newPassword').value = '';
       setStatus('passwordStatus', 'تم تغيير كلمة المرور، وأُرسلت رسالة تنبيه إلى بريدك.', 'ok');
-      resetCaptcha();
+      resetCaptcha('tsPassword');
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
   function sendReset() {
     var email = (state.session.user && state.session.user.email) || '';
     if (!email) return;
-    var tok = captcha('profileTurnstile', 'passwordStatus');
+    var tok = captcha('tsReset', 'passwordStatus');
     if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ الإرسال…');
     var back = new URL('account.html?mode=recovery', document.baseURI).href;
     state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tok }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
-      resetCaptcha();
+      resetCaptcha('tsReset');
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
