@@ -89,28 +89,6 @@
         : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
 
-    var form = box.querySelector('#commentForm');
-    if (!form) return;
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var body = box.querySelector('#commentBody').value.trim();
-      if (!body) return;
-      var st = box.querySelector('#commentStatus');
-      st.className = 'status';
-      st.textContent = 'جارٍ الإرسال…';
-      submit(slug, scope, chapterId, body, session && session.user ? session.user.id : null).then(function (row) {
-        var pending = row && row.status === 'pending';
-        st.className = 'status ok';
-        st.textContent = pending
-          ? 'تعليقك في قائمة المراجعة لأنه يحتوي على كلمات قد تكون غير مناسبة.'
-          : 'نُشر تعليقك.';
-        box.querySelector('#commentBody').value = '';
-        if (!pending) setTimeout(function () { window.location.reload(); }, 700);
-      }).catch(function (err) {
-        st.className = 'status err';
-        st.textContent = 'تعذّر الإرسال: ' + err.message;
-      });
-    });
   }
 
   var EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
@@ -177,6 +155,40 @@
     });
   }
 
+
+  /* ---------- إرسال التعليق (مستمع مفوَّض واحد) ---------- */
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || form.id !== 'commentForm') return;
+    e.preventDefault();
+    var box = form.closest('.comments') || form.parentElement;
+    if (!box) return;
+    var textarea = form.querySelector('#commentBody');
+    var st = form.querySelector('#commentStatus');
+    var body = (textarea && textarea.value || '').trim();
+    if (!body) return;
+    st.className = 'status';
+    st.textContent = 'جارٍ الإرسال…';
+    var ds = box.dataset;
+    (window.Auth && window.Auth.getSession ? window.Auth.getSession() : Promise.resolve(null))
+      .then(function (session) {
+        return submit(ds.slug, ds.scope, ds.chapterId, body, session && session.user ? session.user.id : null);
+      })
+      .then(function (row) {
+        var pending = row && row.status === 'pending';
+        st.className = 'status ok';
+        st.textContent = pending
+          ? 'تعليقك في قائمة المراجعة لأنه يحتوي على كلمات قد تكون غير مناسبة.'
+          : 'نُشر تعليقك.';
+        if (textarea) textarea.value = '';
+        if (!pending) setTimeout(function () { window.location.reload(); }, 700);
+      })
+      .catch(function (err) {
+        st.className = 'status err';
+        st.textContent = 'تعذّر الإرسال: ' + err.message;
+      });
+  });
+
   window.Comments = {
     mount: function (opts) {
       var box = document.getElementById(opts.containerId || 'commentsSection');
@@ -185,6 +197,9 @@
       if (window.Profanity) window.Profanity.load();
       var scope = opts.scope || 'chapter';
       var chapterId = scope === 'novel' ? '' : String(opts.chapterId);
+      box.dataset.slug = opts.slug;
+      box.dataset.scope = scope;
+      box.dataset.chapterId = chapterId;
       Promise.all([
         load(opts.slug, scope, chapterId).catch(function () { return []; }),
         (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null))
