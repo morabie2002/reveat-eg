@@ -54,6 +54,18 @@
     }
   }
 
+  function showRecovery() {
+    var rp = $('recoveryPanel');
+    if (!rp) return;
+    rp.hidden = false;
+    $('authTabs').hidden = true;
+    $('signinForm').hidden = true;
+    $('signupForm').hidden = true;
+    $('accountPanel').hidden = true;
+    $('accountTitle').textContent = 'استعادة كلمة المرور';
+    $('accountState').textContent = 'رابط استعادة';
+  }
+
   function refresh() {
     if (!window.Auth || !window.Auth.configured()) {
       $('accountState').textContent = 'غير مُهيّأ';
@@ -72,6 +84,36 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (/type=recovery/.test(location.hash) && window.Auth && window.Auth.configured()) {
+      window.Auth.client().then(function (c) {
+        c.auth.onAuthStateChange(function (event) {
+          if (event === 'PASSWORD_RECOVERY') showRecovery();
+        });
+        showRecovery();
+      }).catch(function () {});
+    }
+
+    var rf = $('recoveryForm');
+    if (rf) {
+      rf.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pw = $('recoveryPassword').value;
+        if (pw.length < 6) { setStatus('recoveryStatus', 'كلمة المرور ٦ أحرف على الأقل.', 'err'); return; }
+        if (pw !== $('recoveryConfirm').value) { setStatus('recoveryStatus', 'الكلمتان غير متطابقتين.', 'err'); return; }
+        setStatus('recoveryStatus', 'جارٍ الحفظ…');
+        window.Auth.client().then(function (c) {
+          return c.auth.updateUser({ password: pw });
+        }).then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          setStatus('recoveryStatus', 'تم تعيين كلمة المرور. يمكنك استخدامها الآن.', 'ok');
+          history.replaceState(null, '', location.pathname);
+          setTimeout(refresh, 1200);
+        }).catch(function (err) {
+          setStatus('recoveryStatus', 'تعذّر الحفظ: ' + err.message, 'err');
+        });
+      });
+    }
+
     document.querySelectorAll('#authTabs [data-mode]').forEach(function (b) {
       b.addEventListener('click', function () { setMode(b.dataset.mode); });
     });

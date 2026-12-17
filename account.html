@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحساب — روايات EG</title>
 <meta name="description" content="تسجيل الدخول أو إنشاء حساب قارئ في روايات EG.">
@@ -10,12 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-<script>
-  (function () {
-    try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
-    catch (e) { document.documentElement.dataset.theme = 'dark'; }
-  })();
-</script>
+<script src="assets/js/theme-init.js?v=b626dcb2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
@@ -90,6 +86,23 @@
         <span class="status" id="signupStatus"></span>
       </div>
     </form>
+
+    <div id="recoveryPanel" hidden>
+      <h2>تعيين كلمة مرور جديدة</h2>
+      <p class="hint">وصلت من رابط الاستعادة. اختر كلمة مرور جديدة لحسابك.</p>
+      <form id="recoveryForm" class="auth-form">
+        <label>كلمة المرور الجديدة (٦ أحرف على الأقل)
+          <input type="password" id="recoveryPassword" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <label>تأكيد كلمة المرور
+          <input type="password" id="recoveryConfirm" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>
+          <span class="status" id="recoveryStatus"></span>
+        </div>
+      </form>
+    </div>
 
     <div id="accountPanel" hidden>
       <div class="profile-head">
@@ -174,10 +187,11 @@
 
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/account.js?v=d6cfe0a5"></script>
-<script src="assets/js/profile.js?v=0a6f3e32"></script>
+<script src="assets/js/account.js?v=5ee15de7"></script>
+<script src="assets/js/profile.js?v=918507ea"></script>
+<script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
-<script src="assets/js/auth.js?v=eb8c1a98"></script>
+<script src="assets/js/auth.js?v=e65f09f5"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

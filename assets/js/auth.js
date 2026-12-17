@@ -19,16 +19,14 @@
   function loadClient() {
     if (!configured()) return Promise.reject(new Error('SUPABASE_NOT_CONFIGURED'));
     if (!clientPromise) {
-      clientPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
-        .then(function (mod) {
-          return mod.createClient(cfg.url, cfg.anonKey, {
-            auth: { persistSession: true, autoRefreshToken: true }
-          });
-        })
-        .catch(function (err) {
-          clientPromise = null;
-          throw new Error('تعذّر تحميل عميل Supabase (تحقّق من الاتصال بالإنترنت): ' + err.message);
+      if (!window.supabase || !window.supabase.createClient) {
+        return Promise.reject(new Error('عميل Supabase غير محمّل (assets/vendor/supabase.js).'));
+      }
+      clientPromise = Promise.resolve().then(function () {
+        return window.supabase.createClient(cfg.url, cfg.anonKey, {
+          auth: { persistSession: true, autoRefreshToken: true }
         });
+      });
     }
     return clientPromise;
   }

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الرواية — روايات EG</title>
 <meta name="description" content="صفحة الرواية: الفصول، التصنيفات، وبدء القراءة.">
@@ -10,18 +11,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-<script>
-  (function () {
-    try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
-    catch (e) { document.documentElement.dataset.theme = 'dark'; }
-  })();
-</script>
+<script src="assets/js/theme-init.js?v=b626dcb2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<script type="speculationrules">
-{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
-</script>
 <link rel="stylesheet" href="assets/css/style.css?v=d71d7888">
 </head>
 <body class="page-novel">
@@ -65,8 +58,9 @@
 <script src="assets/js/site.js?v=61266a6d"></script>
 <script src="assets/js/novel.js?v=d857b4ca"></script>
 <script src="assets/js/comments.js?v=76807337"></script>
+<script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
-<script src="assets/js/auth.js?v=eb8c1a98"></script>
+<script src="assets/js/auth.js?v=e65f09f5"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

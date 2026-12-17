@@ -180,7 +180,8 @@
     var email = (state.session.user && state.session.user.email) || '';
     if (!email) return;
     setStatus('passwordStatus', 'جارٍ الإرسال…');
-    state.client.auth.resetPasswordForEmail(email).then(function (res) {
+    var back = new URL('account.html?mode=recovery', document.baseURI).href;
+    state.client.auth.resetPasswordForEmail(email, { redirectTo: back }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
