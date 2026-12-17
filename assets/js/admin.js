@@ -571,6 +571,7 @@
     setStatus('adminModalStatus', '');
     modalState.onSubmit = opts.onSubmit || null;
     modalState.busy = false;
+    modalState.coverFile = null;
     if (opts.afterRender) opts.afterRender($('adminModalBody'));
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     var first = $('adminModalBody').querySelector('input, select, textarea');
