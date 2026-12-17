@@ -1109,3 +1109,8 @@ button { font: inherit; color: inherit; }
 .report-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; }
 .report-who { font-size:12.5px; color:var(--muted); margin-inline-end:auto; }
 .report-foot .btn { padding:6px 12px; font-size:12.5px; }
+
+
+/* التحقق من الإنسان (Turnstile) */
+.turnstile-box { margin: .75rem 0; min-height: 65px; display: flex; justify-content: center; }
+.turnstile-box:empty { min-height: 0; }
