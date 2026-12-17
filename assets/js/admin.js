@@ -556,6 +556,22 @@
   // صلاحية تعديل المحتوى كما تقرّرها القاعدة (content.edit) — الواجهة تعرض فقط
   var canEditContent = false;
 
+  var STAFF_ROLES = { owner: 1, admin: 1, moderator: 1 };
+
+  function allowedRole(profile) {
+    return !!(profile && STAFF_ROLES[profile.role]);
+  }
+
+  // رفض بلا أي محتوى: لا تبويبات ولا عدّادات ولا تفاصيل
+  function refuseAccess() {
+    document.querySelector('.admin-tabs').hidden = true;
+    document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = true; });
+    var box = document.getElementById('accessRefused');
+    if (box) box.hidden = false;
+    var gate = $('authGate');
+    if (gate) gate.hidden = true;
+  }
+
   function enterPanel(mode) {
     $('authGate').hidden = true;
     document.querySelector('.admin-tabs').hidden = false;
@@ -596,6 +612,7 @@
       $('authWho').textContent = authState.session.user.email;
       $('authRole').textContent = (profile && profile.role) || 'بلا دور';
       $('loginForm').hidden = true;
+      if (!allowedRole(profile)) { refuseAccess(); return; }
       enterPanel('session');
       return refreshContentPermission().then(function () {
       refreshModerators();
