@@ -92,15 +92,77 @@
     </form>
 
     <div id="accountPanel" hidden>
-      <p class="account-row"><span>البريد</span><strong id="accEmail" dir="ltr"></strong></p>
-      <p class="account-row"><span>الدور</span><strong id="accRole">—</strong></p>
-      <p class="account-row"><span>الحالة</span><strong id="accActive">—</strong></p>
-      <div class="auth-actions">
-        <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>
-        <a class="btn btn-primary" id="adminLink" href="admin.html" hidden>لوحة الإدارة</a>
-        <span class="status" id="accountStatus"></span>
+      <div class="profile-head">
+        <div class="avatar-wrap">
+          <img id="avatarImg" class="avatar" alt="صورتك الشخصية" hidden width="96" height="96">
+          <span id="avatarFallback" class="avatar avatar-fallback">؟</span>
+        </div>
+        <div class="profile-id">
+          <strong id="profileName">—</strong>
+          <small id="profileEmail" dir="ltr">—</small>
+          <div class="profile-chips" id="profileChips"></div>
+        </div>
+        <label class="btn btn-ghost avatar-btn">
+          تغيير الصورة
+          <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+        </label>
+      </div>
+      <p class="status" id="avatarStatus"></p>
+
+      <div class="profile-block">
+        <h2>بياناتي</h2>
+        <label>الاسم الظاهر
+          <input type="text" id="displayNameInput" maxlength="60" placeholder="الاسم الذي يظهر مع تعليقاتك">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="saveNameBtn" type="button">حفظ الاسم</button>
+          <span class="status" id="nameStatus"></span>
+        </div>
+      </div>
+
+      <div class="profile-block">
+        <h2>قراءتي</h2>
+        <div class="read-stats" id="readStats">
+          <p class="hint">جارٍ حساب قراءاتك…</p>
+        </div>
+        <div class="badge-grid" id="readBadges"></div>
+        <p class="hint">تُحتسب القراءة فقط للفصول التي فتحتها وأنت مسجّل الدخول وأكملتها. ما قرأته قبل إنشاء الحساب أو بدون تسجيل يبقى محفوظًا في هذا المتصفح ولا يُحتسب هنا.</p>
+      </div>
+
+      <div class="profile-block">
+        <h2>ألقابي وشاراتي</h2>
+        <div class="badge-grid" id="grantedBadges"><p class="hint">لا ألقاب ولا شارات ممنوحة بعد.</p></div>
+      </div>
+
+      <div class="profile-block">
+        <h2>البريد وكلمة المرور</h2>
+        <label>البريد الإلكتروني الجديد
+          <input type="email" id="newEmail" dir="ltr" placeholder="new@example.com">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changeEmailBtn" type="button">أرسل تأكيد تغيير البريد</button>
+          <span class="status" id="emailStatus"></span>
+        </div>
+        <label>كلمة مرور جديدة (٦ أحرف على الأقل)
+          <input type="password" id="newPassword" dir="ltr" minlength="6">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changePasswordBtn" type="button">تغيير كلمة المرور</button>
+          <button class="btn btn-ghost" id="sendResetBtn" type="button">أرسل رابط التغيير بالبريد</button>
+          <span class="status" id="passwordStatus"></span>
+        </div>
+        <p class="hint" id="mailHint"></p>
+      </div>
+
+      <div class="profile-block">
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>
+          <a class="btn btn-primary" id="adminLink" href="admin.html" hidden>لوحة الإدارة</a>
+          <span class="status" id="accountStatus"></span>
+        </div>
       </div>
     </div>
+
   </section>
 </main>
 
@@ -113,6 +175,7 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/account.js"></script>
+<script src="assets/js/profile.js"></script>
 <script src="assets/js/supabase-config.js"></script>
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/auth-ui.js"></script>

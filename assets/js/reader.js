@@ -202,6 +202,8 @@
       }
       els.progressBar.style.width = (scrollPercent() * 100).toFixed(1) + '%';
       if (window.Comments) window.Comments.mount({ slug: novel.slug, scope: 'chapter', chapterId: chapter.id, containerId: 'commentsSection', title: 'تعليقات على هذا الفصل', placeholder: 'اكتب تعليقك على هذا الفصل…' });
+      recordOpen(novel, chapter);
+      initReadTracking(novel, chapter);
     });
   }
 

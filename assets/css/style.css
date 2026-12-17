@@ -1027,3 +1027,38 @@ button { font: inherit; color: inherit; }
 .comments-signin { color:var(--muted); font-size:13.5px; padding:6px 0 2px; }
 .comments-signin a { color:var(--accent); text-decoration:none; }
 .comments-signin a:hover { text-decoration:underline; }
+
+/* ---------- الملف الشخصي ---------- */
+.profile-head { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:6px 0 4px; }
+.avatar-wrap { position:relative; width:96px; height:96px; flex:0 0 auto; }
+.avatar { width:96px; height:96px; border-radius:50%; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); }
+.avatar-fallback { display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; color:var(--accent-ink); background:var(--accent); }
+.profile-id { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.profile-id strong { font-size:18px; }
+.profile-id small { color:var(--muted); font-size:13px; }
+.profile-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.role-chip { font-size:12px; padding:2px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+.role-chip-off { color:#e06c6c; border-color:rgba(224,108,108,.4); }
+.avatar-btn { cursor:pointer; }
+.profile-block { margin-top:22px; padding-top:18px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px; }
+.profile-block h2 { font-size:16px; margin:0; }
+.profile-block label { display:flex; flex-direction:column; gap:6px; font-size:13.5px; color:var(--muted); }
+.profile-block input { padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; }
+.read-stats { display:flex; gap:18px; flex-wrap:wrap; }
+.read-stats .stat { display:flex; flex-direction:column; gap:2px; }
+.read-stats .stat strong { font-size:22px; }
+.read-stats .stat span { font-size:12.5px; color:var(--muted); }
+.badge-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.badge-earned { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:13px;
+  background:rgba(255,166,61,.14); border:1px solid rgba(255,166,61,.45); color:var(--accent); }
+.title-chip { display:inline-flex; padding:5px 12px; border-radius:10px; font-size:13px; border:1px solid var(--border); color:var(--text); }
+.grant-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.grant-label { font-size:12.5px; color:var(--muted); min-width:44px; }
+
+/* ---------- تفاعلات التعليقات ---------- */
+.reactions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.reaction { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px;
+  border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; cursor:pointer; }
+.reaction.is-mine { border-color:var(--accent); color:var(--accent); background:rgba(255,166,61,.12); }
+.reaction[disabled] { cursor:default; opacity:.75; }
+.reaction-count { font-size:12px; color:inherit; }

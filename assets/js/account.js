@@ -38,15 +38,17 @@
       $('accountPanel').hidden = false;
       $('accountTitle').textContent = 'حسابك';
       $('accountState').textContent = 'مسجّل';
-      $('accEmail').textContent = session.user.email || '';
-      $('accRole').textContent = (profile && profile.role) || 'قارئ';
-      $('accActive').textContent = profile && profile.is_active === false ? 'موقوف' : 'نشط';
       var staff = profile && (profile.role === 'owner' || profile.role === 'admin' ||
         (profile.permissions || []).indexOf('comments.moderate') > -1 ||
         (profile.permissions || []).indexOf('novels.manage') > -1);
       $('adminLink').hidden = !staff;
+      var hint = $('authHint');
+      if (hint) hint.hidden = true;
+      if (window.ProfilePage) window.ProfilePage.load(session, profile);
     } else {
       $('accountPanel').hidden = true;
+      var hint2 = $('authHint');
+      if (hint2) hint2.hidden = false;
       $('accountState').textContent = 'زائر';
       setMode(location.search.indexOf('mode=signup') > -1 ? 'signup' : 'signin');
     }

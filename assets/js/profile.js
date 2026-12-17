@@ -1,0 +1,216 @@
+/* ============================================================
+   profile.js — الملف الشخصي: صورة، اسم، قراءات، ألقاب وشارات،
+   تغيير البريد وكلمة المرور.
+   ------------------------------------------------------------
+   كل شيء مبني على بيانات حقيقية: الشارات تُحسب من جدول chapter_reads،
+   والألقاب من profile_grants الممنوحة من الإدارة فقط. لا شيء يُختلق.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_AVATAR = 512 * 1024;
+  var READ_BADGES = [
+    { key: 'first', need: 1, label: 'البداية', note: 'أول فصل تُكمله' },
+    { key: 'regular', need: 5, label: 'قارئ منتظم', note: '٥ فصول' },
+    { key: 'devoted', need: 25, label: 'قارئ نهم', note: '٢٥ فصلًا' },
+    { key: 'library', need: 100, label: 'مكتبة متنقّلة', note: '١٠٠ فصل' }
+  ];
+  var state = { session: null, profile: null, client: null };
+
+  function setStatus(id, msg, kind) {
+    var n = $(id);
+    if (!n) return;
+    n.textContent = msg || '';
+    n.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function roleLabel(role) {
+    var roles = (window.ACCESS_MODEL && window.ACCESS_MODEL.roles) || [];
+    for (var i = 0; i < roles.length; i++) if (roles[i].key === role) return roles[i].label;
+    return role || 'قارئ';
+  }
+
+  function paintIdentity() {
+    var p = state.profile || {};
+    var email = (state.session && state.session.user && state.session.user.email) || '';
+    $('profileName').textContent = p.display_name || email.split('@')[0] || 'قارئ';
+    $('profileEmail').textContent = email;
+    $('displayNameInput').value = p.display_name || '';
+
+    var avatar = p.avatar_url;
+    if (avatar) {
+      $('avatarImg').src = avatar;
+      $('avatarImg').hidden = false;
+      $('avatarFallback').hidden = true;
+    } else {
+      $('avatarImg').hidden = true;
+      $('avatarFallback').hidden = false;
+      $('avatarFallback').textContent = (p.display_name || email || '؟').trim().charAt(0).toUpperCase();
+    }
+
+    var chips = [];
+    chips.push('<span class="role-chip">' + esc(roleLabel(p.role)) + '</span>');
+    if (p.is_active === false) chips.push('<span class="role-chip role-chip-off">موقوف</span>');
+    $('profileChips').innerHTML = chips.join('');
+  }
+
+  function loadReads() {
+    var c = state.client, uid = state.session.user.id;
+    return c.from('chapter_reads')
+      .select('novel_slug, chapter_id, completed, first_read_at', { count: 'exact' })
+      .eq('user_id', uid)
+      .then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        var rows = res.data || [];
+        var done = rows.filter(function (r) { return r.completed; });
+        var novels = {};
+        done.forEach(function (r) { novels[r.novel_slug] = true; });
+        var count = done.length;
+        $('readStats').innerHTML =
+          '<div class="stat"><strong>' + count + '</strong><span>فصلًا أكملته</span></div>' +
+          '<div class="stat"><strong>' + Object.keys(novels).length + '</strong><span>رواية</span></div>' +
+          '<div class="stat"><strong>' + rows.length + '</strong><span>فصلًا فتحته</span></div>';
+
+        var earned = READ_BADGES.filter(function (b) { return count >= b.need; });
+        var next = READ_BADGES.filter(function (b) { return count < b.need; })[0];
+        $('readBadges').innerHTML = (earned.length
+          ? earned.map(function (b) {
+              return '<span class="badge-earned" title="' + esc(b.note) + '">' + esc(b.label) + '</span>';
+            }).join('')
+          : '<p class="hint">لم تُكمل أي فصل بعد. أول فصل تُكمله يمنحك شارة «البداية».</p>') +
+          (next ? '<p class="hint">التالي: ' + esc(next.label) + ' بعد ' + next.need + ' فصلًا (باقي ' + (next.need - count) + ').</p>' : '');
+      });
+  }
+
+  function loadGrants() {
+    var c = state.client, uid = state.session.user.id;
+    return c.from('profile_grants')
+      .select('kind, key, label, source, granted_at')
+      .eq('user_id', uid)
+      .order('granted_at', { ascending: true })
+      .then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        var rows = res.data || [];
+        if (!rows.length) {
+          $('grantedBadges').innerHTML = '<p class="hint">لا ألقاب ولا شارات ممنوحة بعد.</p>';
+          return;
+        }
+        var titles = rows.filter(function (r) { return r.kind === 'title'; });
+        var badges = rows.filter(function (r) { return r.kind === 'badge'; });
+        $('grantedBadges').innerHTML =
+          (titles.length ? '<div class="grant-row"><span class="grant-label">ألقاب</span>' +
+            titles.map(function (t) { return '<span class="title-chip">' + esc(t.label) + '</span>'; }).join('') + '</div>' : '') +
+          (badges.length ? '<div class="grant-row"><span class="grant-label">شارات</span>' +
+            badges.map(function (b) { return '<span class="badge-earned">' + esc(b.label) + '</span>'; }).join('') + '</div>' : '');
+      });
+  }
+
+  function uploadAvatar(file) {
+    if (!file) return;
+    if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) {
+      setStatus('avatarStatus', 'الأنواع المسموحة: PNG أو JPEG أو WebP.', 'err');
+      return;
+    }
+    if (file.size > MAX_AVATAR) {
+      setStatus('avatarStatus', 'الحجم أكبر من 512 كيلوبايت. اختر صورة أصغر.', 'err');
+      return;
+    }
+    setStatus('avatarStatus', 'جارٍ الرفع…');
+    var uid = state.session.user.id;
+    var ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
+    var path = uid + '/avatar-' + Date.now() + '.' + ext;
+    var c = state.client;
+    c.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+      .then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        var pub = c.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+        return c.rpc('update_my_profile', { new_display_name: null, new_avatar_url: pub });
+      })
+      .then(function (res) {
+        if (res && res.error) throw new Error(res.error.message);
+        setStatus('avatarStatus', 'تم تحديث صورتك.', 'ok');
+        return window.Auth.getProfile();
+      })
+      .then(function (p) { state.profile = p; paintIdentity(); if (window.AuthUI) window.AuthUI.refresh(); })
+      .catch(function (err) { setStatus('avatarStatus', 'تعذّر الرفع: ' + err.message, 'err'); });
+  }
+
+  function saveName() {
+    var name = $('displayNameInput').value.trim();
+    if (!name) { setStatus('nameStatus', 'اكتب اسمًا أولًا.', 'err'); return; }
+    setStatus('nameStatus', 'جارٍ الحفظ…');
+    state.client.rpc('update_my_profile', { new_display_name: name, new_avatar_url: null })
+      .then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        setStatus('nameStatus', 'تم الحفظ.', 'ok');
+        return window.Auth.getProfile();
+      })
+      .then(function (p) { state.profile = p; paintIdentity(); if (window.AuthUI) window.AuthUI.refresh(); })
+      .catch(function (err) { setStatus('nameStatus', 'تعذّر الحفظ: ' + err.message, 'err'); });
+  }
+
+  function changeEmail() {
+    var email = $('newEmail').value.trim();
+    if (!email) { setStatus('emailStatus', 'اكتب البريد الجديد.', 'err'); return; }
+    setStatus('emailStatus', 'جارٍ الإرسال…');
+    state.client.auth.updateUser({ email: email }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      setStatus('emailStatus', 'أرسلنا رابط التأكيد إلى البريد الجديد. لن يتغيّر البريد قبل التأكيد.', 'ok');
+    }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
+  }
+
+  function changePassword() {
+    var pw = $('newPassword').value;
+    if (!pw || pw.length < 6) { setStatus('passwordStatus', 'كلمة المرور ٦ أحرف على الأقل.', 'err'); return; }
+    setStatus('passwordStatus', 'جارٍ التغيير…');
+    state.client.auth.updateUser({ password: pw }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      $('newPassword').value = '';
+      setStatus('passwordStatus', 'تم تغيير كلمة المرور، وأُرسلت رسالة تنبيه إلى بريدك.', 'ok');
+    }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+  }
+
+  function sendReset() {
+    var email = (state.session.user && state.session.user.email) || '';
+    if (!email) return;
+    setStatus('passwordStatus', 'جارٍ الإرسال…');
+    state.client.auth.resetPasswordForEmail(email).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
+    }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+  }
+
+  function bind() {
+    $('avatarInput').addEventListener('change', function (e) { uploadAvatar(e.target.files[0]); });
+    $('saveNameBtn').addEventListener('click', saveName);
+    $('changeEmailBtn').addEventListener('click', changeEmail);
+    $('changePasswordBtn').addEventListener('click', changePassword);
+    $('sendResetBtn').addEventListener('click', sendReset);
+  }
+
+  window.ProfilePage = {
+    load: function (session, profile) {
+      state.session = session;
+      state.profile = profile;
+      if (!session) return;
+      window.Auth.client().then(function (c) {
+        state.client = c;
+        paintIdentity();
+        bind();
+        loadReads().catch(function (e) {
+          $('readStats').innerHTML = '<p class="hint">تعذّر تحميل القراءات: ' + esc(e.message) + '</p>';
+        });
+        loadGrants().catch(function () {
+          $('grantedBadges').innerHTML = '<p class="hint">تعذّر تحميل الألقاب.</p>';
+        });
+      });
+      $('mailHint').textContent = 'تغيير البريد يحتاج تأكيدًا من البريد الجديد. روابط التأكيد تعتمد على إعدادات الروابط في Supabase.';
+    }
+  };
+})();

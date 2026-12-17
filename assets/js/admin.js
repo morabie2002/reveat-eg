@@ -65,7 +65,10 @@
         if (!r.ok) {
           var msg = t;
           try { msg = JSON.parse(t).message || t; } catch (e) {}
-          throw new Error(r.status + ' — ' + msg);
+          var e = new Error(r.status + ' — ' + msg);
+          e.status = r.status;
+          e.path = path;
+          throw e;
         }
         return t ? JSON.parse(t) : null;
       });
@@ -124,13 +127,38 @@
     renderMode();
   }
 
+  function diagnoseRepo(owner, repo) {
+    var label = owner + '/' + repo;
+    return gh('/repos/' + owner + '/' + repo).then(function (j) {
+      var perms = j.permissions || {};
+      if (perms.push) return j.full_name + ' · المستودع موجود ولديك صلاحية كتابة.';
+      return label + ' · المستودع موجود، لكن التوكن بصلاحية قراءة فقط — يحتاج صلاحية Contents: Read and write.';
+    }).catch(function (err) {
+      var status = err.status || Number(String(err.message).split(' ')[0]);
+      if (status !== 404 && status !== 403) {
+        return 'فشل الاتصال بـ' + label + ': ' + err.message;
+      }
+      return fetch(API + '/repos/' + owner + '/' + repo, { headers: { Accept: 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok; })
+        .catch(function () { return false; })
+        .then(function (existsPublicly) {
+          return gh('/user').catch(function () { return null; }).then(function (me) {
+            var who = me && me.login ? ' (' + me.login + ')' : '';
+            if (existsPublicly) {
+              return 'المستودع ' + label + ' موجود، لكن التوكن الحالي' + who +
+                ' لا يصل إليه. تأكد أن التوكن يملك الوصول لهذا المستودع وصلاحية Contents: Read and write.';
+            }
+            return 'لا يوجد مستودع بالاسم ' + label + who + ' — راجع التهجئة حرفًا بحرف. ' +
+              'المستودع المستخدم فعليًا للنشر: morabie2002/reveat-eg';
+          });
+        });
+    });
+  }
+
   function testConnection() {
     var c = cfg();
     if (!c.owner || !c.repo) return Promise.reject(new Error('اكتب اسم صاحب المستودع واسم المستودع'));
-    return gh('/repos/' + c.owner + '/' + c.repo).then(function (j) {
-      var perms = j.permissions || {};
-      return j.full_name + (perms.push ? ' · لديك صلاحية الكتابة' : ' · قراءة فقط');
-    });
+    return diagnoseRepo(c.owner, c.repo);
   }
 
   /* ---------- الروايات ---------- */
@@ -148,6 +176,12 @@
       renderNovels();
       setStatus('novelsStatus', state.novels.length ? '' : 'لا توجد روايات بعد.');
     }).catch(function (err) {
+      var c = cfg();
+      if (err.status === 404 || err.status === 403) {
+        setStatus('novelsStatus', 'جارٍ التحقق من المستودع…');
+        diagnoseRepo(c.owner, c.repo).then(function (msg) { setStatus('novelsStatus', msg, 'err'); });
+        return;
+      }
       setStatus('novelsStatus', 'تعذّر التحميل: ' + err.message, 'err');
     });
   }

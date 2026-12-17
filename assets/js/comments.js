@@ -66,7 +66,8 @@
       var name = (r.profiles && r.profiles.display_name) || 'قارئ';
       return '<li class="comment"><div class="comment-head"><span class="comment-name">' + esc(name) +
         '</span><span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
-        '<p class="comment-body">' + esc(r.body) + '</p></li>';
+        '<p class="comment-body">' + esc(r.body) + '</p>' +
+        '<div class="reactions" data-cid="' + esc(r.id) + '"></div></li>';
     }).join('');
 
     var count = rows.length;
@@ -103,6 +104,70 @@
     });
   }
 
+  var EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
+  function loadReactions(ids) {
+    if (!configured() || !ids.length) return Promise.resolve([]);
+    return client().then(function (c) {
+      return c.from('comment_reactions').select('comment_id, emoji, user_id').in('comment_id', ids);
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return res.data || [];
+    });
+  }
+
+  function paintReactions(box, rows, session) {
+    if (!rows.length) return;
+    var ids = rows.map(function (r) { return r.id; });
+    loadReactions(ids).then(function (all) {
+      var mine = session && session.user ? session.user.id : null;
+      rows.forEach(function (r) {
+        var host = box.querySelector('.reactions[data-cid="' + r.id + '"]');
+        if (!host) return;
+        var rel = all.filter(function (x) { return x.comment_id === r.id; });
+        host.innerHTML = EMOJIS.map(function (em) {
+          var count = rel.filter(function (x) { return x.emoji === em; }).length;
+          var isMine = mine && rel.some(function (x) { return x.emoji === em && x.user_id === mine; });
+          if (!count && !mine) return '';
+          return '<button class="reaction' + (isMine ? ' is-mine' : '') + '" type="button" data-cid="' +
+            esc(r.id) + '" data-emoji="' + esc(em) + '">' + em +
+            (count ? '<span class="reaction-count">' + count + '</span>' : '') + '</button>';
+        }).join('') || '';
+        if (mine && !host.innerHTML) {
+          // للمسجّل: نعرض قائمة الإيموجي كاملة حتى يستطيع التفاعل أول مرة
+          host.innerHTML = EMOJIS.map(function (em) {
+            return '<button class="reaction" type="button" data-cid="' + esc(r.id) + '" data-emoji="' + esc(em) + '">' + em + '</button>';
+          }).join('');
+        }
+      });
+      host_bind(box, session);
+    }).catch(function () {});
+  }
+
+  function host_bind(box, session) {
+    box.querySelectorAll('.reaction').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!session) return;
+        var cid = btn.dataset.cid, em = btn.dataset.emoji;
+        var uid = session.user.id;
+        var c = client();
+        c.then(function (cl) {
+          var isMine = btn.classList.contains('is-mine');
+          if (isMine) {
+            return cl.from('comment_reactions').delete()
+              .eq('comment_id', cid).eq('user_id', uid).eq('emoji', em);
+          }
+          return cl.from('comment_reactions').insert({ comment_id: cid, user_id: uid, emoji: em });
+        }).then(function (res) {
+          if (res && res.error) throw new Error(res.error.message);
+          var host = box.querySelector('.reactions[data-cid="' + cid + '"]');
+          if (host) host.innerHTML = '';
+          paintReactions(box, [{ id: cid }], session);
+        }).catch(function () {});
+      });
+    });
+  }
+
   window.Comments = {
     mount: function (opts) {
       var box = document.getElementById(opts.containerId || 'commentsSection');
@@ -115,6 +180,7 @@
         (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null))
       ]).then(function (out) {
         render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
+        paintReactions(box, out[0] || [], out[1]);
       }).catch(function () { box.hidden = true; box.innerHTML = ''; });
     }
   };
