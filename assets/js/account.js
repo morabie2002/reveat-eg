@@ -40,6 +40,7 @@
       $('signinForm').hidden = true;
       $('signupForm').hidden = true;
       $('accountPanel').hidden = false;
+      mountProfileGate();
       $('accountTitle').textContent = 'حسابك';
       $('accountState').textContent = 'مسجّل';
       var staff = profile && (profile.role === 'owner' || profile.role === 'admin' ||
@@ -56,6 +57,10 @@
       $('accountState').textContent = 'زائر';
       setMode(location.search.indexOf('mode=signup') > -1 ? 'signup' : 'signin');
     }
+  }
+
+  function mountProfileGate() {
+    if (window.TurnstileGate) window.TurnstileGate.mount('profileTurnstile');
   }
 
   function showRecovery() {

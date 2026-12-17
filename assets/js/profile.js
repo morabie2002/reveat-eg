@@ -155,35 +155,61 @@
       .catch(function (err) { setStatus('nameStatus', 'تعذّر الحفظ: ' + err.message, 'err'); });
   }
 
+
+  /* رمز التحقق من الإنسان: كل نداء مصادقة يحتاجه بعد تشغيل CAPTCHA */
+  function captcha(el, statusEl) {
+    var gate = window.TurnstileGate;
+    if (!gate) return '';
+    var msg = gate.requireToken('profileTurnstile');
+    if (msg) {
+      setStatus(statusEl, msg, 'err');
+      return null;
+    }
+    return gate.token('profileTurnstile');
+  }
+
+  function resetCaptcha() {
+    if (window.TurnstileGate) window.TurnstileGate.reset('profileTurnstile');
+  }
+
   function changeEmail() {
     var email = $('newEmail').value.trim();
     if (!email) { setStatus('emailStatus', 'اكتب البريد الجديد.', 'err'); return; }
+    var tok = captcha('profileTurnstile', 'emailStatus');
+    if (tok === null) return;
     setStatus('emailStatus', 'جارٍ الإرسال…');
-    state.client.auth.updateUser({ email: email }).then(function (res) {
+    state.client.auth.updateUser({ email: email }, tok ? { captchaToken: tok } : undefined).then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      setStatus('emailStatus', 'أرسلنا رابط التأكيد إلى البريد الجديد. لن يتغيّر البريد قبل التأكيد.', 'ok');
+      setStatus('emailStatus', 'أرسلنا رابط التأكيد. لن يتغيّر البريد قبل تأكيد العنوان الجديد (والتأكيد من العنوان القديم أيضًا إذا كان الخيار الآمن مفعّلًا في المشروع).', 'ok');
+      resetCaptcha();
     }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
   function changePassword() {
     var pw = $('newPassword').value;
     if (!pw || pw.length < 6) { setStatus('passwordStatus', 'كلمة المرور ٦ أحرف على الأقل.', 'err'); return; }
+    var tok = captcha('profileTurnstile', 'passwordStatus');
+    if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ التغيير…');
-    state.client.auth.updateUser({ password: pw }).then(function (res) {
+    state.client.auth.updateUser({ password: pw }, tok ? { captchaToken: tok } : undefined).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       $('newPassword').value = '';
       setStatus('passwordStatus', 'تم تغيير كلمة المرور، وأُرسلت رسالة تنبيه إلى بريدك.', 'ok');
+      resetCaptcha();
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
   function sendReset() {
     var email = (state.session.user && state.session.user.email) || '';
     if (!email) return;
+    var tok = captcha('profileTurnstile', 'passwordStatus');
+    if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ الإرسال…');
     var back = new URL('account.html?mode=recovery', document.baseURI).href;
-    state.client.auth.resetPasswordForEmail(email, { redirectTo: back }).then(function (res) {
+    state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tok }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
+      resetCaptcha();
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
   }
 
