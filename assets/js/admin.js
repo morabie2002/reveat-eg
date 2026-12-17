@@ -605,6 +605,94 @@
       'placeholder="' + esc(opts.placeholder || '') + '">' + help + '</div>';
   }
 
+  /* ---------- رفع الصور إلى Supabase Storage ----------
+     الموظفون فقط (سياسات المخزن تفرض ذلك). لا مسارات GitHub هنا. */
+  var IMG_MAX = 2 * 1024 * 1024;
+  var IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+  function imageError(file) {
+    if (!file) return 'اختر ملف صورة.';
+    if (IMG_TYPES.indexOf(file.type) < 0) return 'النوع غير مدعوم. المسموح: PNG أو JPEG أو WebP.';
+    if (file.size > IMG_MAX) return 'الحجم أكبر من 2 ميجابايت (' + Math.round(file.size / 1024) + ' كيلوبايت).';
+    return '';
+  }
+
+  function uploadImage(bucket, path, file) {
+    return window.Auth.freshSession().then(function (session) {
+      if (!session) throw new Error('سجّل الدخول أولًا.');
+      return window.Auth.client().then(function (c) {
+        return c.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: true });
+      });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return window.Auth.client().then(function (c) {
+        return c.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+      });
+    });
+  }
+
+  function bindCoverUpload() {
+    var pick = $('coverPickBtn');
+    var input = $('coverFile');
+    if (pick && input) {
+      pick.addEventListener('click', function () { input.click(); });
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        var bad = imageError(file);
+        if (bad) { setStatus('coverStatus', bad, 'err'); input.value = ''; return; }
+        var slug = state.current && state.current.slug;
+        if (!slug) { setStatus('coverStatus', 'افتح رواية أولًا.', 'err'); return; }
+        setStatus('coverStatus', 'جارٍ الرفع…');
+        var ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
+        uploadImage('covers', slug + '/cover.' + ext, file).then(function (url) {
+          state.coverUrl = url;
+          var img = $('coverPreview');
+          if (img) { img.src = url + '?t=' + Date.now(); img.hidden = false; }
+          setStatus('coverStatus', 'تم الرفع. احفظ الرواية لتثبيت الغلاف.', 'ok');
+        }).catch(function (err) {
+          setStatus('coverStatus', 'فشل الرفع: ' + err.message, 'err');
+        });
+      });
+    }
+
+    var rm = $('coverRemoveBtn');
+    if (rm) rm.addEventListener('click', function () {
+      state.coverUrl = '';
+      var img = $('coverPreview');
+      if (img) { img.hidden = true; img.removeAttribute('src'); }
+      setStatus('coverStatus', 'أُزيل الغلاف من النموذج. احفظ الرواية.', 'ok');
+    });
+
+    var ciBtn = $('chapterImageBtn');
+    var ciInput = $('chapterImageFile');
+    if (ciBtn && ciInput) {
+      ciBtn.addEventListener('click', function () { ciInput.click(); });
+      ciInput.addEventListener('change', function () {
+        var file = ciInput.files && ciInput.files[0];
+        var bad2 = imageError(file);
+        if (bad2) { setStatus('chapterImageStatus', bad2, 'err'); ciInput.value = ''; return; }
+        var slug2 = state.current && state.current.slug;
+        if (!slug2) { setStatus('chapterImageStatus', 'افتح فصلًا أولًا.', 'err'); return; }
+        setStatus('chapterImageStatus', 'جارٍ الرفع…');
+        var ext2 = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
+        var name = 'img-' + Date.now() + '.' + ext2;
+        uploadImage('chapter-images', slug2 + '/' + name, file).then(function (url) {
+          var ta = $('chapterText');
+          var marker = '[[img:' + url + ']]';
+          var pos = ta.selectionStart || ta.value.length;
+          var before = ta.value.slice(0, pos);
+          var after = ta.value.slice(pos);
+          var pad = (before.slice(-2) === '\n\n' || before === '') ? '' : '\n\n';
+          ta.value = before + pad + marker + '\n\n' + after;
+          ta.focus();
+          setStatus('chapterImageStatus', 'أُدرجت الصورة. احفظ الفصل.', 'ok');
+        }).catch(function (err) {
+          setStatus('chapterImageStatus', 'فشل الرفع: ' + err.message, 'err');
+        });
+      });
+    }
+  }
+
   function newNovel() {
     var today = new Date().toISOString().slice(0, 10);
     var body =
