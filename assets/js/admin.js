@@ -1069,7 +1069,11 @@
       var done = rows.filter(function (x) { return x.completed === true; }).length;
       elR.textContent = String(Object.keys(readers).length);
       elC.textContent = String(todayRows.length);
-      elN.textContent = topSlugs.length ? (topSlugs.join(' / ') + ' (' + topCount + ')') : 'لا قراءات';
+      var titles = {};
+      (state.novels || []).forEach(function (n) { titles[n.slug] = (n.meta && n.meta.title) || n.slug; });
+      elN.textContent = topSlugs.length
+        ? (topSlugs.map(function (sl) { return titles[sl] || sl; }).join(' / ') + ' (' + topCount + ')')
+        : 'لا قراءات';
       elP.textContent = rows.length ? (Math.round((done / rows.length) * 100) + '٪') : 'لا قراءات';
       setStatus('statsStatus', rows.length
         ? 'مصدر الأرقام: ' + rows.length + ' صف قراءة خلال آخر 7 أيام.'

@@ -843,6 +843,7 @@ button { font: inherit; color: inherit; }
 }
 .kpi span { font-size: 12px; color: var(--text-dim); }
 .kpi strong { font-size: 26px; font-weight: 700; color: var(--text-faint); letter-spacing: -1px; }
+.kpi strong.kpi-text { font-size: 17px; line-height: 1.35; letter-spacing: 0; }
 .kpi small { font-size: 11px; color: var(--text-faint); }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-m); }
