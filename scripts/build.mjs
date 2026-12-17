@@ -146,4 +146,45 @@ async function build() {
   console.log(`✔ ${novels.length} رواية · ${chaptersTotal} فصل → data/library.json`);
 }
 
-build().catch((err) => die(err.stack || String(err)));
+
+/* ------------------------------------------------------------
+   بصمة الملفات: نضيف ?v=<hash> لروابط CSS/JS المحلية في صفحات HTML
+   حتى لا يخدم GitHub Pages نسخة قديمة بعد كل نشر (كاش 10 دقائق).
+   ------------------------------------------------------------ */
+async function stampAssets() {
+  const { createHash } = await import('node:crypto');
+  const htmlFiles = (await fs.readdir(ROOT)).filter((f) => f.endsWith('.html'));
+  const hashCache = new Map();
+  const hashOf = async (rel) => {
+    if (hashCache.has(rel)) return hashCache.get(rel);
+    let h = '0';
+    try {
+      const buf = await fs.readFile(path.join(ROOT, rel));
+      h = createHash('sha1').update(buf).digest('hex').slice(0, 8);
+    } catch { /* ملف غير موجود: نترك الرابط كما هو */ }
+    hashCache.set(rel, h);
+    return h;
+  };
+  let stamped = 0;
+  for (const file of htmlFiles) {
+    const full = path.join(ROOT, file);
+    let html = await fs.readFile(full, 'utf8');
+    const original = html;
+    const re = /(src|href)="(assets\/(?:js|css)\/[^"?#]+)(?:\?v=[^"]*)?"/g;
+    const matches = [...html.matchAll(re)];
+    for (const m of matches) {
+      const rel = m[2];
+      const h = await hashOf(rel);
+      if (h === '0') continue;
+      html = html.replace(`${m[1]}="${m[2]}"`, `${m[1]}="${m[2]}?v=${h}"`);
+      html = html.replace(`${m[1]}="${m[2]}?v=${m[0].split('?v=')[1]}"`, `${m[1]}="${m[2]}?v=${h}"`);
+    }
+    if (html !== original) {
+      await fs.writeFile(full, html, 'utf8');
+      stamped++;
+    }
+  }
+  if (stamped) console.log(`✔ بصمة الأصول في ${stamped} صفحة`);
+}
+
+build().then(stampAssets).catch((err) => die(err.stack || String(err)));
