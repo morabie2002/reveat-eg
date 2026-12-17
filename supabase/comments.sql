@@ -43,8 +43,13 @@ create table if not exists public.comments (
   approved_by  uuid references public.profiles(id)
 );
 
+-- نطاق التعليق: على الرواية كاملة أو على فصل بعينه (لا يختلطان)
+alter table public.comments
+  add column if not exists scope text not null default 'chapter'
+  check (scope in ('novel','chapter'));
+
 create index if not exists comments_chapter_idx
-  on public.comments (novel_slug, chapter_id, status, created_at desc);
+  on public.comments (novel_slug, scope, chapter_id, status, created_at desc);
 
 alter table public.comments enable row level security;
 

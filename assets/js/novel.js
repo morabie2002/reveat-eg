@@ -137,6 +137,18 @@
     });
   }
 
+  function mountNovelComments(slug) {
+    if (window.Comments) {
+      window.Comments.mount({
+        slug: slug,
+        scope: 'novel',
+        containerId: 'novelCommentsSection',
+        title: 'تعليقات على الرواية',
+        placeholder: 'اكتب رأيك في الرواية ككل…'
+      });
+    }
+  }
+
   App.loadLibrary().then(function (lib) {
     App.applySite(lib.site);
     var novel = (lib.novels || []).filter(function (n) { return n.slug === slug; })[0];
@@ -148,6 +160,7 @@
     }
     render(lib, novel);
     bindOrderToggle(novel);
+    mountNovelComments(novel.slug);
   }).catch(function (err) {
     document.getElementById('novelPage').innerHTML =
       '<p class="empty">تعذّر تحميل الرواية: ' + App.esc(err.message) + '</p>';

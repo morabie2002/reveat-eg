@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>البحث المتقدم — روايات EG</title>
+<meta name="description" content="ابحث في روايات EG بالاسم أو المؤلف أو المترجم، وصفِّ النتائج بالفئة والحالة.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<script>
+  (function () {
+    try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
+    catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="page-search">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="روايات EG — الصفحة الرئيسية">
+      <img class="brand-wordmark" src="assets/brand/wordmark.png" alt="روايات EG" width="132" height="40">
+    </a>
+    <nav class="nav">
+      <a href="index.html">الرئيسية</a>
+      <a href="index.html#library">المكتبة</a>
+      <a href="search.html" class="is-active">بحث</a>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="search.html" aria-label="البحث المتقدم" title="البحث المتقدم">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg>
+      </a>
+      <a class="btn btn-ghost header-cta" href="account.html" data-auth="signin">دخول</a>
+      <a class="btn btn-primary header-cta" href="account.html?mode=signup" data-auth="signup">حساب جديد</a>
+      <a class="profile-btn" href="account.html" data-auth="profile" hidden aria-label="حسابي" title="حسابي">
+        <span class="profile-initial" data-profile-initial>؟</span>
+      </a>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap search-page">
+  <h1 class="search-title">البحث المتقدم</h1>
+
+  <form class="search-form" id="searchForm" role="search">
+    <div class="search-input-row">
+      <input type="search" id="q" placeholder="اسم الرواية، المؤلف، المترجم، أو كلمة من الوصف…" aria-label="كلمة البحث">
+      <button class="btn btn-primary" type="submit">ابحث</button>
+    </div>
+
+    <div class="search-filters">
+      <div class="filter-group">
+        <span class="filter-label">الفئة</span>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">الحالة</span>
+        <div class="chips" id="statusChips">
+          <button class="chip chip-all is-active" data-status="all" type="button">الكل</button>
+          <button class="chip" data-status="ongoing" type="button">مستمرة</button>
+          <button class="chip" data-status="completed" type="button">مكتملة</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">الترتيب</span>
+        <div class="chips" id="sortChips">
+          <button class="chip is-active" data-sort="latest" type="button">الأحدث</button>
+          <button class="chip" data-sort="alpha" type="button">أبجديًا</button>
+          <button class="chip" data-sort="chapters" type="button">الأكثر فصولًا</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <p class="search-summary" id="summary">…</p>
+  <div class="grid" id="results"></div>
+  <p class="empty" id="emptyState" hidden>لا رواية تطابق هذا البحث.</p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span data-site-title>روايات EG</span> — <span data-site-footer>كل الحقوق محفوظة للمؤلف.</span></p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/search.js"></script>
+<script src="assets/js/supabase-config.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/auth-ui.js"></script>
+</body>
+</html>

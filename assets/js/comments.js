@@ -19,12 +19,13 @@
     return window.Auth.client();
   }
 
-  function load(slug, chapterId) {
+  function load(slug, scope, chapterId) {
     if (!configured()) return Promise.resolve([]);
     return client().then(function (c) {
       return c.from('comments')
         .select(COLUMNS)
         .eq('novel_slug', slug)
+        .eq('scope', scope)
         .eq('chapter_id', String(chapterId))
         .order('created_at', { ascending: true });
     }).then(function (res) {
@@ -33,10 +34,11 @@
     });
   }
 
-  function submit(slug, chapterId, body) {
+  function submit(slug, scope, chapterId, body) {
     return client().then(function (c) {
       return c.from('comments').insert({
         novel_slug: slug,
+        scope: scope,
         chapter_id: String(chapterId),
         body: body,
         status: 'pending'
@@ -59,7 +61,7 @@
     } catch (e) { return ''; }
   }
 
-  function render(box, rows, slug, chapterId, session) {
+  function render(box, rows, slug, scope, chapterId, session, label, placeholder) {
     if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
     var items = rows.map(function (r) {
       var name = (r.profiles && r.profiles.display_name) || 'قارئ';
@@ -69,10 +71,10 @@
     }).join('');
 
     box.innerHTML =
-      '<h2 class="comments-title">تعليقات القرّاء <span class="comments-count">' + rows.length + '</span></h2>' +
+      '<h2 class="comments-title">' + esc(label || 'تعليقات القرّاء') + ' <span class="comments-count">' + rows.length + '</span></h2>' +
       '<ul class="comments-list">' + items + '</ul>' +
       (session
-        ? '<form class="comment-form" id="commentForm"><textarea id="commentBody" maxlength="2000" placeholder="اكتب تعليقك على هذا الفصل…" required></textarea>' +
+        ? '<form class="comment-form" id="commentForm"><textarea id="commentBody" maxlength="2000" placeholder="' + esc(placeholder) + '" required></textarea>' +
           '<div class="comment-form-row"><button class="btn btn-primary" type="submit">أرسل</button>' +
           '<span class="status" id="commentStatus">يظهر التعليق بعد المراجعة.</span></div></form>'
         : '');
@@ -87,7 +89,7 @@
       var st = box.querySelector('#commentStatus');
       st.className = 'status';
       st.textContent = 'جارٍ الإرسال…';
-      submit(slug, chapterId, body).then(function () {
+      submit(slug, scope, chapterId, body).then(function () {
         st.className = 'status ok';
         st.textContent = 'وصل تعليقك، وسيظهر بعد المراجعة.';
         box.querySelector('#commentBody').value = '';
@@ -99,16 +101,18 @@
   }
 
   window.Comments = {
-    mount: function (slug, chapterId) {
-      var box = document.getElementById('commentsSection');
+    mount: function (opts) {
+      var box = document.getElementById(opts.containerId || 'commentsSection');
       if (!box) return;
-      if (!configured()) { box.hidden = true; return; }
+      if (!configured()) { box.hidden = true; box.innerHTML = ''; return; }
+      var scope = opts.scope || 'chapter';
+      var chapterId = scope === 'novel' ? '' : String(opts.chapterId);
       Promise.all([
-        load(slug, chapterId).catch(function () { return []; }),
+        load(opts.slug, scope, chapterId).catch(function () { return []; }),
         (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null))
       ]).then(function (out) {
-        render(box, out[0] || [], slug, chapterId, out[1]);
-      }).catch(function () { box.hidden = true; });
+        render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
+      }).catch(function () { box.hidden = true; box.innerHTML = ''; });
     }
   };
 })();

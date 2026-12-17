@@ -106,12 +106,26 @@
     });
   }
 
+  function signUp(email, password, displayName) {
+    return loadClient().then(function (c) {
+      return c.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: { display_name: displayName || '' } }
+      });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return res.data;
+    });
+  }
+
   window.Auth = {
     configured: configured,
     client: loadClient,
     getSession: getSession,
     getProfile: getProfile,
     signIn: signIn,
+    signUp: signUp,
     signOut: signOut,
     role: role,
     setAccess: setAccess,

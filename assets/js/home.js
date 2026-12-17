@@ -112,15 +112,17 @@
     items = items.slice(0, 6);
 
     rail.innerHTML = '<ul class="updates-list">' + items.map(function (it) {
-      return '<li><a href="' + App.chapterUrl(it.novel.slug, it.chapter.id) + '">' +
-        '<span class="up-num">' + App.esc(it.chapter.id) + '</span>' +
-        '<span class="up-main">' +
-          '<span class="up-novel">' + App.esc(it.novel.title) + '</span>' +
-          '<span class="up-title">' + App.esc(it.chapter.title) + '</span>' +
-        '</span>' +
-        '<span class="up-date">' + App.formatShortDate(it.chapter.date) + '</span>' +
-        '<span class="up-go" aria-hidden="true">←</span>' +
-      '</a></li>';
+      return '<li>' +
+        '<a class="up-chapter" href="' + App.chapterUrl(it.novel.slug, it.chapter.id) + '">' +
+          '<span class="up-num">' + App.esc(it.chapter.id) + '</span>' +
+          '<span class="up-main">' +
+            '<span class="up-title">' + App.esc(it.chapter.title) + '</span>' +
+          '</span>' +
+          '<span class="up-date">' + App.formatShortDate(it.chapter.date) + '</span>' +
+          '<span class="up-go" aria-hidden="true">←</span>' +
+        '</a>' +
+        '<a class="up-novel" href="' + App.novelUrl(it.novel.slug) + '">' + App.esc(it.novel.title) + '</a>' +
+      '</li>';
     }).join('') + '</ul>';
   }
 

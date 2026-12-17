@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -16,6 +16,12 @@ const SHELL = [
   './assets/js/home.js',
   './assets/js/novel.js',
   './assets/js/reader.js',
+  './assets/js/comments.js',
+  './assets/js/auth.js',
+  './assets/js/auth-ui.js',
+  './assets/js/account.js',
+  './assets/js/search.js',
+  './assets/brand/wordmark.png',
   './assets/icons/icon-192.png'
 ];
 

@@ -627,7 +627,7 @@
       return '<div class="cmt-row" data-id="' + esc(c.id) + '">' +
         '<div class="cmt-meta">' +
           '<strong>' + esc(name) + '</strong>' +
-          '<span class="cmt-loc">' + esc(c.novel_slug) + ' · الفصل ' + esc(c.chapter_id) + '</span>' +
+          '<span class="cmt-loc">' + esc(c.novel_slug) + ' · ' + (c.scope === 'novel' ? 'تعليق على الرواية' : 'الفصل ' + esc(c.chapter_id)) + '</span>' +
           '<span class="cmt-status cmt-' + esc(c.status) + '">' + statusLabel(c.status) + '</span>' +
           '<span class="cmt-date">' + cmtWhen(c.created_at) + '</span>' +
         '</div>' +
@@ -689,7 +689,7 @@
     setStatus('cmtStatus', 'جارٍ تحميل التعليقات…');
     window.Auth.client().then(function (c) {
       var q = c.from('comments')
-        .select('id, novel_slug, chapter_id, body, status, created_at, profiles!comments_user_id_fkey(display_name)')
+        .select('id, novel_slug, scope, chapter_id, body, status, created_at, profiles!comments_user_id_fkey(display_name)')
         .order('created_at', { ascending: false })
         .limit(100);
       if (cmtState.filter !== 'all') q = q.eq('status', cmtState.filter);

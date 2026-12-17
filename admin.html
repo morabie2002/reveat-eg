@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة التحكم — روايات EG</title>
-<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <script>
   (function () {
     try { document.documentElement.dataset.theme = localStorage.getItem('site.theme') || 'dark'; }
@@ -21,19 +22,25 @@
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html">
-      <span class="brand-mark" aria-hidden="true">ر</span>
-      <span class="brand-text">
-        <strong data-site-title>روايات EG</strong>
-        <small>لوحة التحكم</small>
-      </span>
+    <a class="brand" href="index.html" aria-label="روايات EG — الصفحة الرئيسية">
+      <img class="brand-wordmark" src="assets/brand/wordmark.png" alt="روايات EG" width="132" height="40">
     </a>
     <nav class="nav">
-      <a href="index.html">عرض الموقع</a>
+      <a href="index.html">الرئيسية</a>
+      <a href="index.html#library">المكتبة</a>
+      <a href="search.html">بحث</a>
     </nav>
-    <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
-    </button>
+    <div class="header-actions">
+      <a class="icon-btn" href="search.html" aria-label="البحث المتقدم" title="البحث المتقدم"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg></a>
+      <a class="btn btn-ghost header-cta" href="account.html" data-auth="signin">دخول</a>
+      <a class="btn btn-primary header-cta" href="account.html?mode=signup" data-auth="signup">حساب جديد</a>
+      <a class="profile-btn" href="account.html" data-auth="profile" hidden aria-label="حسابي" title="حسابي">
+        <span class="profile-initial" data-profile-initial>؟</span>
+      </a>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -265,5 +272,6 @@
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/admin.js"></script>
+<script src="assets/js/auth-ui.js"></script>
 </body>
 </html>
