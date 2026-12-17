@@ -51,6 +51,9 @@ alter table public.comments enable row level security;
 -- المشروع لا يمنح الجداول الجديدة للـAPI تلقائياً: المنح صريح
 grant select on public.comments to anon;
 grant select, insert, update, delete on public.comments to authenticated;
+-- إزالة صلاحيات PUBLIC الافتراضية التي لا يحتاجها الـAPI
+revoke truncate, references, trigger on public.comments from anon, authenticated;
+revoke truncate, references, trigger on public.comments from public;
 
 -- 1) القراءة العامة: المعتمد فقط
 drop policy if exists comments_select_approved on public.comments;

@@ -404,6 +404,7 @@
       $('loginForm').hidden = true;
       enterPanel('session');
       refreshModerators();
+      refreshComments();
     });
   }
 
@@ -592,11 +593,151 @@
     refreshModerators();
   }
 
+
+  /* ---------- مراجعة التعليقات ---------- */
+  var cmtState = { filter: 'pending', busy: false };
+
+  function canModerateComments() {
+    var p = authState.profile || {};
+    if (p.role === 'owner' || p.role === 'admin') return true;
+    return (p.permissions || []).indexOf('comments.moderate') > -1;
+  }
+
+  function cmtWhen(iso) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn',
+        { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        .format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
+  function statusLabel(st) {
+    return st === 'approved' ? 'معتمد' : st === 'rejected' ? 'مرفوض' : 'قيد المراجعة';
+  }
+
+  function renderComments(rows) {
+    var box = $('cmtList');
+    if (!rows.length) {
+      box.innerHTML = '<p class="hint">لا تعليقات في هذا التصنيف.</p>';
+      return;
+    }
+    var editable = canModerateComments();
+    box.innerHTML = rows.map(function (c) {
+      var name = (c.profiles && c.profiles.display_name) || 'قارئ';
+      return '<div class="cmt-row" data-id="' + esc(c.id) + '">' +
+        '<div class="cmt-meta">' +
+          '<strong>' + esc(name) + '</strong>' +
+          '<span class="cmt-loc">' + esc(c.novel_slug) + ' · الفصل ' + esc(c.chapter_id) + '</span>' +
+          '<span class="cmt-status cmt-' + esc(c.status) + '">' + statusLabel(c.status) + '</span>' +
+          '<span class="cmt-date">' + cmtWhen(c.created_at) + '</span>' +
+        '</div>' +
+        '<p class="cmt-body">' + esc(c.body) + '</p>' +
+        '<div class="cmt-actions">' +
+          '<button class="btn btn-primary" data-act="approve" type="button"' + (editable ? '' : ' disabled') + '>اعتماد</button>' +
+          '<button class="btn btn-ghost" data-act="reject" type="button"' + (editable ? '' : ' disabled') + '>رفض</button>' +
+          '<button class="btn btn-danger" data-act="delete" type="button"' + (editable ? '' : ' disabled') + '>حذف</button>' +
+          '<span class="status" data-row-status></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    bindCommentRows();
+  }
+
+  function bindCommentRows() {
+    document.querySelectorAll('#cmtList [data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (cmtState.busy) return;
+        var row = btn.closest('.cmt-row');
+        var id = row.dataset.id;
+        var act = btn.dataset.act;
+        var st = row.querySelector('[data-row-status]');
+        if (act === 'delete' && !confirm('حذف التعليق نهائياً من قاعدة البيانات؟')) return;
+        cmtState.busy = true;
+        st.className = 'status';
+        st.textContent = 'جارٍ التنفيذ…';
+        window.Auth.client().then(function (c) {
+          if (act === 'delete') return c.from('comments').delete().eq('id', id);
+          var patch = { status: act === 'approve' ? 'approved' : 'rejected' };
+          if (act === 'approve') {
+            patch.approved_at = new Date().toISOString();
+            patch.approved_by = authState.session.user.id;
+          } else {
+            patch.approved_at = null;
+            patch.approved_by = null;
+          }
+          return c.from('comments').update(patch).eq('id', id).select('id');
+        }).then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          if (Array.isArray(res.data) && res.data.length === 0) {
+            throw new Error('لم يتغيّر أي صف — القاعدة رفضت العملية (تحتاج صلاحية comments.moderate).');
+          }
+          return refreshComments();
+        }).catch(function (err) {
+          st.className = 'status err';
+          st.textContent = 'فشل: ' + err.message;
+        }).then(function () { cmtState.busy = false; });
+      });
+    });
+  }
+
+  function refreshComments() {
+    var box = $('cmtList');
+    if (!box) return;
+    var configured = !!(window.Auth && window.Auth.configured());
+    if (!configured) { box.innerHTML = ''; setStatus('cmtStatus', 'مراجعة التعليقات تحتاج اتصال Supabase أولاً.'); return; }
+    if (!authState.session) { box.innerHTML = ''; setStatus('cmtStatus', 'سجّل الدخول لعرض التعليقات.'); return; }
+    setStatus('cmtStatus', 'جارٍ تحميل التعليقات…');
+    window.Auth.client().then(function (c) {
+      var q = c.from('comments')
+        .select('id, novel_slug, chapter_id, body, status, created_at, profiles(display_name)')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (cmtState.filter !== 'all') q = q.eq('status', cmtState.filter);
+      return q;
+    }).then(function (res) {
+      if (res.error) {
+        var m = res.error.message || '';
+        if (/does not exist|schema cache|42P01|PGRST205/i.test(m)) {
+          $('cmtList').innerHTML = '';
+          setStatus('cmtStatus', 'جدول التعليقات غير موجود في المشروع بعد. نفّذ supabase/comments.sql في SQL Editor ثم أعد التحميل.', 'err');
+          return;
+        }
+        throw new Error(m);
+      }
+      var rows = res.data || [];
+      renderComments(rows);
+      var notes = ['عدد الصفوف: ' + rows.length];
+      if (!canModerateComments()) notes.push('حسابك لا يملك comments.moderate — القاعدة سترفض أي تغيير.');
+      if (!rows.length) notes.push('لا شيء بانتظار المراجعة.');
+      setStatus('cmtStatus', notes.join(' · '));
+    }).catch(function (err) {
+      $('cmtList').innerHTML = '';
+      setStatus('cmtStatus', 'تعذّر تحميل التعليقات: ' + err.message, 'err');
+    });
+  }
+
+  function initComments() {
+    var filters = $('cmtFilters');
+    if (filters) {
+      filters.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-filter]');
+        if (!b) return;
+        cmtState.filter = b.dataset.filter;
+        filters.querySelectorAll('[data-filter]').forEach(function (x) {
+          x.classList.toggle('is-active', x === b);
+        });
+        refreshComments();
+      });
+    }
+    refreshComments();
+  }
+
   /* ---------- ربط الأحداث ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     initTabs();
     initAuth();
     initModerators();
+    initComments();
     loadConfigForm();
 
     $('saveCfg').addEventListener('click', function () {

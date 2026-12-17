@@ -62,6 +62,7 @@
     <button class="admin-tab is-active" data-tab="content" role="tab" aria-selected="true" type="button">المحتوى</button>
     <button class="admin-tab" data-tab="stats" role="tab" aria-selected="false" type="button">الإحصاءات</button>
     <button class="admin-tab" data-tab="mods" role="tab" aria-selected="false" type="button">المشرفون</button>
+    <button class="admin-tab" data-tab="comments" role="tab" aria-selected="false" type="button">التعليقات</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
   </nav>
@@ -205,6 +206,24 @@
         <div id="moderatorsList"></div>
         <p class="hint">الصلاحيات الفردية تُستخدم مع دور «مشرف». المالك والمدير يملكان صلاحياتهما بحكم الدور في القاعدة. كل حفظ يمرّ عبر <code>admin_set_access</code>.</p>
       </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-comments" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>مراجعة تعليقات القرّاء</h2>
+        <span class="pill-mode">RLS في القاعدة</span>
+      </div>
+      <p class="hint">التعليقات تُحفظ بحالة «قيد المراجعة» ولا يراها القارئ قبل الاعتماد. القاعدة هي التي تفرض ذلك: القراءة العامة تُرجع المعتمد فقط، والاعتماد والرفض والحذف يحتاج صلاحية <code>comments.moderate</code>. هذه الصفحة واجهة فقط.</p>
+      <div class="cmt-filters" id="cmtFilters" role="tablist">
+        <button class="chip is-active" data-filter="pending" type="button">قيد المراجعة</button>
+        <button class="chip" data-filter="approved" type="button">معتمد</button>
+        <button class="chip" data-filter="rejected" type="button">مرفوض</button>
+        <button class="chip" data-filter="all" type="button">الكل</button>
+      </div>
+      <p class="status" id="cmtStatus"></p>
+      <div id="cmtList"></div>
     </section>
   </div>
 

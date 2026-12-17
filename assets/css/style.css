@@ -956,3 +956,18 @@ button { font: inherit; color: inherit; }
 .comment-form-row .status { font-size: 12px; color: var(--r-dim); }
 .comment-form-row .status.ok { color: #4ec9a3; }
 .comment-form-row .status.err { color: #f08a8a; }
+
+/* ---------- مراجعة التعليقات في اللوحة ---------- */
+.cmt-filters { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.cmt-row { border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:var(--card-2, rgba(255,255,255,.02)); }
+.cmt-meta { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
+.cmt-meta strong { color:var(--text); font-size:14px; }
+.cmt-loc { font-variant-numeric: tabular-nums; }
+.cmt-status { padding:2px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
+.cmt-pending { color:#f0b34a; border-color:rgba(240,179,74,.4); }
+.cmt-approved { color:#3fbf7f; border-color:rgba(63,191,127,.4); }
+.cmt-rejected { color:#e06c6c; border-color:rgba(224,108,108,.4); }
+.cmt-date { margin-inline-start:auto; font-size:12px; }
+.cmt-body { margin:8px 0 10px; line-height:1.9; }
+.cmt-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.cmt-actions .status { margin:0; font-size:12px; }
