@@ -186,6 +186,59 @@
     window.scrollTo(0, Math.round(max * saved.percent));
   }
 
+  /* ---------- تسجيل القراءة الحقيقية للمستخدم المسجّل ---------- */
+  var readState = { slug: null, chapterId: null, completed: false };
+
+  function withSession(fn) {
+    if (!window.Auth || !window.Auth.configured()) return;
+    window.Auth.getSession().then(function (session) {
+      if (!session) return;                 // زائر: التقدّم يبقى محليًا فقط
+      window.Auth.client().then(function (c) { fn(session, c); });
+    }).catch(function () {});
+  }
+
+  function recordOpen(novel, chapter) {
+    readState = { slug: novel.slug, chapterId: String(chapter.id), completed: false };
+    withSession(function (session, c) {
+      c.from('chapter_reads').upsert({
+        user_id: session.user.id,
+        novel_slug: novel.slug,
+        chapter_id: String(chapter.id),
+        last_read_at: new Date().toISOString()
+      }, { onConflict: 'user_id,novel_slug,chapter_id' }).then(function () {}).catch(function () {});
+    });
+  }
+
+  function recordComplete(novel, chapter) {
+    if (readState.completed) return;
+    if (!readState.slug || readState.slug !== novel.slug || readState.chapterId !== String(chapter.id)) return;
+    readState.completed = true;
+    withSession(function (session, c) {
+      c.from('chapter_reads')
+        .update({ completed: true, last_read_at: new Date().toISOString() })
+        .eq('user_id', session.user.id)
+        .eq('novel_slug', novel.slug)
+        .eq('chapter_id', String(chapter.id))
+        .then(function () {}).catch(function () {});
+    });
+  }
+
+  function initReadTracking(novel, chapter) {
+    var done = false;
+    function maybeComplete() {
+      if (done) return;
+      var doc = document.documentElement;
+      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 220) {
+        done = true;
+        recordComplete(novel, chapter);
+      }
+    }
+    window.addEventListener('scroll', maybeComplete, { passive: true });
+    setTimeout(maybeComplete, 1500);
+    var next = document.getElementById('nextChapter');
+    if (next) next.addEventListener('click', function () { recordComplete(novel, chapter); });
+  }
+
   function loadChapter(id, restore) {
     var idx = novel.chapters.map(function (c) { return c.id; }).indexOf(String(id));
     chapterIndex = idx < 0 ? 0 : idx;
