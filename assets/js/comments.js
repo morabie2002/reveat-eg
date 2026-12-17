@@ -84,10 +84,12 @@
         : '<p class="comments-empty">لسه مفيش تعليقات — كن أول من يعلّق.</p>') +
       (session
         ? '<form class="comment-form" id="commentForm"><textarea id="commentBody" maxlength="2000" placeholder="' + esc(placeholder) + '" required></textarea>' +
+          '<div class="turnstile-box" id="commentTurnstile"></div>' +
           '<div class="comment-form-row"><button class="btn btn-primary" type="submit">أرسل</button>' +
           '<span class="status" id="commentStatus">يظهر التعليق بعد المراجعة.</span></div></form>'
         : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
+    if (session && window.TurnstileGate) window.TurnstileGate.mount('commentTurnstile');
 
   }
 
@@ -167,6 +169,8 @@
     var st = form.querySelector('#commentStatus');
     var body = (textarea && textarea.value || '').trim();
     if (!body) return;
+    var tsMsg = window.TurnstileGate ? window.TurnstileGate.requireToken('commentTurnstile') : '';
+    if (tsMsg) { st.className = 'status err'; st.textContent = tsMsg; return; }
     st.className = 'status';
     st.textContent = 'جارٍ الإرسال…';
     var ds = box.dataset;
@@ -181,6 +185,7 @@
           ? 'تعليقك في قائمة المراجعة لأنه يحتوي على كلمات قد تكون غير مناسبة.'
           : 'نُشر تعليقك.';
         if (textarea) textarea.value = '';
+        if (window.TurnstileGate) window.TurnstileGate.reset('commentTurnstile');
         if (!pending) setTimeout(function () { window.location.reload(); }, 700);
       })
       .catch(function (err) {

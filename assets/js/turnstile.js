@@ -1,0 +1,118 @@
+/* ============================================================
+   turnstile.js — بوابة التحقق من الإنسان (Cloudflare Turnstile)
+   ------------------------------------------------------------
+   - المفتاح العام فقط هنا؛ المفتاح السرّي يبقى في Cloudflare/Supabase.
+   - هذا الملف يجمع الرمز ويرسله مع طلبات المصادقة. التحقق الحقيقي
+     يحدث على الخادم (Supabase Auth أو الدالة)؛ لا يوجد أي تجاوز محلي.
+   - إن فشل تحميل الودجة، النماذج تُظهر ذلك وتمنع الإرسال بدلًا من
+     أن ترسل بلا رمز.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var SITE_KEY = '0x4AAAAAAG02PrOf_f933vA4';
+  var SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsOnLoad';
+  var state = { loaded: false, failed: false, widgets: {} };
+  var waiters = [];
+
+  function settle(fn) {
+    if (state.loaded || state.failed) { fn(); return; }
+    waiters.push(fn);
+  }
+
+  window.__tsOnLoad = function () {
+    state.loaded = true;
+    waiters.splice(0).forEach(function (fn) { fn(); });
+  };
+
+  function injectScript() {
+    if (document.getElementById('cfTurnstileScript')) return;
+    var s = document.createElement('script');
+    s.id = 'cfTurnstileScript';
+    s.src = SCRIPT_SRC;
+    s.async = true;
+    s.defer = true;
+    s.onerror = function () { failAll('تعذّر تحميل التحقق من الإنسان.'); };
+    document.head.appendChild(s);
+    // شبكة بطيئة أو حجب: لا ننتظر إلى الأبد
+    setTimeout(function () {
+      if (!state.loaded && !state.failed) failAll('تعذّر تحميل التحقق من الإنسان.');
+    }, 12000);
+  }
+
+  function failAll(msg) {
+    if (state.failed) return;
+    state.failed = true;
+    state.error = msg;
+    waiters.splice(0).forEach(function (fn) { fn(); });
+    document.querySelectorAll('[data-turnstile]').forEach(function (box) {
+      if (!box.dataset.tsError) {
+        box.dataset.tsError = '1';
+        box.innerHTML = '<p class="status err">' + msg + ' حدّث الصفحة أو أوقف مانع الإعلانات ثم أعد المحاولة.</p>';
+      }
+    });
+  }
+
+  /* تركيب ودجة داخل عنصر. يعيد معرّف الودجة أو null. */
+  function mount(elId) {
+    var el = document.getElementById(elId);
+    if (!el) return null;
+    el.setAttribute('data-turnstile', '1');
+    if (state.failed) {
+      el.innerHTML = '<p class="status err">' + (state.error || 'تعذّر تحميل التحقق من الإنسان.') + '</p>';
+      return null;
+    }
+    settle(function () {
+      if (state.failed || !window.turnstile || !el.isConnected) return;
+      try {
+        var id = window.turnstile.render(el, {
+          sitekey: SITE_KEY,
+          language: 'ar',
+          theme: 'auto',
+          callback: function (token) { state.widgets[elId] = token; },
+          'expired-callback': function () { state.widgets[elId] = ''; },
+          'error-callback': function () {
+            state.widgets[elId] = '';
+            var note = el.querySelector('.ts-note') || el;
+            note.innerHTML = '<p class="status err">فشل التحقق من الإنسان. أعد المحاولة.</p>';
+          }
+        });
+        state.widgets[elId] = state.widgets[elId] || '';
+        state.ids = state.ids || {};
+        state.ids[elId] = id;
+      } catch (e) {
+        failAll('تعذّر تشغيل التحقق من الإنسان.');
+      }
+    });
+    return elId;
+  }
+
+  function token(elId) {
+    return (state.widgets && state.widgets[elId]) || '';
+  }
+
+  function reset(elId) {
+    if (state.widgets) state.widgets[elId] = '';
+    if (state.ids && state.ids[elId] && window.turnstile) {
+      try { window.turnstile.reset(state.ids[elId]); } catch (e) { /* تجاهل */ }
+    }
+  }
+
+  /* رسالة موحّدة تظهر للمستخدم بدل الإرسال بلا رمز */
+  function requireToken(elId) {
+    if (state.failed) return state.error || 'تعذّر تحميل التحقق من الإنسان.';
+    if (!token(elId)) return 'أكمل التحقق من الإنسان أولًا.';
+    return '';
+  }
+
+  window.TurnstileGate = {
+    mount: mount,
+    token: token,
+    reset: reset,
+    requireToken: requireToken,
+    failed: function () { return state.failed; },
+    loaded: function () { return state.loaded; }
+  };
+
+  injectScript();
+})();

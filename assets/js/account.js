@@ -120,8 +120,11 @@
 
     $('signinForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var tsMsg = window.TurnstileGate ? window.TurnstileGate.requireToken('signinTurnstile') : '';
+      if (tsMsg) { setStatus('signinStatus', tsMsg, 'err'); return; }
       setStatus('signinStatus', 'جارٍ الدخول…');
-      window.Auth.signIn($('signinEmail').value.trim(), $('signinPassword').value)
+      window.Auth.signIn($('signinEmail').value.trim(), $('signinPassword').value,
+        window.TurnstileGate ? window.TurnstileGate.token('signinTurnstile') : '')
         .then(function () { return refresh(); })
         .then(function () { if (window.AuthUI) window.AuthUI.refresh(); setStatus('signinStatus', 'تم الدخول.', 'ok'); })
         .catch(function (err) { setStatus('signinStatus', 'تعذّر الدخول: ' + err.message, 'err'); });
@@ -129,8 +132,11 @@
 
     $('signupForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var tsMsg2 = window.TurnstileGate ? window.TurnstileGate.requireToken('signupTurnstile') : '';
+      if (tsMsg2) { setStatus('signupStatus', tsMsg2, 'err'); return; }
       setStatus('signupStatus', 'جارٍ إنشاء الحساب…');
-      window.Auth.signUp($('signupEmail').value.trim(), $('signupPassword').value, $('signupName').value.trim())
+      window.Auth.signUp($('signupEmail').value.trim(), $('signupPassword').value, $('signupName').value.trim(),
+        window.TurnstileGate ? window.TurnstileGate.token('signupTurnstile') : '')
         .then(function (data) {
           if (data && data.session) {
             return refresh().then(function () {

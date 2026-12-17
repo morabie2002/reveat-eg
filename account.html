@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحساب — روايات EG</title>
 <meta name="description" content="تسجيل الدخول أو إنشاء حساب قارئ في روايات EG.">
@@ -65,6 +65,7 @@
       <label>كلمة المرور
         <input type="password" id="signinPassword" autocomplete="current-password" required dir="ltr">
       </label>
+      <div class="turnstile-box" id="signinTurnstile"></div>
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">دخول</button>
         <span class="status" id="signinStatus"></span>
@@ -81,6 +82,7 @@
       <label>كلمة المرور (٦ أحرف على الأقل)
         <input type="password" id="signupPassword" autocomplete="new-password" minlength="6" required dir="ltr">
       </label>
+      <div class="turnstile-box" id="signupTurnstile"></div>
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">إنشاء الحساب</button>
         <span class="status" id="signupStatus"></span>
@@ -187,11 +189,12 @@
 
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
-<script src="assets/js/account.js?v=5ee15de7"></script>
+<script src="assets/js/turnstile.js?v=4f4ab64c"></script>
+<script src="assets/js/account.js?v=f946a2fb"></script>
 <script src="assets/js/profile.js?v=918507ea"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
-<script src="assets/js/auth.js?v=e65f09f5"></script>
+<script src="assets/js/auth.js?v=a6c732e7"></script>
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 </body>
 </html>

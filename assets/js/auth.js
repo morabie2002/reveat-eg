@@ -65,9 +65,13 @@
     });
   }
 
-  function signIn(email, password) {
+  function signIn(email, password, captchaToken) {
     return loadClient()
-      .then(function (c) { return c.auth.signInWithPassword({ email: email, password: password }); })
+      .then(function (c) {
+        var payload = { email: email, password: password };
+        if (captchaToken) payload.options = { captchaToken: captchaToken };
+        return c.auth.signInWithPassword(payload);
+      })
       .then(function (res) {
         if (res.error) throw new Error(res.error.message);
         session = res.data.session;
@@ -104,13 +108,11 @@
     });
   }
 
-  function signUp(email, password, displayName) {
+  function signUp(email, password, displayName, captchaToken) {
     return loadClient().then(function (c) {
-      return c.auth.signUp({
-        email: email,
-        password: password,
-        options: { data: { display_name: displayName || '' } }
-      });
+      var options = { data: { display_name: displayName || '' } };
+      if (captchaToken) options.captchaToken = captchaToken;
+      return c.auth.signUp({ email: email, password: password, options: options });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       return res.data;
