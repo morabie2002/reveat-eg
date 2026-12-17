@@ -343,7 +343,11 @@
       description: $('nDescription').value.trim(),
       published: $('nPublished').value.trim()
     });
-    if (!meta.title) { setStatus('novelStatus', 'العنوان مطلوب', 'err'); return; }
+    if (!meta.title) { setStatus('novelStatus', 'العنوان مطلوب قبل الحفظ.', 'err'); return; }
+    if (meta.genres.length > 6) { setStatus('novelStatus', 'التصنيفات كثيرة: 6 كحد أقصى.', 'err'); return; }
+    if (meta.published && !/^\d{4}-\d{2}-\d{2}$/.test(meta.published)) {
+      setStatus('novelStatus', 'تاريخ النشر يجب أن يكون بالشكل 2026-12-17.', 'err'); return;
+    }
     setStatus('novelStatus', 'جارٍ الحفظ…');
     putFile(NOVELS_DIR + '/' + n.slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n',
       'تحديث بيانات الرواية: ' + n.slug, n.sha)
@@ -355,23 +359,73 @@
       .catch(function (err) { setStatus('novelStatus', 'فشل الحفظ: ' + err.message, 'err'); });
   }
 
+
+  /* ---------- توليد معرّفات آمنة ----------
+     العربية لا تُنقل إلى لاتيني بشكل موثوق، فنستخدم خريطة نقل بسيطة،
+     وإن لم ينتج شيء صالح نستخدم معرّفًا قصيرًا مقروءًا. لا تصادم صامت:
+     نتحقق من القائمة الحالية ونضيف لاحقة رقمية عند اللزوم. */
+  var AR2LAT = {
+    'ا':'a','أ':'a','إ':'a','آ':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh',
+    'د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z',
+    'ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w',
+    'ي':'y','ى':'y','ة':'h','ء':'','ؤ':'w','ئ':'y','ـ':''
+  };
+
+  function slugify(title) {
+    var t = String(title || '');
+    var out = '';
+    for (var i = 0; i < t.length; i++) {
+      var ch = t[i];
+      if (AR2LAT[ch] !== undefined) out += AR2LAT[ch];
+      else out += ch;
+    }
+    out = out.toLowerCase()
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40)
+      .replace(/-+$/g, '');
+    if (!out || !/^[a-z0-9][a-z0-9-]*$/.test(out)) {
+      out = 'novel-' + Math.random().toString(36).slice(2, 7);
+    }
+    return out;
+  }
+
+  function uniqueSlug(base, taken) {
+    var slug = base;
+    var n = 2;
+    while (taken.indexOf(slug) > -1) {
+      slug = base + '-' + n;
+      n++;
+    }
+    return slug;
+  }
+
+  function takenSlugs() {
+    return (state.novels || []).map(function (n) { return n.slug; });
+  }
+
   function newNovel() {
-    var slug = prompt('معرّف الرواية في الرابط (حروف إنجليزية صغيرة وشرطات، مثل: my-new-novel)');
-    if (!slug) return;
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) { alert('استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط.'); return; }
     var title = prompt('عنوان الرواية');
-    if (!title) return;
+    if (!title || !title.trim()) return;
+    var base = slugify(title);
+    var slug = uniqueSlug(base, takenSlugs());
     var today = new Date().toISOString().slice(0, 10);
     var meta = {
-      title: title, author: '', cover: 'assets/covers/' + slug + '.jpg', status: 'ongoing',
+      title: title.trim(), author: '', cover: '', status: 'ongoing',
       genres: [], excerpt: '', description: '', published: today
     };
-    var chapterTemplate = '---\ntitle: الفصل الأول\ndate: ' + today + '\n---\nاكتب الفصل هنا.\n\nفقرة ثانية.\n';
+    if (slug !== base) {
+      setStatus('novelsStatus', 'المعرّف «' + base + '» مستخدم، سنستخدم «' + slug + '».');
+    }
+    var chapterText = 'الفصل الأول. اكتب هنا.\n\nفقرة ثانية.';
     setStatus('novelsStatus', 'جارٍ إنشاء الرواية…');
     putFile(NOVELS_DIR + '/' + slug + '/novel.json', JSON.stringify(meta, null, 2) + '\n', 'رواية جديدة: ' + slug, null)
-      .then(function () { return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', chapterTemplate, 'أول فصل: ' + slug, null); })
+      .then(function () { return putFile(NOVELS_DIR + '/' + slug + '/chapters/001.md', chapterText, 'أول فصل: ' + slug, null); })
       .then(function () { return loadNovels(); })
-      .then(function () { setStatus('novelsStatus', 'تم إنشاء «' + title + '». أضف الغلاف ثم اكتب الفصل الأول.', 'ok'); })
+      .then(function () {
+        setStatus('novelsStatus', 'تم إنشاء «' + meta.title + '» بمعرّف ' + slug + '. ارفع الغلاف ثم اكتب الفصل الأول.', 'ok');
+      })
       .catch(function (err) { setStatus('novelsStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
   }
 
@@ -454,15 +508,24 @@
 
   function newChapter() {
     var slug = state.current.slug;
-    var nums = state.chapters.map(function (f) { return parseInt((f.name.match(/^(\d+)/) || [0, 0])[1], 10) || 0; });
+    var nums = (state.chapters || []).map(function (f) { return parseInt((f.name.match(/^(\d+)/) || [0, 0])[1], 10) || 0; });
     var next = (nums.length ? Math.max.apply(null, nums) : 0) + 1;
-    var name = String(next).padStart(3, '0') + '.md';
+    var answer = prompt('رقم الفصل (الافتراضي ' + next + '، والرقم الحر التالي محسوب تلقائيًا)', String(next));
+    if (answer === null) return;
+    var num = parseInt(answer, 10);
+    if (!num || num < 1 || num > 9999) { setStatus('chaptersStatus', 'رقم الفصل يجب أن يكون بين 1 و9999.', 'err'); return; }
+    if (nums.indexOf(num) > -1) {
+      setStatus('chaptersStatus', 'الفصل ' + num + ' موجود بالفعل. اختر رقمًا آخر — لن نستبدل فصلًا قائمًا.', 'err');
+      return;
+    }
+    var name = String(num).padStart(3, '0') + '.md';
     var today = new Date().toISOString().slice(0, 10);
-    var text = '---\ntitle: الفصل ' + next + '\ndate: ' + today + '\n---\nاكتب نص الفصل هنا.\n\nفقرة ثانية.\n';
+    var text = 'الفصل ' + num + '. اكتب هنا.\n\nفقرة ثانية.';
     setStatus('chaptersStatus', 'جارٍ إنشاء الفصل…');
     putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, text, 'فصل جديد: ' + slug + ' / ' + name, null)
       .then(function () { syncCatalog(slug, chapterIdFromFile(name), true); return openChapters(slug); })
       .then(function () { return openChapter(name); })
+      .then(function () { setStatus('chapterStatus', 'أُنشئ الفصل ' + num + '. اكتب النص ثم احفظ.', 'ok'); })
       .catch(function (err) { setStatus('chaptersStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
   }
 
