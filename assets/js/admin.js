@@ -852,6 +852,21 @@
     }).then(function () {
       return delFile(NOVELS_DIR + '/' + n.slug + '/novel.json', n.sha, 'حذف رواية: ' + n.slug);
     }).then(function () {
+      /* صور الرواية في المخزن (الغلاف وصور الفصول) تُحذف بمفتاح الخدمة عبر الدالة.
+         إن تعذّر ذلك لا نفشل حذف الرواية نفسها، بل نسجّل ما بقي. */
+      if (!useFn()) return null;
+      return fnCall({ op: 'rm-novel-media', slug: n.slug }).then(function (j) {
+        if (j && j.failed && j.failed.length && window.console) {
+          console.warn('[storage] بقيت صور لم تُحذف', n.slug, j.failed);
+        }
+        return j;
+      }).catch(function (err) {
+        if (window.console && console.warn) {
+          console.warn('[storage] لم تُحذف صور الرواية', n.slug, (err && err.message) || err);
+        }
+        return null;
+      });
+    }).then(function () {
       $('novelEditor').hidden = true;
       $('chaptersCard').hidden = true;
       setStatus('novelStatus', '');

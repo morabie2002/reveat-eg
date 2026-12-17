@@ -6,9 +6,10 @@
    وفي مجلد content/ فقط، وبعد التحقق من صلاحية content.edit
    في القاعدة (RLS/الدوال هي المرجع، وليس الواجهة).
 
-   العمليات: get | list | put | del | rm-object
+   العمليات: get | list | put | del | rm-object | rm-novel-media
    rm-object: حذف صورة من مخزن covers/chapter-images بمفتاح الخدمة، لأن
    سياسات المخزن تمنع الحذف من المتصفح (لا سياسة قراءة على الكائنات).
+   rm-novel-media: حذف كل صور رواية واحدة (غلافها وصور فصولها) عند حذفها.
    ============================================================ */
 
 const OWNER = 'morabie2002';
@@ -22,6 +23,7 @@ const GH_TOKEN = Deno.env.get('GITHUB_TOKEN_REWAYAT') || '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 const STORAGE_BUCKETS = ['covers', 'chapter-images'];
+const SLUG_RULE = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const OBJECT_RULES: RegExp[] = [
   /^[a-z0-9][a-z0-9-]{0,60}\/(cover|img)-\d{6,20}\.(png|jpg|jpeg|webp)$/,
 ];
@@ -34,6 +36,7 @@ const CORS = {
 
 type Body = {
   op?: string;
+  slug?: string;
   bucket?: string;
   object?: string;
   path?: string;
@@ -254,6 +257,47 @@ Deno.serve(async (req) => {
           'لم يُحذف الكائن: ' + String(t).slice(0, 200), { bucket, object });
       }
       return json(200, { ok: true, bucket, object, by: user.id });
+    }
+
+    if (op === 'rm-novel-media') {
+      const slug = String(body.slug || '');
+      if (!SLUG_RULE.test(slug)) return fail(400, 'BAD_SLUG', 'معرّف رواية غير صالح: ' + slug);
+      if (!SERVICE_KEY) return fail(500, 'NO_SERVICE', 'مفتاح الخدمة غير متاح في أسرار الدالة.');
+      const removed: string[] = [];
+      const failed: string[] = [];
+      const del = async (bucket: string, path: string) => {
+        const encoded = path.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+        const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${encoded}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
+        });
+        if (r.ok) removed.push(`${bucket}/${path}`);
+        else failed.push(`${bucket}/${path} (${r.status})`);
+      };
+      for (const bucket of STORAGE_BUCKETS) {
+        const stack: string[] = [slug];
+        while (stack.length) {
+          const prefix = stack.pop() as string;
+          const lr = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucket}`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${SERVICE_KEY}`,
+              apikey: SERVICE_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ prefix, limit: 1000, sortBy: { column: 'name', order: 'asc' } }),
+          });
+          if (!lr.ok) { failed.push(`${bucket}/${prefix} (list ${lr.status})`); continue; }
+          const items = (await lr.json()) as Array<{ name: string; id?: string | null }>;
+          for (const it of items) {
+            const p = prefix ? `${prefix}/${it.name}` : it.name;
+            if (it.id === null || it.id === undefined) { stack.push(p); continue; }
+            if (!OBJECT_RULES.some((r) => r.test(p))) { failed.push(`${bucket}/${p} (مسار غير مسموح)`); continue; }
+            await del(bucket, p);
+          }
+        }
+      }
+      return json(200, { ok: true, slug, removed, failed });
     }
 
     return fail(400, 'BAD_OP', 'عملية غير معروفة: ' + op);
