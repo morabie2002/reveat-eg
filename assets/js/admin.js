@@ -856,6 +856,16 @@
     }).then(function () {
       return delFile(NOVELS_DIR + '/' + n.slug + '/novel.json', n.sha, 'حذف رواية: ' + n.slug);
     }).then(function () {
+      /* كتالوج فصول الرواية: صفوفه تُحذف بجلسة المستخدم (سياسة الموظفين). */
+      return window.Auth.client().then(function (c) {
+        return c.from('chapter_catalog').delete().eq('novel_slug', n.slug);
+      }).then(function (res) {
+        if (res && res.error && window.console) {
+          console.warn('[catalog] تعذّر حذف فصول الرواية', n.slug, res.error.message);
+        }
+        return res;
+      }).catch(function () { return null; });
+    }).then(function () {
       /* صور الرواية في المخزن (الغلاف وصور الفصول) تُحذف بمفتاح الخدمة عبر الدالة.
          إن تعذّر ذلك لا نفشل حذف الرواية نفسها، بل نسجّل ما بقي. */
       if (!useFn()) return null;
@@ -929,9 +939,10 @@
       'تحديث الفصل: ' + state.chapterFile, state.chapterSha)
       .then(function (res) {
         state.chapterSha = res.content.sha;
-        setStatus('chapterStatus', 'تم الحفظ. النشر التلقائي يبدأ الآن.', 'ok');
-        syncCatalog(slug, chapterIdFromFile(state.chapterFile), true);
-        return loadNovels();
+        return syncCatalog(slug, chapterIdFromFile(state.chapterFile), true).then(function (cat) {
+          setStatus('chapterStatus', catalogNote('تم الحفظ. النشر التلقائي يبدأ الآن.', cat), cat.ok ? 'ok' : 'warn');
+          return loadNovels();
+        });
       })
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحفظ: ' + err.message, 'err'); });
   }
@@ -967,9 +978,17 @@
           '\ndate: ' + (($('ncDate').value || '').trim() || today) + '\n---\n';
         setStatus('adminModalStatus', 'جارٍ الإنشاء…');
         putFile(NOVELS_DIR + '/' + slug + '/chapters/' + name, head + text + '\n', 'فصل جديد: ' + slug + ' / ' + name, null)
-          .then(function () { syncCatalog(slug, chapterIdFromFile(name), true); return loadNovels(); })
+          .then(function () { return syncCatalog(slug, chapterIdFromFile(name), true); })
+          .then(function (cat) {
+            state.lastCatalog = cat;
+            return loadNovels();
+          })
           .then(function () { return openChapters(slug); })
-          .then(function () { closeModal(); setStatus('chaptersStatus', 'أُنشئ الفصل ' + num + '.', 'ok'); })
+          .then(function () {
+            closeModal();
+            var cat2 = state.lastCatalog;
+            setStatus('chaptersStatus', catalogNote('أُنشئ الفصل ' + num + '.', cat2), cat2 && cat2.ok ? 'ok' : 'warn');
+          })
           .catch(function (err) { setStatus('adminModalStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
       }
     });
@@ -984,8 +1003,10 @@
       'حذف فصل: ' + state.chapterFile)
       .then(function () {
         $('chapterEditor').hidden = true;
-        syncCatalog(slug, chapterIdFromFile(state.chapterFile), false);
-        return openChapters(slug);
+        return syncCatalog(slug, chapterIdFromFile(state.chapterFile), false).then(function (cat) {
+          if (!cat.ok) setStatus('chapterStatus', catalogNote('حُذف الفصل.', cat), 'warn');
+          return openChapters(slug);
+        });
       })
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحذف: ' + err.message, 'err'); });
   }
@@ -1528,14 +1549,21 @@
   /* ---------- مزامنة كتالوج الفصول مع القاعدة (اختيارية وغير معطِّلة) ----------
      الكتالوج هو ما يسمح للقاعدة برفض قراءات لفصول غير موجودة.
      لو لم تكن جلسة Supabase متاحة نكمل بدون مزامنة. */
+  /* معرّف الفصل في القاعدة بلا أصفار بادئة: 001.md ← 1 */
   function chapterIdFromFile(file) {
-    return String(file || '').replace(/\.[^.]+$/, '');
+    var raw = String(file || '').replace(/\.[^.]+$/, '');
+    return raw.replace(/^0+(?=\d)/, '');
   }
 
+  /* كتابة الكتالوج بجلسة المستخدم نفسه: سياسة القاعدة تسمح للموظفين فقط.
+     ترجع { ok } حتى يقول المنادي بصراحة إن الحفظ نجح لكن الفهرسة لم تتم،
+     بدل أن يبدو الأمران ناجحين. */
   function syncCatalog(slug, chapterId, present) {
-    if (!window.Auth || !window.Auth.configured()) return Promise.resolve();
+    if (!window.Auth || !window.Auth.configured()) {
+      return Promise.resolve({ ok: false, error: 'لا اتصال بقاعدة البيانات.' });
+    }
     return window.Auth.getSession().then(function (session) {
-      if (!session) return null;
+      if (!session) return { ok: false, error: 'لا جلسة دخول.' };
       return window.Auth.client().then(function (c) {
         if (present) {
           return c.from('chapter_catalog').upsert(
@@ -1545,8 +1573,54 @@
         }
         return c.from('chapter_catalog').delete()
           .eq('novel_slug', slug).eq('chapter_id', String(chapterId));
+      }).then(function (res) {
+        if (res && res.error) return { ok: false, error: res.error.message };
+        return { ok: true };
       });
-    }).catch(function () { /* المزامنة ليست حرجة */ });
+    }).catch(function (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    });
+  }
+
+  function catalogNote(base, res) {
+    if (res && res.ok) return base;
+    return base + ' لكن لم تُحدَّث فهرسة الفصل للإحصاءات' +
+      (res && res.error ? ' (' + res.error + ')' : '') + '.';
+  }
+
+  /* مطابقة الكتالوج مع الملفات فعليًا عند فتح اللوحة: أي فصل موجود في
+     المستودع وغير مسجّل يُضاف، حتى لو أُضيف بتعديل مباشر لا من اللوحة.
+     لا نحذف هنا؛ الحذف له مساراته الصريحة. */
+  function reconcileCatalog() {
+    if (!state.novels || !state.novels.length) return Promise.resolve();
+    return state.novels.reduce(function (chain, n) {
+      return chain.then(function () {
+        return listDir(NOVELS_DIR + '/' + n.slug + '/chapters').then(function (items) {
+          var ids = items.filter(function (i) { return i.type === 'file' && /\.md$/.test(i.name); })
+            .map(function (i) { return chapterIdFromFile(i.name); });
+          if (!ids.length) return null;
+          return window.Auth.client().then(function (c) {
+            return c.from('chapter_catalog').select('chapter_id').eq('novel_slug', n.slug);
+          }).then(function (res) {
+            if (res.error) return null;
+            var have = {};
+            (res.data || []).forEach(function (r) { have[r.chapter_id] = 1; });
+            var missing = ids.filter(function (id) { return !have[id]; });
+            if (!missing.length) return null;
+            return window.Auth.client().then(function (c) {
+              return c.from('chapter_catalog').upsert(
+                missing.map(function (id) { return { novel_slug: n.slug, chapter_id: id }; }),
+                { onConflict: 'novel_slug,chapter_id' }
+              );
+            }).then(function (r2) {
+              if (r2 && r2.error && window.console) {
+                console.warn('[catalog] تعذّر إضافة فصول', n.slug, r2.error.message);
+              }
+            });
+          });
+        }).catch(function () { return null; });
+      });
+    }, Promise.resolve());
   }
 
   /* ---------- منح الألقاب والشارات ---------- */
@@ -1868,6 +1942,7 @@
       setStatus('cfgStatus', 'جارٍ الاتصال…');
       testConnection()
         .then(function (who) { setStatus('cfgStatus', 'متصل: ' + who, 'ok'); return loadNovels(); })
+        .then(function () { return reconcileCatalog(); })
         .catch(function (err) { setStatus('cfgStatus', 'تعذّر الاتصال: ' + err.message, 'err'); });
     }
   });
