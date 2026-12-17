@@ -1040,6 +1040,43 @@
     });
   }
 
+  /* ---------- الإحصاءات: أرقام من جدول chapter_reads فقط ---------- */
+  function refreshStats() {
+    var elR = $('statReaders'), elC = $('statChapters'), elN = $('statNovel'), elP = $('statCompletion');
+    if (!elR) return;
+    setStatus('statsStatus', 'جارٍ الحساب…');
+    window.Auth.client().then(function (c) {
+      var now = new Date();
+      var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      var weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+      return c.from('chapter_reads').select('user_id,novel_slug,chapter_id,last_read_at,completed').gte('last_read_at', weekAgo);
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      var rows = r.data || [];
+      var now = new Date();
+      var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      var todayRows = rows.filter(function (x) { return new Date(x.last_read_at).getTime() >= dayStart; });
+      var readers = {};
+      todayRows.forEach(function (x) { readers[x.user_id] = 1; });
+      var perNovel = {};
+      rows.forEach(function (x) { perNovel[x.novel_slug] = (perNovel[x.novel_slug] || 0) + 1; });
+      var topSlug = '', topCount = 0;
+      Object.keys(perNovel).forEach(function (k) {
+        if (perNovel[k] > topCount) { topCount = perNovel[k]; topSlug = k; }
+      });
+      var done = rows.filter(function (x) { return x.completed === true; }).length;
+      elR.textContent = String(Object.keys(readers).length);
+      elC.textContent = String(todayRows.length);
+      elN.textContent = topSlug ? (topSlug + ' (' + topCount + ')') : 'لا قراءات';
+      elP.textContent = rows.length ? (Math.round((done / rows.length) * 100) + '٪') : 'لا قراءات';
+      setStatus('statsStatus', rows.length
+        ? 'مصدر الأرقام: ' + rows.length + ' صف قراءة خلال آخر 7 أيام.'
+        : 'لا صفوف قراءة في آخر 7 أيام، لذلك كل الأرقام أصفار وليست تقديرات.', 'ok');
+    }).catch(function (err) {
+      setStatus('statsStatus', 'تعذّر حساب الإحصاءات: ' + err.message, 'err');
+    });
+  }
+
   /* ---------- التبويبات ---------- */
   function initTabs() {
     var tabs = document.querySelectorAll('.admin-tab');
@@ -1052,6 +1089,7 @@
         document.querySelectorAll('.tab-panel').forEach(function (p) {
           p.hidden = p.id !== 'tab-' + t.dataset.tab;
         });
+        if (t.dataset.tab === 'stats') refreshStats();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });

@@ -230,14 +230,13 @@
       </div>
       <p class="hint">الأرقام تُحسب من قاعدة البيانات عبر سياسات RLS، ولا تُعرض أي أرقام مُختلقة. أي رقم يظهر هنا مصدره صفوف حقيقية.</p>
       <div class="kpi-grid">
-        <div class="kpi"><span>قرّاء اليوم</span><strong>—</strong><small>جلسات قراءة فريدة</small></div>
-        <div class="kpi"><span>فصول تُقرأ يومياً</span><strong>—</strong><small>مجموع الفصول المفتوحة</small></div>
-        <div class="kpi"><span>متوسط زمن الجلسة</span><strong>—</strong><small>دقيقة/جلسة</small></div>
-        <div class="kpi"><span>أكثر رواية تُقرأ</span><strong>—</strong><small>آخر 7 أيام</small></div>
-        <div class="kpi"><span>نسبة إكمال الفصل</span><strong>—</strong><small>وصلوا لآخر الفصل</small></div>
-        <div class="kpi"><span>روايات بانتظار المراجعة</span><strong>—</strong><small>من مؤلفين مستقلين</small></div>
+        <div class="kpi"><span>قرّاء اليوم</span><strong id="statReaders">—</strong><small>مستخدمون فتحوا فصلًا اليوم</small></div>
+        <div class="kpi"><span>فصول تُقرأ اليوم</span><strong id="statChapters">—</strong><small>صفوف قراءة اليوم</small></div>
+        <div class="kpi"><span>أكثر رواية تُقرأ</span><strong id="statNovel">—</strong><small>آخر 7 أيام</small></div>
+        <div class="kpi"><span>نسبة إكمال الفصل</span><strong id="statCompletion">—</strong><small>وصلوا لآخر الفصل</small></div>
       </div>
-      <p class="hint" style="margin-top:16px">ما سيُقاس لاحقاً: قراءات كل فصل، مسار التنقل بين الفصول، مصادر الزيارات، ونسبة من يُكمل الرواية. التتبع سيُفعّل بموافقة الزائر فقط.</p>
+      <p class="status" id="statsStatus"></p>
+      <p class="hint" style="margin-top:16px">الأرقام أعلاه تُحسب الآن من جدول <code>chapter_reads</code> عند فتح التبويب. ما لم يُقس بعد: متوسط زمن الجلسة، وروايات بانتظار المراجعة — لا مصدر حقيقيًا لهما بعد، فلم يُعرضا بدل عرض رقم مُخترع.</p>
     </section>
   </div>
 
