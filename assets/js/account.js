@@ -63,9 +63,19 @@
     }
   }
 
+  // ودجة واحدة ظاهرة في كل لحظة: الخاصة بالإجراء المفتوح
+  function showPanelGate(id) {
+    ['tsEmail', 'tsPassword', 'tsReset'].forEach(function (x) {
+      var el = document.getElementById(x);
+      if (!el) return;
+      el.hidden = x !== id;
+    });
+    if (id && window.TurnstileGate) window.TurnstileGate.mount(id);
+  }
+
   function mountProfileGate() {
     if (!window.TurnstileGate) return;
-    ['tsEmail', 'tsPassword', 'tsReset'].forEach(function (id) { window.TurnstileGate.mount(id); });
+    showPanelGate(null);
   }
 
   function showRecovery() {
@@ -286,6 +296,12 @@
     }
 
     if ($('resendBtn')) $('resendBtn').addEventListener('click', resendConfirmation);
+
+    if ($('newEmail')) $('newEmail').addEventListener('focus', function () { showPanelGate('tsEmail'); });
+    if ($('changeEmailBtn')) $('changeEmailBtn').addEventListener('click', function () { showPanelGate('tsEmail'); });
+    if ($('newPassword')) $('newPassword').addEventListener('focus', function () { showPanelGate('tsPassword'); });
+    if ($('changePasswordBtn')) $('changePasswordBtn').addEventListener('click', function () { showPanelGate('tsPassword'); });
+    if ($('sendResetBtn')) $('sendResetBtn').addEventListener('click', function () { showPanelGate('tsReset'); });
 
     var rf = $('recoveryForm');
     if (rf) {

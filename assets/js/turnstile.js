@@ -64,6 +64,7 @@
     }
     settle(function () {
       if (state.failed || !window.turnstile || !el.isConnected) return;
+      if (state.ids && state.ids[elId]) return; // مركّبة بالفعل
       try {
         var id = window.turnstile.render(el, {
           sitekey: SITE_KEY,
@@ -105,7 +106,26 @@
     return '';
   }
 
+  /* يعيد رمزًا صالحًا: يستخدم الموجود، وإلا يعيد تشغيل الودجة وينتظر
+     حتى تصدر رمزًا جديدًا — فلا يُطلب من المستخدم حلّ التحقق مرتين. */
+  function ensureToken(elId, timeoutMs) {
+    if (state.failed) return Promise.resolve('');
+    if (token(elId)) return Promise.resolve(token(elId));
+    reset(elId);
+    var waited = 0;
+    var step = 400;
+    return new Promise(function (resolve) {
+      (function poll() {
+        if (token(elId)) return resolve(token(elId));
+        if (state.failed || waited >= (timeoutMs || 12000)) return resolve('');
+        waited += step;
+        setTimeout(poll, step);
+      })();
+    });
+  }
+
   window.TurnstileGate = {
+    ensureToken: ensureToken,
     mount: mount,
     token: token,
     reset: reset,

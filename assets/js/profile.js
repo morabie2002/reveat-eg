@@ -175,7 +175,7 @@
   function changeEmail() {
     var email = $('newEmail').value.trim();
     if (!email) { setStatus('emailStatus', 'اكتب البريد الجديد.', 'err'); return; }
-    var tok = captcha('tsEmail', 'emailStatus');
+    captcha('tsEmail', 'emailStatus').then(function (tok) {
     if (tok === null) return;
     var curAddr = (state.session && state.session.user && state.session.user.email) || email;
     var limit = window.Auth.checkAuthEmail('email_change', curAddr).then(function (r) {
@@ -198,12 +198,13 @@
         'أرسلنا رابط تأكيد إلى ' + email + '. البريد الجديد يصبح فعّالًا بعد تأكيدك من الرسالة، وستصلك بعدها رسالة تنبيه على بريدك الحالي.', 'ok');
       resetCaptcha('tsEmail');
     }).catch(function (err) { setStatus('emailStatus', 'تعذّر: ' + err.message, 'err'); });
+    });
   }
 
   function changePassword() {
     var pw = $('newPassword').value;
     if (!pw || pw.length < 6) { setStatus('passwordStatus', 'كلمة المرور ٦ أحرف على الأقل.', 'err'); return; }
-    var tok = captcha('tsPassword', 'passwordStatus');
+    captcha('tsPassword', 'passwordStatus').then(function (tok) {
     if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ التغيير…');
     state.client.auth.updateUser({ password: pw }, tok ? { captchaToken: tok } : undefined).then(function (res) {
@@ -212,12 +213,13 @@
       setStatus('passwordStatus', 'تم تغيير كلمة المرور، وأُرسلت رسالة تنبيه إلى بريدك.', 'ok');
       resetCaptcha('tsPassword');
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+    });
   }
 
   function sendReset() {
     var email = (state.session.user && state.session.user.email) || '';
     if (!email) return;
-    var tokReset = captcha('tsReset', 'passwordStatus');
+    captcha('tsReset', 'passwordStatus').then(function (tokReset) {
     if (tokReset === null) return;
     var limit = window.Auth.checkAuthEmail('reset', email).then(function (r) {
       if (r && r.ok === false) {
@@ -236,6 +238,7 @@
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
     }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+    });
   }
 
   function bind() {
