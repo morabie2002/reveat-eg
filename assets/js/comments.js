@@ -34,22 +34,43 @@
     });
   }
 
+  /* النشر يمر عبر دالة الخادم: تتحقق من Turnstile ثم تُدرج بجلسة المستخدم.
+     RLS ومشغّل الحد الزمني ومرشّح الكلمات تبقى في المسار. */
   function submit(slug, scope, chapterId, body, userId) {
     if (!userId) return Promise.reject(new Error('سجّل الدخول أولًا.'));
-    return client().then(function (c) {
-      // التعليق يُنشر فورًا، إلا إذا أوقعه مرشّح الكلمات فيذهب للمراجعة
-      var flagged = !!(window.Profanity && window.Profanity.check(body));
-      return c.from('comments').insert({
-        user_id: userId,
-        novel_slug: slug,
-        scope: scope,
-        chapter_id: String(chapterId),
-        body: body,
-        status: flagged ? 'pending' : 'approved'
-      }).select('id, status').single();
-    }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
-      return res.data;
+    var cfg = window.SUPABASE_CONFIG || {};
+    var url = cfg.url ? String(cfg.url).replace(/\/$/, '') + '/functions/v1/save-comment' : '';
+    if (!url) return Promise.reject(new Error('لم يُضبط اتصال Supabase.'));
+    var token = window.TurnstileGate ? window.TurnstileGate.token('commentTurnstile') : '';
+    if (!token) return Promise.reject(new Error('أكمل التحقق من الإنسان أولًا.'));
+    return window.Auth.getSession().then(function (session) {
+      if (!session) throw new Error('سجّل الدخول أولًا.');
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          novel_slug: slug,
+          scope: scope,
+          chapter_id: String(chapterId),
+          body: body,
+          turnstile_token: token
+        })
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        if (!r.ok || j.ok === false) {
+          var err = new Error(j.error || ('تعذّر النشر (' + r.status + ')'));
+          err.code = j.code;
+          throw err;
+        }
+        return j.comment;
+      });
     });
   }
 
