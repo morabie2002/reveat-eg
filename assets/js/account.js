@@ -24,6 +24,7 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    if (window.TurnstileGate) window.TurnstileGate.mount(signin ? 'signinTurnstile' : 'signupTurnstile');
   }
 
   function paint(session, profile) {
