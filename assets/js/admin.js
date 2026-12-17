@@ -308,6 +308,8 @@
       var arr = [];
       try { arr = JSON.parse(f.text); } catch (e) { arr = []; }
       catsState.list = Array.isArray(arr) ? arr : [];
+      var card = $('categoriesCard');
+      if (card) card.hidden = false;
       renderCategories();
       setStatus('categoriesStatus', '');
     }).catch(function (err) {
