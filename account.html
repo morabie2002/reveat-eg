@@ -68,11 +68,8 @@
       <div class="turnstile-box" id="signinTurnstile"></div>
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">دخول</button>
-        <button class="btn btn-ghost" id="resendBtn" type="button">أرسل رسالة التأكيد مرة أخرى</button>
         <span class="status" id="signinStatus"></span>
       </div>
-      <div class="turnstile-box" id="tsResend" hidden></div>
-      <p class="hint" id="resendStatus"></p>
     </form>
 
     <form id="signupForm" class="auth-form" hidden>
@@ -89,6 +86,11 @@
       <div class="auth-actions">
         <button class="btn btn-primary" type="submit">إنشاء الحساب</button>
         <span class="status" id="signupStatus"></span>
+      </div>
+      <div id="resendZone" hidden>
+        <button class="btn btn-ghost" id="resendBtn" type="button">أرسل رسالة التأكيد مرة أخرى</button>
+        <div class="turnstile-box" id="tsResend" hidden></div>
+        <p class="hint" id="resendStatus"></p>
       </div>
     </form>
 
@@ -120,6 +122,7 @@
     </div>
 
     <div id="accountPanel" hidden>
+      <div id="adminLinkSlot"></div>
       <div class="profile-head">
         <div class="avatar-wrap">
           <img id="avatarImg" class="avatar" alt="صورتك الشخصية" hidden width="96" height="96">
@@ -205,7 +208,7 @@
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
 <script src="assets/js/turnstile.js?v=0dbeb4dd"></script>
-<script src="assets/js/account.js?v=fe78df76"></script>
+<script src="assets/js/account.js?v=d4436b95"></script>
 <script src="assets/js/profile.js?v=c45f20a3"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>

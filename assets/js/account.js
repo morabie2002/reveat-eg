@@ -49,7 +49,17 @@
       var staff = profile && (profile.role === 'owner' || profile.role === 'admin' ||
         (profile.permissions || []).indexOf('comments.moderate') > -1 ||
         (profile.permissions || []).indexOf('novels.manage') > -1);
-      if ($('adminLink')) $('adminLink').hidden = !staff;
+      var slot = $('adminLinkSlot');
+      if (slot) {
+        slot.innerHTML = '';
+        if (staff) {
+          var a = document.createElement('a');
+          a.className = 'btn btn-ghost';
+          a.href = 'admin.html';
+          a.textContent = 'لوحة الإدارة';
+          slot.appendChild(a);
+        }
+      }
       var hint = $('authHint');
       if (hint) hint.hidden = true;
       if (window.ProfilePage) window.ProfilePage.load(session, profile);
@@ -362,6 +372,7 @@
             });
           }
           setStatus('signupStatus', 'أنشأنا الحساب. افتح رسالة التأكيد في بريدك ثم سجّل الدخول.', 'ok');
+        if ($('resendZone')) $('resendZone').hidden = false;
           return null;
         })
         .catch(function (err) { setStatus('signupStatus', 'تعذّر إنشاء الحساب: ' + err.message, 'err'); });
