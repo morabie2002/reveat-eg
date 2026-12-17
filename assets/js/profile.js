@@ -215,6 +215,8 @@
   function sendReset() {
     var email = (state.session.user && state.session.user.email) || '';
     if (!email) return;
+    var tokReset = captcha('tsReset', 'passwordStatus');
+    if (tokReset === null) return;
     var limit = window.Auth.checkAuthEmail('reset', email).then(function (r) {
       if (r && r.ok === false) {
         var mins = Math.ceil((r.wait_seconds || 60) / 60);
@@ -227,7 +229,7 @@
     setStatus('passwordStatus', 'جارٍ الإرسال…');
     var back = new URL('account.html?mode=recovery', document.baseURI).href;
     limit.then(function () {
-      return state.client.auth.resetPasswordForEmail(email, { redirectTo: back });
+      return state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tokReset });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       setStatus('passwordStatus', 'أرسلنا رابط تغيير كلمة المرور إلى بريدك.', 'ok');
