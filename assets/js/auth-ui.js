@@ -39,6 +39,8 @@
     }).catch(function () { apply(null, null); });
   }
 
+  window.AuthUI = { refresh: start };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);
   } else {

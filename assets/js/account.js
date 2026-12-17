@@ -79,7 +79,7 @@
       setStatus('signinStatus', 'جارٍ الدخول…');
       window.Auth.signIn($('signinEmail').value.trim(), $('signinPassword').value)
         .then(function () { return refresh(); })
-        .then(function () { setStatus('signinStatus', 'تم الدخول.', 'ok'); })
+        .then(function () { if (window.AuthUI) window.AuthUI.refresh(); setStatus('signinStatus', 'تم الدخول.', 'ok'); })
         .catch(function (err) { setStatus('signinStatus', 'تعذّر الدخول: ' + err.message, 'err'); });
     });
 
@@ -89,7 +89,10 @@
       window.Auth.signUp($('signupEmail').value.trim(), $('signupPassword').value, $('signupName').value.trim())
         .then(function (data) {
           if (data && data.session) {
-            return refresh().then(function () { setStatus('signupStatus', 'تم إنشاء الحساب وتسجيل الدخول.', 'ok'); });
+            return refresh().then(function () {
+              if (window.AuthUI) window.AuthUI.refresh();
+              setStatus('signupStatus', 'تم إنشاء الحساب وتسجيل الدخول.', 'ok');
+            });
           }
           setStatus('signupStatus', 'أنشأنا الحساب. افتح رسالة التأكيد في بريدك ثم سجّل الدخول.', 'ok');
           return null;
@@ -101,6 +104,7 @@
       setStatus('accountStatus', 'جارٍ الخروج…');
       window.Auth.signOut().then(function () {
         setStatus('accountStatus', 'تم الخروج.', 'ok');
+        if (window.AuthUI) window.AuthUI.refresh();
         return refresh();
       }).catch(function (err) { setStatus('accountStatus', 'تعذّر الخروج: ' + err.message, 'err'); });
     });
