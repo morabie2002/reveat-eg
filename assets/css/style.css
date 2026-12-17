@@ -1114,3 +1114,7 @@ button { font: inherit; color: inherit; }
 /* التحقق من الإنسان (Turnstile) */
 .turnstile-box { margin: .75rem 0; min-height: 65px; display: flex; justify-content: center; }
 .turnstile-box:empty { min-height: 0; }
+
+/* صفحة نتيجة روابط البريد */
+.result-msg { margin: .5rem 0 1rem; line-height: 1.9; }
+#resultPanel h2 { margin-bottom: .25rem; }

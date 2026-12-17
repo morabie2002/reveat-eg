@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // نقرأ الرابط قبل أن يحمّل عميل Supabase ويستهلك العنوان بنفسه
+  var initialLink = readLink();
+
   var $ = function (id) { return document.getElementById(id); };
   var state = { session: null, profile: null };
 
@@ -67,6 +70,115 @@
     $('accountState').textContent = 'رابط استعادة';
   }
 
+
+  /* ---------- صفحات الوصول من روابط البريد ----------
+     كل رابط بريد (تأكيد التسجيل، تأكيد تغيير البريد، الاستعادة) ينتهي
+     إلى صفحة عربية واضحة. لا نترك خطأ خامًا ولا نعيد الزائر للرئيسية
+     بلا تفسير. */
+  function readLink() {
+    var raw = location.hash && location.hash.length > 1
+      ? location.hash.slice(1)
+      : (location.search || '').replace(/^\?/, '');
+    var p = new URLSearchParams(raw);
+    return {
+      type: p.get('type') || '',
+      error: p.get('error_code') || p.get('error') || '',
+      desc: p.get('error_description') || '',
+      code: p.get('code') || '',
+      tokenHash: p.get('token_hash') || '',
+      accessToken: p.get('access_token') || ''
+    };
+  }
+
+  function showResult(kind, extra) {
+    var rp = $('resultPanel');
+    if (!rp) return;
+    $('authTabs').hidden = true;
+    $('signinForm').hidden = true;
+    $('signupForm').hidden = true;
+    if ($('recoveryPanel')) $('recoveryPanel').hidden = true;
+    $('accountPanel').hidden = true;
+    if ($('authHint')) $('authHint').hidden = true;
+    rp.hidden = false;
+
+    var title = $('resultTitle');
+    var msg = $('resultMsg');
+    var hint = $('resultHint');
+    var act = $('resultAction');
+    var second = $('resultSecond');
+    hint.hidden = true;
+    second.hidden = true;
+
+    if (kind === 'signup') {
+      title.textContent = 'تم تأكيد بريدك';
+      msg.textContent = 'حسابك في روايات EG صار جاهزًا. يمكنك تسجيل الدخول وكتابة التعليقات وحفظ تقدّم القراءة.';
+      act.textContent = 'تسجيل الدخول';
+      act.href = 'account.html';
+      $('accountState').textContent = 'تم التأكيد';
+    } else if (kind === 'email_change') {
+      title.textContent = 'تم تأكيد البريد';
+      msg.textContent = 'وصلك تأكيد على هذا العنوان. تغيير البريد يصبح فعّالًا بعد تأكيد العنوانين (القديم والجديد) إذا كان الخيار الآمن مفعّلًا في المشروع.';
+      hint.hidden = false;
+      hint.textContent = 'إن لم يصل تأكيد العنوان الآخر، اطلب تغييرًا جديدًا من صفحة حسابك بعد التأكد من الوصول إلى البريدين.';
+      act.textContent = 'صفحة حسابي';
+      act.href = 'account.html';
+      $('accountState').textContent = 'تأكيد بريد';
+    } else if (kind === 'recovery_done') {
+      title.textContent = 'تم تعيين كلمة المرور';
+      msg.textContent = 'كلمة المرور الجديدة جاهزة. سجّل الدخول بها الآن.';
+      act.textContent = 'تسجيل الدخول';
+      act.href = 'account.html';
+    } else {
+      title.textContent = 'الرابط منتهي أو مستخدم';
+      msg.textContent = 'رابط البريد لم يعد صالحًا: انتهت مدته أو استُخدم من قبل. اطلب رسالة جديدة وسيصلك رابط حديث.';
+      hint.hidden = false;
+      hint.textContent = extra || 'الروابط تنتهي بعد فترة قصيرة، ويمكن استخدام كل رابط مرة واحدة فقط.';
+      act.textContent = 'الدخول إلى حسابي';
+      act.href = 'account.html';
+      second.hidden = false;
+      second.textContent = 'إعادة تعيين كلمة المرور';
+      second.href = 'account.html';
+      $('accountState').textContent = 'رابط غير صالح';
+    }
+  }
+
+  function consumeLink(link) {
+    if (!window.Auth || !window.Auth.configured()) return;
+    if (link.type === 'recovery') {
+      showRecovery();
+      if (link.tokenHash) {
+        window.Auth.client().then(function (c) {
+          return c.auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' });
+        }).then(function (res) {
+          if (res.error) showResult('expired', res.error.message);
+        }).catch(function (err) { showResult('expired', err.message); });
+      } else if (link.code) {
+        window.Auth.client().then(function (c) { return c.auth.exchangeCodeForSession(link.code); })
+          .catch(function () { showResult('expired'); });
+      }
+      return;
+    }
+
+    if (link.tokenHash || link.code) {
+      window.Auth.client().then(function (c) {
+        if (link.code) return c.auth.exchangeCodeForSession(link.code);
+        return c.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+      }).then(function (res) {
+        if (res && res.error) { showResult('expired', res.error.message); return; }
+        showResult(link.type === 'email_change' ? 'email_change' : 'signup');
+        if (window.AuthUI) window.AuthUI.refresh();
+      }).catch(function (err) { showResult('expired', err.message); });
+      return;
+    }
+
+    // الرابط القديم (implicit): الجلسة تأتي في العنوان ويتولاها العميل
+    window.Auth.getSession().then(function (session) {
+      if (!session) { showResult('expired'); return; }
+      showResult(link.type === 'email_change' ? 'email_change' : 'signup');
+      if (window.AuthUI) window.AuthUI.refresh();
+    }).catch(function () { showResult('expired'); });
+  }
+
   function refresh() {
     if (!window.Auth || !window.Auth.configured()) {
       $('accountState').textContent = 'غير مُهيّأ';
@@ -85,7 +197,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (/type=recovery/.test(location.hash) && window.Auth && window.Auth.configured()) {
+    var link = initialLink;
+    if (link.error) {
+      showResult('expired', link.desc || '');
+    } else if (link.type) {
+      consumeLink(link);
+    } else if (/type=recovery/.test(location.hash) && window.Auth && window.Auth.configured()) {
       window.Auth.client().then(function (c) {
         c.auth.onAuthStateChange(function (event) {
           if (event === 'PASSWORD_RECOVERY') showRecovery();
@@ -107,6 +224,7 @@
         }).then(function (res) {
           if (res.error) throw new Error(res.error.message);
           setStatus('recoveryStatus', 'تم تعيين كلمة المرور. يمكنك استخدامها الآن.', 'ok');
+          showResult('recovery_done');
           history.replaceState(null, '', location.pathname);
           setTimeout(refresh, 1200);
         }).catch(function (err) {

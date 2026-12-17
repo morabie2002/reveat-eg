@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=b4c0f9c6">
+<link rel="stylesheet" href="assets/css/style.css?v=747d6fea">
 </head>
 <body class="page-account">
 
@@ -88,6 +88,16 @@
         <span class="status" id="signupStatus"></span>
       </div>
     </form>
+
+    <div id="resultPanel" hidden>
+      <h2 id="resultTitle">تم</h2>
+      <p class="result-msg" id="resultMsg"></p>
+      <p class="hint" id="resultHint" hidden></p>
+      <div class="auth-actions">
+        <a class="btn btn-primary" id="resultAction" href="account.html">متابعة</a>
+        <a class="btn btn-ghost" id="resultSecond" href="account.html" hidden>طلب رابط جديد</a>
+      </div>
+    </div>
 
     <div id="recoveryPanel" hidden>
       <h2>تعيين كلمة مرور جديدة</h2>
@@ -190,7 +200,7 @@
 <script src="assets/js/data.js?v=febf9bdc"></script>
 <script src="assets/js/site.js?v=61266a6d"></script>
 <script src="assets/js/turnstile.js?v=4f4ab64c"></script>
-<script src="assets/js/account.js?v=7b372043"></script>
+<script src="assets/js/account.js?v=150be2c5"></script>
 <script src="assets/js/profile.js?v=918507ea"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
