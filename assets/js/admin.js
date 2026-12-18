@@ -1192,7 +1192,7 @@
 
   /* الدخول للوحة: دور إداري، أو صلاحية تفتح عملًا حقيقيًا في اللوحة.
      القاعدة هي من يفرض كل إجراء؛ هذا يمنع حالة «تبويب ظاهر وصفحة ترفض». */
-  var PANEL_PERMS = ['submissions.review', 'comments.moderate', 'novels.manage', 'chapters.manage', 'reports.view'];
+  var PANEL_PERMS = ['submissions.review', 'submissions.delete', 'comments.moderate', 'novels.manage', 'chapters.manage', 'reports.view'];
 
   function allowedRole(profile) {
     if (!profile) return false;
@@ -2192,6 +2192,13 @@
     return '<div class="req-row"><span>' + esc(label) + '</span><strong>' + esc(String(value)) + '</strong></div>';
   }
 
+  /* حذف الطلبات: المالك، أو من يملك submissions.delete */
+  function canDeleteRequests() {
+    var p = authState.profile || {};
+    if (p.role === 'owner') return true;
+    return (p.permissions || []).indexOf('submissions.delete') > -1;
+  }
+
   function loadRequests() {
     if (!window.Auth || !window.Auth.client) return;
     setStatus('reqPanelStatus', 'جارٍ التحميل…');
@@ -2228,7 +2235,7 @@
               ? '<button class="btn btn-primary" data-ract="accepted" type="button">قبول</button>' +
                 '<button class="btn btn-ghost" data-ract="rejected" type="button">رفض</button>'
               : '') +
-            (authState.profile && authState.profile.role === 'owner'
+            (canDeleteRequests()
               ? '<button class="btn btn-ghost" data-rdel="1" type="button">حذف الطلب</button>'
               : '') +
             '<span class="status" data-row-status></span>' +
