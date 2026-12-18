@@ -1202,8 +1202,13 @@ html[data-auth-hint="in"] [data-auth="profile"] { display: inline-flex !importan
 .update-bar[hidden] { display: none; }
 
 /* ---------- اسم الرواية في قائمة أحدث التحديثات: رابط واضح ---------- */
-.up-novel { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-.up-novel:hover, .up-novel:focus-visible { text-decoration-thickness: 2px; }
+a.up-novel, .updates-list a.up-novel {
+  text-decoration: underline !important;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+a.up-novel:hover, a.up-novel:focus-visible { text-decoration-thickness: 2.5px; }
 
 /* ---------- حماية النص على الصفحات العامة ----------
    تُفعَّل فقط حين يضيف protect.js السمة data-protect،
