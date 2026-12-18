@@ -114,8 +114,6 @@
       note: note || null, payment_method: method || null, transaction_ref: ref || null
     };
     if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
-    var cw = $('sfChaptersWrap');
-    if (cw) cw.hidden = state.scope !== 'future_chapters';
     var pay = $('sfMethod');
     if (pay) {
       pay.innerHTML = '<option value="">اختر طريقة الدفع</option>' + (state.methods || []).map(function (l) {
@@ -145,6 +143,8 @@
   function paintScopeFields() {
     var box = $('sfScopeFields');
     if (!box) return;
+    var cw = $('sfChaptersWrap');
+    if (cw) cw.hidden = state.scope !== 'future_chapters';
     if (state.scope === 'chapter') {
       var chapters = (state.novel.chapters || []);
       box.innerHTML = '<label>الفصل<select id="sfChapter">' + chapters.map(function (c) {
