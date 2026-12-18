@@ -111,20 +111,50 @@
       });
   }
 
-  /* العدّاد الحقيقي في القاعدة (request_auth_email). إن لم تكن الدالة
-     منشورة بعد، نكمل بدون حجب ونسجّل أن الحدّ غير مفعّل. */
-  function checkAuthEmail(kind, email) {
+  /* الحد يُفرض الآن في دالة Edge تتحقق من Turnstile أيضًا، لأن الدالة القديمة
+     كانت قابلة للنداء بلا جلسة، فيستطيع أي شخص حجب بريد غيره عن إعادة التعيين.
+     ترجع { ok:true, remaining_this_hour } أو { ok:false, reason, wait_seconds }. */
+  function checkAuthEmail(kind, email, captchaToken) {
     return loadClient().then(function (c) {
-      return c.rpc('request_auth_email', { target_email: email, kind: kind });
-    }).then(function (res) {
-      if (res.error) {
-        if (/PGRST202|does not exist|schema cache/i.test(res.error.message || '')) {
-          return { ok: true, degraded: true };
-        }
-        throw new Error(res.error.message);
+      var cfg = window.SUPABASE_CONFIG || {};
+      var base = String(cfg.url || c.supabaseUrl || '').replace(/\/$/, '');
+      var anon = cfg.anonKey || '';
+      if (!base) throw new Error('لا اتصال بقاعدة البيانات.');
+      return fetch(base + '/functions/v1/request-auth-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: anon, Authorization: 'Bearer ' + anon },
+        body: JSON.stringify({ email: email, kind: kind, turnstile_token: captchaToken || '' })
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          var j = {};
+          try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+          return { status: r.status, j: j };
+        });
+      });
+    }).then(function (out) {
+      var j = out.j || {};
+      if (out.status === 404) return { ok: true, degraded: true };
+      if (j.ok === true) return { ok: true, remaining_this_hour: j.remaining_this_hour };
+      if (j.reason === 'cooldown' || j.reason === 'hourly') {
+        return { ok: false, reason: j.reason, wait_seconds: j.wait_seconds };
       }
-      return res.data || { ok: true };
+      var err = new Error(authEmailMessage(j));
+      err.code = j.code;
+      err.status = out.status;
+      throw err;
     });
+  }
+
+  /* رسائل الدالة تُعرض كما هي بدل خطأ عام غامض */
+  function authEmailMessage(j) {
+    var code = (j && j.code) || '';
+    if (code === 'CAPTCHA_REQUIRED') return 'أكمل التحقق من الإنسان ثم أعد المحاولة.';
+    if (code === 'CAPTCHA_FAILED') return 'فشل التحقق من الإنسان، لم يُرسل شيء. حدّث الصفحة وحاول مرة أخرى.';
+    if (code === 'WRONG_HOST') return 'التحقق جاء من نطاق غير معروف، ولم يُرسل شيء.';
+    if (code === 'BAD_EMAIL') return 'البريد غير صالح.';
+    if (code === 'VERIFY_UNREACHABLE') return 'تعذّر التحقق من الإنسان الآن. أعد المحاولة بعد قليل.';
+    if (code === 'NO_SECRET') return 'خدمة البريد غير مهيأة الآن. أبلغ المالك.';
+    return (j && j.error) || 'تعذّر التحقق من الحد المسموح. أعد المحاولة.';
   }
 
   function resendConfirmation(email, captchaToken) {

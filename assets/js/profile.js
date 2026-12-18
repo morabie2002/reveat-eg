@@ -178,7 +178,7 @@
     captcha('tsEmail', 'emailStatus').then(function (tok) {
     if (tok === null) return;
     var curAddr = (state.session && state.session.user && state.session.user.email) || email;
-    var limit = window.Auth.checkAuthEmail('email_change', curAddr).then(function (r) {
+    var limit = window.Auth.checkAuthEmail('email_change', curAddr, tok).then(function (r) {
       if (r && r.ok === false) {
         var mins = Math.ceil((r.wait_seconds || 60) / 60);
         throw new Error(r.reason === 'hourly'
@@ -225,7 +225,7 @@
     if (!email) return;
     captcha('tsReset', 'passwordStatus').then(function (tokReset) {
     if (tokReset === null) return;
-    var limit = window.Auth.checkAuthEmail('reset', email).then(function (r) {
+    var limit = window.Auth.checkAuthEmail('reset', email, tokReset).then(function (r) {
       if (r && r.ok === false) {
         var mins = Math.ceil((r.wait_seconds || 60) / 60);
         throw new Error(r.reason === 'hourly'
