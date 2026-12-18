@@ -1257,3 +1257,17 @@ html[data-protect="on"] [contenteditable="true"] {
   text-decoration: none; font-size: 14px; white-space: nowrap;
 }
 .profile-dropdown a:hover, .profile-dropdown a:focus-visible { background: var(--surface); }
+
+/* ---------- ركن الطلبات ---------- */
+.req-kinds { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 16px; }
+.req-fields { display:flex; flex-direction:column; gap:14px; max-width:720px; }
+.req-fields label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+.req-fields label.check-line { flex-direction:row; align-items:center; gap:8px; }
+.req-fields input[type="text"], .req-fields input[type="number"], .req-fields textarea {
+  width:100%; font:inherit; font-size:14px; color:var(--text);
+  background:var(--surface-2); border:1px solid var(--border);
+  border-radius:10px; padding:10px 12px; resize:vertical;
+}
+.req-row { display:flex; gap:10px; padding:4px 0; font-size:13.5px; }
+.req-row span { color:var(--muted); min-width:130px; }
+.req-row strong { font-weight:500; }
