@@ -102,6 +102,7 @@
     <button class="admin-tab" data-tab="reports" role="tab" aria-selected="false" type="button">البلاغات</button>
     <button class="admin-tab" data-tab="requests" role="tab" aria-selected="false" type="button">الطلبات</button>
     <button class="admin-tab" data-tab="donations" role="tab" aria-selected="false" type="button">الدعم</button>
+    <button class="admin-tab" data-tab="support" role="tab" aria-selected="false" type="button">النجوم</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
   </nav>
@@ -432,6 +433,65 @@
   </div>
 
 
+
+  <div class="tab-panel" id="tab-support" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>مطالبات الدعم</h2>
+        <span class="pill-mode">صلاحية support.record</span>
+      </div>
+      <p class="hint">المطالبة يكتبها القارئ بنفسه، والقاعدة ترفض تعديل نصها. أنت تؤكد أو ترفض، والتأكيد يفتح نموذج التسجيل بالمبلغ المطالب به.</p>
+      <div class="cmt-filters" id="supFilters">
+        <button class="chip is-active" data-sstatus="pending" type="button">قيد المراجعة</button>
+        <button class="chip" data-sstatus="confirmed" type="button">مؤكدة</button>
+        <button class="chip" data-sstatus="rejected" type="button">مرفوضة</button>
+        <button class="chip" data-sstatus="all" type="button">الكل</button>
+      </div>
+      <p class="status" id="supClaimsStatus"></p>
+      <div id="supClaims"><p class="hint">جارٍ التحميل…</p></div>
+    </section>
+
+    <section class="card" id="supRecordCard" hidden>
+      <div class="card-head"><h2>تسجيل دعم</h2></div>
+      <p class="hint">النجوم تُحسب في القاعدة من المعدل، ولا يكتبها هذا النموذج. المبلغ لا يظهر لأحد هنا سوى لك.</p>
+      <div class="req-fields">
+        <label>الحساب الداعم (المعرّف)<input type="text" id="supSupporter" dir="ltr" placeholder="uuid"></label>
+        <label>المبلغ<input type="number" id="supAmount" min="0" step="0.01" dir="ltr"></label>
+        <label>العملة<input type="text" id="supCurrency" value="USD" dir="ltr"></label>
+        <label>النطاق
+          <select id="supScope">
+            <option value="novel">رواية</option>
+            <option value="chapter">فصل</option>
+            <option value="translator">مترجم</option>
+            <option value="publishing">نشر</option>
+            <option value="site">الموقع</option>
+          </select>
+        </label>
+        <label>معرّف الرواية<input type="text" id="supSlug" dir="ltr" placeholder="novel-slug"></label>
+        <label>معرّف الفصل<input type="text" id="supChapter" dir="ltr"></label>
+        <label>الحساب المستفيد (للمترجم)<input type="text" id="supTarget" dir="ltr" placeholder="uuid"></label>
+        <label>عنوان رواية غير موجودة (للنشر)<input type="text" id="supTitle"></label>
+        <label>ملاحظة<textarea id="supNote" rows="2"></textarea></label>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="supRecordBtn" type="button">سجّل</button>
+        <span class="status" id="supRecordStatus"></span>
+      </div>
+      <p class="hint" id="supSlugHint"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>لوحة النجوم</h2></div>
+      <div class="cmt-filters">
+        <button class="chip is-active" data-board="global" type="button">الموقع</button>
+        <button class="chip" data-board="publishing" type="button">النشر</button>
+        <button class="chip" data-board="novel" type="button">رواية</button>
+      </div>
+      <label id="supBoardSlugWrap" hidden>معرّف الرواية<input type="text" id="supBoardSlug" dir="ltr"></label>
+      <div id="supBoard"><p class="hint">جارٍ التحميل…</p></div>
+    </section>
+  </div>
+
   <div class="tab-panel" id="tab-requests" hidden>
     <section class="card">
       <div class="card-head">
@@ -503,7 +563,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=2eb9e6fb"></script>
 <script src="assets/js/site.js?v=c13a1e40"></script>
-<script src="assets/js/admin.js?v=2c2e67fc"></script>
+<script src="assets/js/admin.js?v=9ad38c3f"></script>
 <script src="assets/js/auth-ui.js?v=a3f1c25b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

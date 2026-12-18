@@ -1173,6 +1173,7 @@
     grants: 'staff',
     reports: 'staff',
     requests: ['submissions.review', 'submissions.delete'],
+    support: 'support.record',
     donations: 'owner',
     account: 'any'
   };
@@ -1231,6 +1232,7 @@
         if (t.dataset.tab === 'stats') refreshStats();
         if (t.dataset.tab === 'donations') { initScopePicker(); loadDonations(); }
         if (t.dataset.tab === 'requests') loadRequests();
+        if (t.dataset.tab === 'support') loadSupport();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -1245,7 +1247,7 @@
 
   /* الدخول للوحة: دور إداري، أو صلاحية تفتح عملًا حقيقيًا في اللوحة.
      القاعدة هي من يفرض كل إجراء؛ هذا يمنع حالة «تبويب ظاهر وصفحة ترفض». */
-  var PANEL_PERMS = ['submissions.review', 'submissions.delete', 'comments.moderate', 'novels.manage', 'chapters.manage', 'reports.view'];
+  var PANEL_PERMS = ['submissions.review', 'submissions.delete', 'comments.moderate', 'novels.manage', 'chapters.manage', 'reports.view', 'support.record'];
 
   function allowedRole(profile) {
     if (!profile) return false;
@@ -2385,5 +2387,167 @@
       reqState.status = b.dataset.rstatus;
       loadRequests();
     });
+  });
+
+  /* ---------- الدعم والنجوم ---------- */
+  var supState = { status: 'pending', board: 'global', busy: false };
+  var SUP_STATUS = { pending: 'قيد المراجعة', confirmed: 'مؤكدة', rejected: 'مرفوضة' };
+  var SUP_SCOPE = { novel: 'رواية', chapter: 'فصل', translator: 'مترجم', publishing: 'نشر', site: 'الموقع' };
+
+  function loadSupport() {
+    loadClaims();
+    loadBoard();
+  }
+
+  function loadClaims() {
+    if (!window.Auth || !window.Auth.client) return;
+    setStatus('supClaimsStatus', 'جارٍ التحميل…');
+    window.Auth.client().then(function (c) {
+      var base = c.from('support_claims').select('*').order('created_at', { ascending: false });
+      return supState.status === 'all' ? base : base.eq('status', supState.status);
+    }).then(function (res) {
+      if (res.error) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + res.error.message, 'err'); return; }
+      var rows = res.data || [];
+      setStatus('supClaimsStatus', 'عدد المطالبات: ' + rows.length);
+      var box = $('supClaims');
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا مطالبات في هذا التصنيف.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="report-row" data-claim="' + esc(r.id) + '">' +
+          '<div class="report-meta">' +
+            '<span class="report-type">' + esc(SUP_SCOPE[r.scope] || r.scope) + '</span>' +
+            '<span class="report-status">' + esc(SUP_STATUS[r.status] || r.status) + '</span>' +
+            '<span class="report-item" dir="ltr">' + esc((r.created_at || '').slice(0, 16).replace('T', ' ')) + '</span>' +
+          '</div>' +
+          '<div class="req-row"><span>الحساب</span><strong dir="ltr">' + esc(r.user_id) + '</strong></div>' +
+          '<div class="req-row"><span>المبلغ المطالب به</span><strong dir="ltr">' + esc(r.amount_claimed) + '</strong></div>' +
+          (r.novel_slug ? '<div class="req-row"><span>الرواية</span><strong dir="ltr">' + esc(r.novel_slug) + '</strong></div>' : '') +
+          (r.chapter_id ? '<div class="req-row"><span>الفصل</span><strong dir="ltr">' + esc(r.chapter_id) + '</strong></div>' : '') +
+          (r.target_user_id ? '<div class="req-row"><span>المستفيد</span><strong dir="ltr">' + esc(r.target_user_id) + '</strong></div>' : '') +
+          (r.note ? '<div class="req-row"><span>ملاحظته</span><strong>' + esc(r.note) + '</strong></div>' : '') +
+          '<div class="report-foot">' +
+            (r.status === 'pending'
+              ? '<button class="btn btn-primary" data-claim-act="confirm" type="button">تأكيد</button>' +
+                '<button class="btn btn-ghost" data-claim-act="reject" type="button">رفض</button>'
+              : '') +
+            '<span class="status" data-claim-status></span>' +
+          '</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-claim-act]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (supState.busy) return;
+          var row = btn.closest('.report-row');
+          var id = row.dataset.claim;
+          var st = row.querySelector('[data-claim-status]');
+          var claim = rows.filter(function (x) { return x.id === id; })[0] || {};
+          if (btn.dataset.claimAct === 'confirm') {
+            prefillRecord(claim);
+            st.className = 'status ok'; st.textContent = 'املأ النموذج ثم سجّل.';
+            return;
+          }
+          supState.busy = true;
+          st.className = 'status'; st.textContent = 'جارٍ الرفض…';
+          window.Auth.client().then(function (c) {
+            return c.from('support_claims')
+              .update({ status: 'rejected', handled_by: authState.session.user.id })
+              .eq('id', id).select('id');
+          }).then(function (r) {
+            if (r.error) throw new Error(r.error.message);
+            if (!r.data || !r.data.length) throw new Error('لم يتغيّر أي صف — القاعدة رفضت العملية.');
+            return loadClaims();
+          }).catch(function (err) {
+            st.className = 'status err'; st.textContent = 'فشل: ' + err.message;
+          }).then(function () { supState.busy = false; });
+        });
+      });
+    }).catch(function (err) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
+  }
+
+  function prefillRecord(claim) {
+    var card = $('supRecordCard');
+    if (!card) return;
+    card.hidden = false;
+    $('supSupporter').value = claim.user_id || '';
+    $('supAmount').value = claim.amount_claimed || '';
+    $('supScope').value = claim.scope || 'novel';
+    $('supSlug').value = claim.novel_slug || '';
+    $('supChapter').value = claim.chapter_id || '';
+    $('supTarget').value = claim.target_user_id || '';
+    $('supTitle').value = claim.novel_title || '';
+    $('supNote').value = claim.note || '';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function recordSupport(claimId) {
+    var st = $('supRecordStatus');
+    var supporter = ($('supSupporter').value || '').trim();
+    var amount = parseFloat($('supAmount').value);
+    if (!supporter) { setStatus('supRecordStatus', 'معرّف الحساب الداعم مطلوب.', 'err'); return; }
+    if (!amount || amount <= 0) { setStatus('supRecordStatus', 'اكتب مبلغًا صحيحًا.', 'err'); return; }
+    var payload = {
+      supporter_id: supporter,
+      amount: amount,
+      currency: ($('supCurrency').value || 'USD').trim().toUpperCase(),
+      note: ($('supNote').value || '').trim() || null,
+      scope: $('supScope').value
+    };
+    var slug = ($('supSlug').value || '').trim();
+    var chapter = ($('supChapter').value || '').trim();
+    var target = ($('supTarget').value || '').trim();
+    var title = ($('supTitle').value || '').trim();
+    if (slug) payload.novel_slug = slug;
+    if (chapter) payload.chapter_id = chapter;
+    if (target) payload.target_user_id = target;
+    if (title) payload.novel_title = title;
+    setStatus('supRecordStatus', 'جارٍ التسجيل…');
+    window.Auth.client().then(function (c) { return c.rpc('support_record', payload); }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      var row = Array.isArray(r.data) ? r.data[0] : r.data;
+      setStatus('supRecordStatus', 'سُجّل: ' + (row && row.stars != null ? row.stars + ' نجمة' : 'تم'), 'ok');
+      loadBoard();
+      return loadClaims();
+    }).catch(function (err) { setStatus('supRecordStatus', 'فشل: ' + err.message, 'err'); });
+  }
+
+  function loadBoard() {
+    if (!window.Auth || !window.Auth.client) return;
+    var box = $('supBoard');
+    var slugWrap = $('supBoardSlugWrap');
+    if (slugWrap) slugWrap.hidden = supState.board !== 'novel';
+    var fn = supState.board === 'publishing' ? 'support_leaderboard_publishing'
+      : supState.board === 'novel' ? 'support_leaderboard_novel' : 'support_leaderboard';
+    var args = supState.board === 'novel' ? { slug: ($('supBoardSlug').value || '').trim() } : {};
+    if (supState.board === 'novel' && !args.slug) { box.innerHTML = '<p class="hint">اكتب معرّف الرواية.</p>'; return; }
+    window.Auth.client().then(function (c) { return c.rpc(fn, args); }).then(function (r) {
+      if (r.error) { box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(r.error.message) + '</p>'; return; }
+      var rows = r.data || [];
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا نجوم بعد.</p>'; return; }
+      box.innerHTML = '<ul class="hist-list">' + rows.map(function (x) {
+        return '<li><span class="hist-main">' + esc(x.display_name || x.supporter_id) + '</span>' +
+          '<span class="hist-meta">' + esc(x.total_stars) + ' نجمة · ' + esc(x.entries) + ' مرة</span></li>';
+      }).join('') + '</ul>';
+    }).catch(function () {});
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var f = $('supFilters');
+    if (f) f.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sstatus]');
+      if (!b) return;
+      f.querySelectorAll('[data-sstatus]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      supState.status = b.dataset.sstatus;
+      loadClaims();
+    });
+    var boards = document.querySelectorAll('[data-board]');
+    boards.forEach(function (b) {
+      b.addEventListener('click', function () {
+        boards.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+        supState.board = b.dataset.board;
+        loadBoard();
+      });
+    });
+    var rec = $('supRecordBtn');
+    if (rec) rec.addEventListener('click', function () { recordSupport(); });
+    var bs = $('supBoardSlug');
+    if (bs) bs.addEventListener('change', function () { loadBoard(); });
   });
 })();
