@@ -249,10 +249,40 @@
     });
   }
 
+  /* لو فشل تحميل comments.js (شبكة متعثرة أو استجابة فاشلة) يبقى القسم
+     مخفيًا بلا أي رسالة. نعيد تحميله مرة، ثم نعرض حالة واضحة. */
+  function ensureComments() {
+    var sec = document.querySelector('.comments[id]');
+    if (!sec) return;
+    var tries = 0;
+    function notice() {
+      sec.hidden = false;
+      sec.innerHTML = '<h2 class="comments-title">تعليقات</h2>' +
+        '<p class="comments-signin">تعذّر تحميل التعليقات. ' +
+        '<button class="btn btn-ghost" type="button" id="commentsReload">أعد المحاولة</button></p>';
+      var b = document.getElementById('commentsReload');
+      if (b) b.addEventListener('click', function () { location.reload(); });
+    }
+    function attempt() {
+      if (window.Comments) return;
+      if (tries >= 2) { notice(); return; }
+      tries += 1;
+      var el = document.createElement('script');
+      el.src = 'assets/js/comments.js?retry=' + Date.now();
+      el.onload = function () {
+        if (window.Comments) { location.reload(); } else { setTimeout(attempt, 300); }
+      };
+      el.onerror = function () { setTimeout(attempt, 600); };
+      document.body.appendChild(el);
+    }
+    setTimeout(attempt, 1500);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeToggle();
     initPrefetch();
     registerServiceWorker();
+    ensureComments();
   });
 
   window.App = {
