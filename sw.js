@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v11';
+const VERSION = 'v12';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -117,4 +117,43 @@ self.addEventListener('fetch', (event) => {
 /* طلب التحديث من الشريط: لا ننتظر إغلاق التبويبات */
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+/* ---------- تنبيهات الويب ----------
+   الحمل يصل صغيرًا (عنوان ونص ورابط)، والحد نحو 4 كيلوبايت. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const title = String(data.title || 'روايات EG').slice(0, 80);
+  const body = String(data.body || '').slice(0, 160);
+  const url = String(data.url || './').slice(0, 300);
+  event.waitUntil(self.registration.showNotification(title, {
+    body: body,
+    icon: './assets/icons/icon-192.png',
+    badge: './assets/icons/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
+    data: { url: url }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.indexOf(self.location.origin) === 0) {
+          if (c.navigate) c.navigate(url).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
 });

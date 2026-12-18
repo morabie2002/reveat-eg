@@ -217,6 +217,17 @@
         </div>
       </div>
 
+      <div class="profile-block" id="pushBlock" hidden>
+        <h2>التنبيهات على هذا الجهاز</h2>
+        <p class="hint">تنبيه عند نزول فصل جديد لرواية تتابعها. الاشتراك يخصّ هذا الجهاز وحده، ولكل جهاز صفّه.</p>
+        <p class="hint" id="pushNote" hidden></p>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="pushBtn" type="button" hidden>تشغيل التنبيهات</button>
+          <button class="btn btn-ghost" id="pushOffBtn" type="button" hidden>إيقاف التنبيهات</button>
+          <span class="status" id="pushStatus"></span>
+        </div>
+      </div>
+
       <div class="profile-block">
         <div class="auth-actions">
           <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>
@@ -243,6 +254,7 @@
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
 <script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/auth-ui.js?v=869a60b9"></script>
+<script src="assets/js/push.js?v=3c8b988b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>
 </html>
