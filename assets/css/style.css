@@ -1323,7 +1323,8 @@ html[data-protect="on"] [contenteditable="true"] {
 /* على الجوال: لوحة التنبيهات مثبّتة بعرض الشاشة حتى لا تخرج عن الحافة */
 @media (max-width: 640px) {
   .notif-panel {
-    position: fixed; top: 58px; left: 10px; right: 10px;
-    width: auto; max-width: none; inset-inline: auto;
+    position: fixed; top: 58px;
+    inset-inline-start: 10px; inset-inline-end: 10px;
+    width: auto; max-width: none;
   }
 }
