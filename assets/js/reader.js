@@ -164,11 +164,14 @@
       els.prev.textContent = 'الفصل السابق';
       els.prev.title = prev.title;
       els.prev.removeAttribute('aria-disabled');
+      els.prev.classList.remove('is-disabled');
     } else {
-      els.prev.href = '#';
+      /* لا href إطلاقًا: عنصر معطّل لا رابط يذهب إلى لا مكان */
+      els.prev.removeAttribute('href');
       els.prev.textContent = 'هذا أول فصل';
       els.prev.removeAttribute('title');
       els.prev.setAttribute('aria-disabled', 'true');
+      els.prev.classList.add('is-disabled');
     }
     if (next) {
       els.next.href = App.chapterUrl(novel.slug, next.id);

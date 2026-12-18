@@ -87,7 +87,7 @@
     var pct = Math.max(1, Math.min(100, Math.round((best.p.percent || 0) * 100)));
     box.hidden = false;
     box.innerHTML =
-      '<div class="section-head"><h2>أكمل القراءة</h2><span class="section-sub">من حيث توقفت</span></div>' +
+      '<div class="section-head"><h2>أكمل القراءة</h2><span class="section-sub">من حيث توقفت · التقدّم محفوظ على هذا الجهاز</span></div>' +
       '<a class="resume-card" href="' + App.chapterUrl(best.n.slug, chapter.id) + '">' +
         '<img src="' + App.esc(best.n.cover) + '" alt="" width="52" height="78" decoding="async">' +
         '<div class="resume-body">' +

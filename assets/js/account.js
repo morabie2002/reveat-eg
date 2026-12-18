@@ -314,6 +314,15 @@
       }).catch(function () {});
     }
 
+    /* رسالة وصلت من صفحة أخرى (مثل الإبلاغ بلا حساب) */
+    try {
+      var notice = sessionStorage.getItem('auth.notice');
+      if (notice) {
+        sessionStorage.removeItem('auth.notice');
+        if ($('signinStatus')) setStatus('signinStatus', notice, 'err');
+      }
+    } catch (e) { /* تجاهل */ }
+
     if ($('resendBtn')) $('resendBtn').addEventListener('click', resendConfirmation);
 
     if ($('newEmail')) $('newEmail').addEventListener('focus', function () { showPanelGate('tsEmail'); });

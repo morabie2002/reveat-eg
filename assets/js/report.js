@@ -66,7 +66,10 @@
     if (!window.Auth || !window.Auth.configured()) return;
     window.Auth.getSession().then(function (session) {
       if (!session) {
-        alert('سجّل الدخول أولًا للإبلاغ.');
+        /* رسالة مفهومة على صفحة الدخول بدل تحويل صامت أو نافذة alert */
+        try {
+          sessionStorage.setItem('auth.notice', 'الإبلاغ يحتاج حسابًا. سجّل الدخول ثم اضغط زر الإبلاغ مرة أخرى.');
+        } catch (e) { /* تجاهل */ }
         location.href = 'account.html';
         return;
       }
