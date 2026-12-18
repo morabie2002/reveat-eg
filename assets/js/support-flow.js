@@ -117,7 +117,15 @@
     var btn = $('supportBtn');
     if (!btn || !window.Auth || !window.Auth.configured()) return;
     state.novel = window.__novel || null;
-    if (!state.novel) return;
+    /* novel.js يضع الرواية بعد تحميل المكتبة، فقد يأتي بعدنا: ننتظر قليلًا بدل أن نستسلم */
+    if (!state.novel) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        if (window.__novel) { clearInterval(timer); init(); return; }
+        if (++tries > 40) clearInterval(timer);
+      }, 250);
+      return;
+    }
     state.targetUserId = state.novel.translator_id || '';
     btn.hidden = false;
     btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
