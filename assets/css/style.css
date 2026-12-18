@@ -1314,3 +1314,8 @@ html[data-protect="on"] [contenteditable="true"] {
 .notif-row.is-unread .notif-title { font-weight: 700; }
 .notif-title { font-size: 13.5px; }
 .notif-meta { font-size: 11.5px; color: var(--muted); }
+
+/* لوحة التنبيهات تُرسم أسفل الزر وليست مقصوصة داخل الترويسة */
+.site-header, .header-inner, .header-actions { overflow: visible; }
+.notif-wrap { align-items: center; }
+.notif-panel { top: 100%; margin-top: 8px; }
