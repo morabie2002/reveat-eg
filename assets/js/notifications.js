@@ -46,7 +46,9 @@
       var btn = $('notifBtn');
       if (btn) btn.hidden = false;
       return window.Auth.client().then(function (c) {
-        return c.from('notifications').select('*').order('created_at', { ascending: false }).limit(30);
+        /* صفوف المستخدم نفسه فقط: القاعدة قد تسمح للموظف بقراءة صفوف غيره،
+           والجرس لا يعرض إلا ما يخص صاحبه. */
+        return c.from('notifications').select('*').eq('user_id', s.user.id).order('created_at', { ascending: false }).limit(30);
       }).then(function (r) {
         if (r.error) return;
         state.items = r.data || [];
