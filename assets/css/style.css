@@ -1204,3 +1204,26 @@ html[data-auth-hint="in"] [data-auth="profile"] { display: inline-flex !importan
 /* ---------- اسم الرواية في قائمة أحدث التحديثات: رابط واضح ---------- */
 .up-novel { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 .up-novel:hover, .up-novel:focus-visible { text-decoration-thickness: 2px; }
+
+/* ---------- حماية النص على الصفحات العامة ----------
+   تُفعَّل فقط حين يضيف protect.js السمة data-protect،
+   فلا تمسّ لوحة الإدارة ولا الحقول. */
+html[data-protect="on"] .reader-body,
+html[data-protect="on"] .chapter-body,
+html[data-protect="on"] .novel-hero,
+html[data-protect="on"] .comments .comment-body,
+html[data-protect="on"] .updates-list,
+html[data-protect="on"] .card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-protect="on"] input,
+html[data-protect="on"] textarea,
+html[data-protect="on"] select,
+html[data-protect="on"] [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
