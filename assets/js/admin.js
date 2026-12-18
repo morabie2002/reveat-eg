@@ -2436,25 +2436,14 @@
     if (!window.Auth || !window.Auth.client) return;
     setStatus('supClaimsStatus', 'جارٍ التحميل…');
     window.Auth.client().then(function (c) {
-      var base = c.from('support_claims').select('*').order('created_at', { ascending: false });
-      return supState.status === 'all' ? base : base.eq('status', supState.status);
+      /* الدالة تعيد المطالبة كاملة مع الاسم والرقم المختصر والنجوم عند المعدّل */
+      return c.rpc('support_claims_admin');
     }).then(function (res) {
       if (res.error) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + res.error.message, 'err'); return; }
-      var rows = res.data || [];
+      var rows = (res.data || []).filter(function (x) {
+        return supState.status === 'all' || x.status === supState.status;
+      });
       setStatus('supClaimsStatus', 'عدد المطالبات: ' + rows.length);
-      /* أسماء وأرقام مختصرة لأصحاب المطالبات: يراها الموظف فقط */
-      var ids = rows.map(function (x) { return x.user_id; }).filter(Boolean);
-      if (ids.length) {
-        window.Auth.client().then(function (c) {
-          return c.from('profiles').select('id, display_name, short_id').in('id', ids);
-        }).then(function (pr) {
-          var by = {};
-          (pr.data || []).forEach(function (a) { by[a.id] = a; });
-          rows.forEach(function (x) { x.who = by[x.user_id] || null; });
-          paintClaims(rows);
-        }).catch(function () { paintClaims(rows); });
-        return;
-      }
       paintClaims(rows);
     }).catch(function (err) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
   }
@@ -2470,9 +2459,9 @@
             '<span class="report-status">' + esc(SUP_STATUS[r.status] || r.status) + '</span>' +
             '<span class="report-item" dir="ltr">' + esc((r.created_at || '').slice(0, 16).replace('T', ' ')) + '</span>' +
           '</div>' +
-          '<div class="req-row"><span>المطالب</span><strong>' + esc((r.who && r.who.display_name) || '—') + '</strong><strong dir="ltr">' + esc((r.who && r.who.short_id) || '') + '</strong></div>' +
+          '<div class="req-row"><span>المطالب</span><strong>' + esc(r.user_name || '—') + '</strong><strong dir="ltr">' + esc(r.user_short_id || '') + '</strong></div>' +
           '<div class="req-row"><span>المبلغ المطالب به</span><strong dir="ltr">' + esc(r.amount_claimed) + '</strong></div>' +
-          '<div class="req-row"><span>النجوم عند المعدّل الحالي</span><strong>' + esc(Math.round((r.amount_claimed || 0) * (supRateValue || 0))) + '</strong></div>' +
+          '<div class="req-row"><span>النجوم عند المعدّل</span><strong>' + esc(r.stars_at_rate != null ? r.stars_at_rate : Math.round((r.amount_claimed || 0) * (supRateValue || 0))) + '</strong></div>' +
           (r.payment_method ? '<div class="req-row"><span>طريقة الدفع</span><strong>' + esc(r.payment_method) + '</strong></div>' : '') +
           (r.transaction_ref ? '<div class="req-row"><span>رقم العملية</span><strong dir="ltr">' + esc(r.transaction_ref) + '</strong></div>' : '') +
           (r.novel_slug ? '<div class="req-row"><span>الرواية</span><strong dir="ltr">' + esc(r.novel_slug) + '</strong></div>' : '') +
