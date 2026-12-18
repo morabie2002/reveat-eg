@@ -50,6 +50,31 @@
       .catch(function () {});
   }
 
+  /* رابط «الترجمة» لمن له صفة مترجم أو ناشر على رواية: صفحة مستقلة ببوابتها،
+     لأن مترجمًا بلا أي صلاحية إدارية يجب أن يصل إلى ترجماته. */
+  function gateTranslateItem(session) {
+    var menu = document.getElementById('profileDropdown');
+    if (!menu || !session) return;
+    var link = document.getElementById('menuTranslate');
+    if (!link) {
+      link = document.createElement('a');
+      link.id = 'menuTranslate';
+      link.setAttribute('role', 'menuitem');
+      link.href = 'translate/';
+      link.textContent = 'الترجمة';
+      link.hidden = true;
+      var admin = menu.querySelector('[data-menu-admin]');
+      if (admin) menu.insertBefore(link, admin);
+      else menu.insertBefore(link, menu.firstChild);
+    }
+    if (!window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) {
+      return c.from('novel_attributions').select('role').eq('user_id', session.user.id).limit(1);
+    }).then(function (r) {
+      if (!r.error && (r.data || []).length) link.hidden = false;
+    }).catch(function () {});
+  }
+
   function apply(session, profile) {
     var signedIn = !!session;
     var initial = signedIn ? initialOf(profile, session) : '';
@@ -62,7 +87,7 @@
       el.hidden = !signedIn;
       if (signedIn) paintAvatar(el, profile, session);
     });
-    if (signedIn) gateAdminItem(profile);
+    if (signedIn) { gateAdminItem(profile); gateTranslateItem(session); }
     document.documentElement.dataset.authState = signedIn ? 'in' : 'out';
   }
 

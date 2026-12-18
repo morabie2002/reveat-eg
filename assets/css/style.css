@@ -1420,3 +1420,33 @@ a.board-who:hover .board-name { color: var(--accent); }
 .novel-boards .hist-list li + li { border-top: 1px solid var(--border); }
 .novel-boards .hist-meta { color: var(--text-faint); white-space: nowrap; }
 @media (min-width: 720px) { .novel-boards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+
+/* صفحة الترجمة: إرسال فصل مترجم، ترجماتي، ومراجعة الناشر */
+#translateMain .card + .card { margin-top: 16px; }
+#translateMain label { display: block; margin: 12px 0 0; font-size: 13px; color: var(--text-dim); }
+#translateMain input[type="text"],
+#translateMain select,
+#translateMain textarea {
+  width: 100%; margin-top: 6px; font: inherit; font-size: 13.5px; padding: 9px 11px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+#translateMain textarea { min-height: 220px; resize: vertical; line-height: 1.9; }
+.tr-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.tr-item {
+  border: 1px solid var(--border); border-radius: var(--radius-m);
+  padding: 12px 14px; margin-top: 10px; background: var(--surface-2);
+}
+.tr-item-head { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.tr-item-head h3 { margin: 0; font-size: 14px; }
+.tr-status { font-size: 11.5px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--border); color: var(--text-faint); white-space: nowrap; }
+.tr-status.pending { color: #e0b25a; border-color: rgba(224, 178, 90, 0.35); }
+.tr-status.published { color: #5fbf7f; border-color: rgba(95, 191, 127, 0.35); }
+.tr-status.rejected { color: #e07a7a; border-color: rgba(224, 122, 122, 0.35); }
+.tr-note { font-size: 12.5px; color: var(--text-faint); margin: 8px 0 0; }
+.tr-body-preview {
+  white-space: pre-wrap; font-size: 13px; line-height: 1.9; max-height: 220px; overflow: auto;
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.tr-item-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.count.is-err { color: #e07a7a; }
