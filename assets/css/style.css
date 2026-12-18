@@ -1189,3 +1189,14 @@ button { font: inherit; color: inherit; }
 html[data-auth-hint="in"] [data-auth="signin"],
 html[data-auth-hint="in"] [data-auth="signup"] { display: none !important; }
 html[data-auth-hint="in"] [data-auth="profile"] { display: inline-flex !important; }
+
+/* ---------- شريط النسخة الجديدة ---------- */
+.update-bar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 60;
+  display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 10px 14px; font-size: 14px;
+  background: color-mix(in srgb, var(--surface-2) 94%, transparent);
+  border-top: 1px solid var(--border); color: var(--text);
+  backdrop-filter: blur(6px);
+}
+.update-bar[hidden] { display: none; }

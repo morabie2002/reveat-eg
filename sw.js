@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -108,4 +108,9 @@ self.addEventListener('fetch', (event) => {
         return offline();
       }))
   );
+});
+
+/* طلب التحديث من الشريط: لا ننتظر إغلاق التبويبات */
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

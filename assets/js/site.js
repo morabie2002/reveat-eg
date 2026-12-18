@@ -194,11 +194,50 @@
   }
 
   /* ---------- PWA ---------- */
+  /* شريط تحديث ظاهر حين تنتظر نسخة جديدة من الموقع.
+     بلا هذا الشريط يبقى القارئ على نسخة قديمة حتى يغلق كل التبويبات. */
+  function updateBar(worker) {
+    var bar = document.getElementById('updateBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'updateBar';
+      bar.className = 'update-bar';
+      bar.innerHTML = '<span>في نسخة جديدة من الموقع.</span>' +
+        '<button class="btn btn-primary" type="button" id="updateNow">اضغط للتحديث</button>';
+      document.body.appendChild(bar);
+    }
+    bar.hidden = false;
+    var btn = bar.querySelector('#updateNow');
+    if (btn) btn.onclick = function () {
+      btn.disabled = true;
+      btn.textContent = 'جارٍ التحديث…';
+      try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { location.reload(); }
+    };
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* الموقع يعمل بدونه */ });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (reg.waiting && navigator.serviceWorker.controller) updateBar(reg.waiting);
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) updateBar(nw);
+          });
+        });
+        /* فحص سريع للتحديث عند كل تحميل، فلا يبقى أحد على نسخة قديمة */
+        setTimeout(function () { reg.update().catch(function () {}); }, 1500);
+      }).catch(function () { /* الموقع يعمل بدونه */ });
+
+      var reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloading) return;
+        reloading = true;
+        location.reload();
+      });
     });
   }
 
