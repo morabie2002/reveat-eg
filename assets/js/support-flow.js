@@ -55,6 +55,7 @@
     var jobs = [{ scope: 'novel', label: 'داعمو هذه الرواية' }];
     if (state.novel && state.novel.translator_id) jobs.push({ scope: 'translator', label: 'داعمو المترجم' });
     jobs.push({ scope: 'chapter', label: state.chapterId ? 'داعمو هذا الفصل' : 'داعمو فصول هذه الرواية', chapter: state.chapterId || null });
+    jobs.push({ scope: 'future_chapters', label: 'داعمو الفصول القادمة' });
     box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
     Promise.all(jobs.map(function (j) {
       var args = { slug: state.novel.slug, scope: j.scope };
@@ -71,7 +72,7 @@
         } else {
           html += '<ul class="hist-list">' + o.rows.slice(0, 10).map(function (x) {
             return '<li><span class="hist-main">' + esc(x.display_name || 'داعم') + '</span>' +
-              '<span class="hist-meta">' + esc(x.total_stars) + ' نجمة</span></li>';
+              '<span class="hist-meta">' + esc(x.total_stars) + ' نجمة' + (x.chapters ? ' · ' + esc(x.chapters) + ' فصلًا' : '') + '</span></li>';
           }).join('') + '</ul>';
         }
         html += '</div>';
@@ -113,6 +114,8 @@
       note: note || null, payment_method: method || null, transaction_ref: ref || null
     };
     if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
+    var cw = $('sfChaptersWrap');
+    if (cw) cw.hidden = state.scope !== 'future_chapters';
     var pay = $('sfMethod');
     if (pay) {
       pay.innerHTML = '<option value="">اختر طريقة الدفع</option>' + (state.methods || []).map(function (l) {
@@ -122,6 +125,11 @@
     }
     if (state.scope === 'chapter') { payload.novel_slug = state.novel.slug; payload.chapter_id = state.chapterId; }
     if (state.scope === 'translator') payload.target_user_id = state.targetUserId || null;
+    if (state.scope === 'future_chapters') {
+      var chs = parseInt((($('sfChapters') || {}).value) || '0', 10);
+      if (!chs || chs < 1) { st.className = 'status err'; st.textContent = 'اكتب عدد الفصول القادمة التي تموّلها.'; return; }
+      payload.chapters_requested = chs;
+    }
     st.className = 'status'; st.textContent = 'جارٍ الإرسال…';
     state.client.from('support_claims').insert(payload).select('id').then(function (r) {
       if (r.error) { st.className = 'status err'; st.textContent = 'تعذّر الإرسال: ' + r.error.message; return; }
@@ -147,6 +155,8 @@
         state.chapterId = sel.value;
         sel.addEventListener('change', function () { state.chapterId = sel.value; refresh(); });
       }
+    } else if (state.scope === 'future_chapters') {
+      box.innerHTML = '<p class="hint">قل لنا كم فصلًا قادمًا تموّله، وسيُسجَّل عدد الفصول مع نجومك.</p>';
     } else if (state.scope === 'translator') {
       box.innerHTML = '<p class="hint">' + (state.novel.translator_id
         ? 'الدعم يذهب إلى مترجم هذه الرواية.'

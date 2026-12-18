@@ -94,7 +94,7 @@
 <script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/auth-ui.js?v=f72ce605"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
-<script src="assets/js/support-flow.js?v=d7035469"></script>
+<script src="assets/js/support-flow.js?v=3ee56781"></script>
 <div class="support-sheet" id="supportSheet" hidden>
   <div class="support-sheet-inner">
     <div class="support-sheet-head">
@@ -106,6 +106,7 @@
       <button class="chip is-active" type="button" data-scope="novel">دعم الرواية</button>
       <button class="chip" type="button" data-scope="chapter">دعم فصل</button>
       <button class="chip" type="button" data-scope="translator">دعم المترجم</button>
+      <button class="chip" type="button" data-scope="future_chapters">دعم فصول قادمة</button>
     </div>
     <div id="sfScopeFields"></div>
     <div id="sfLinks"><p class="hint">جارٍ التحميل…</p></div>
@@ -114,6 +115,7 @@
     </div>
     <div id="sfClaimForm" hidden>
       <div class="req-fields">
+        <label id="sfChaptersWrap" hidden>عدد الفصول القادمة التي تموّلها<input type="number" id="sfChapters" min="1" step="1" dir="ltr"></label>
         <label>طريقة الدفع<select id="sfMethod"><option value="">اختر طريقة الدفع</option></select></label>
         <label>رقم العملية أو المرجع<input type="text" id="sfRef" dir="ltr"></label>
         <label>المبلغ الذي دفعته<input type="number" id="sfAmount" min="0" step="0.01" dir="ltr"></label>
