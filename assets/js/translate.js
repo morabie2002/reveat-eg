@@ -75,7 +75,12 @@
       return r.text().then(function (t) {
         var j = {};
         try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
-        if (!r.ok || j.ok === false) throw new Error(j.error || ('فشل الطلب (' + r.status + ')'));
+        if (!r.ok || j.ok === false) {
+          var err = new Error(j.error || ('فشل الطلب (' + r.status + ')'));
+          err.code = j.code;
+          err.status = r.status;
+          throw err;
+        }
         return j;
       });
     });
@@ -86,7 +91,11 @@
     var slug = sub.novel_slug;
     var path = chapterFile(slug, sub.chapter_id);
     var exists = false;
-    return saveContent({ op: 'get', path: path }).then(function (j) {
+    /* الملف الجديد ليس خطأ: الدالة تُرجع NOT_FOUND، وهذا يعني «اكتب بلا sha» */
+    return saveContent({ op: 'get', path: path }).catch(function (e) {
+      if (e && e.code === 'NOT_FOUND') return { sha: null };
+      throw e;
+    }).then(function (j) {
       exists = !!(j && j.sha);
       return saveContent({
         op: 'put',
@@ -278,11 +287,18 @@
       });
   }
 
+  /* القائمة تعرض كل الروايات: القاعدة هي من يقرر قبول الطلب،
+     فنتركها تجيب بدل أن نحجب الخيارات في الواجهة. روايات المترجم أولًا. */
   function fillNovelSelect() {
     var sel = $('trNovel');
     if (!sel) return;
-    sel.innerHTML = state.translatorOf.map(function (s) {
-      return '<option value="' + esc(s) + '">' + esc(novelTitle(s)) + '</option>';
+    var list = state.translatorOf.slice();
+    ((state.library && state.library.novels) || []).forEach(function (n) {
+      if (list.indexOf(n.slug) === -1) list.push(n.slug);
+    });
+    sel.innerHTML = list.map(function (s) {
+      var mine = state.translatorOf.indexOf(s) > -1;
+      return '<option value="' + esc(s) + '">' + esc(novelTitle(s)) + (mine ? '' : ' — لست مسجّلًا كمترجم') + '</option>';
     }).join('');
   }
 
@@ -350,6 +366,9 @@
     if (!g) return;
     g.hidden = false;
     if (html) g.querySelector('.hint').innerHTML = html;
+    /* زر الدخول يخصّ الزائر غير المسجّل وحده */
+    var signin = g.querySelector('a[href="account/"]');
+    if (signin) signin.hidden = !!state.session;
   }
 
   function start() {
@@ -381,19 +400,22 @@
             if (state.publisherOf.indexOf(x.novel_slug) === -1) state.publisherOf.push(x.novel_slug);
           }
         });
-        if (!state.translatorOf.length && !state.publisherOf.length) {
-          showGate('لا صفة مترجم ولا ناشر على أي رواية لهذا الحساب. يمنحها المالك من صفحة الرواية في اللوحة.');
-          return;
-        }
-        if (state.translatorOf.length) {
-          $('trSubmitCard').hidden = false;
-          fillNovelSelect();
+        /* نموذج الإرسال ظاهر لكل مسجّل دخول: القاعدة ترفض غير المترجم المسجّل على الرواية،
+           ونعرض رسالتها كما هي بدل أن نخفي الخيار ونبدو كأننا نمنع. */
+        $('trSubmitCard').hidden = false;
+        fillNovelSelect();
+        (function () {
           var mode = $('trSubmitMode');
           if (mode) mode.textContent = state.canDirect ? 'النشر المباشر' : 'بانتظار مراجعة الناشر';
           var hint = $('trSubmitHint');
-          if (hint && state.canDirect) {
+          if (!hint) return;
+          if (state.canDirect) {
             hint.textContent = 'أنت تملك صلاحية النشر المباشر: ما ترسله هنا يُنشر في الموقع فورًا بلا مراجعة ناشر.';
+          } else if (!state.translatorOf.length) {
+            hint.textContent = 'تُقبل الطلبات من المترجمين المسجّلين على الرواية. إن لم تكن مسجّلًا عليها سترفض القاعدة الطلب وتظهر لك رسالتها.';
           }
+        })();
+        (function () {
           var b = $('trSubmit');
           if (b) b.textContent = state.canDirect ? 'نشر مباشر' : 'إرسال للمراجعة';
           var body = $('trBody');
@@ -401,7 +423,7 @@
           var t = $('trChapterTitle');
           if (t) t.addEventListener('input', updateCount);
           $('trSubmit').addEventListener('click', submit);
-        }
+        })();
         if (state.publisherOf.length) $('trQueueCard').hidden = false;
         return Promise.all([refreshMine(), refreshQueue()]);
       });
