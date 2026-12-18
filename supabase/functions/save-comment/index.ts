@@ -94,6 +94,13 @@ Deno.serve(async (req) => {
   const jwt = auth.replace(/^Bearer\s+/i, '').trim();
   if (!jwt) return fail(401, 'NO_SESSION', 'سجّل الدخول أولًا لتكتب تعليقًا.');
 
+  /* ---------- الجلسة أولًا: لا نستهلك تحقق Turnstile لطالب بلا جلسة ---------- */
+  const me = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${jwt}` },
+  });
+  if (!me.ok) return fail(401, 'BAD_SESSION', 'الجلسة غير صالحة. سجّل الدخول من جديد.');
+  const user = await me.json();
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -134,13 +141,6 @@ Deno.serve(async (req) => {
   if (verify.hostname && verify.hostname !== EXPECTED_HOST) {
     return fail(403, 'WRONG_HOST', 'التحقق جاء من نطاق غير معروف، ولم يُنشر التعليق.');
   }
-
-  /* ---------- الإدراج بجلسة المستخدم (RLS سارية) ---------- */
-  const me = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: ANON_KEY, Authorization: `Bearer ${jwt}` },
-  });
-  if (!me.ok) return fail(401, 'BAD_SESSION', 'الجلسة غير صالحة. سجّل الدخول من جديد.');
-  const user = await me.json();
 
   const flagged = await isFlagged(text);
   const row = {
