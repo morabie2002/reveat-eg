@@ -506,6 +506,30 @@
     $('novelEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /* النسبة في القاعدة: نستبدل صفوف هذه الرواية بما يقوله سجلّها الآن،
+     لأن إشعارات التعليقات تُقرأ من novel_attributions لا من ملفات المحتوى. */
+  function syncAttribution(slug, meta) {
+    if (!window.Auth || !window.Auth.client) return;
+    var rows = [];
+    if (meta.publisher_id) rows.push({ novel_slug: slug, user_id: meta.publisher_id, role: 'publisher' });
+    if (meta.translator_id) rows.push({ novel_slug: slug, user_id: meta.translator_id, role: 'translator' });
+    (meta.contributors || []).forEach(function (c) {
+      if (!c || !c.user_id) return;
+      rows.push({ novel_slug: slug, user_id: c.user_id, role: c.role === 'publisher' ? 'co_publisher' : 'co_translator' });
+    });
+    window.Auth.client().then(function (c) {
+      return c.from('novel_attributions').delete().eq('novel_slug', slug).then(function (d) {
+        if (d.error) throw d.error;
+        if (!rows.length) return null;
+        return c.from('novel_attributions').insert(rows);
+      });
+    }).then(function (r) {
+      if (r && r.error) setStatus('novelStatus', 'حُفظت الرواية، لكن نسبة الحسابات لم تُكتب: ' + r.error.message, 'err');
+    }).catch(function (err) {
+      setStatus('novelStatus', 'حُفظت الرواية، لكن نسبة الحسابات لم تُكتب: ' + err.message, 'err');
+    });
+  }
+
   function saveNovel() {
     var n = state.current;
     if (!n) return;
@@ -531,6 +555,7 @@
       'تحديث بيانات الرواية: ' + n.slug, n.sha)
       .then(function (res) {
         n.meta = meta; n.sha = res.content.sha;
+        syncAttribution(n.slug, meta);
         renderNovels();
         setStatus('novelStatus', 'تم الحفظ في GitHub. النشر التلقائي يبدأ الآن.', 'ok');
       })

@@ -74,7 +74,7 @@
 
   /* النشر يمر عبر دالة الخادم: تتحقق من Turnstile ثم تُدرج بجلسة المستخدم.
      RLS ومشغّل الحد الزمني ومرشّح الكلمات تبقى في المسار. */
-  function submit(slug, scope, chapterId, body, userId) {
+  function submit(slug, scope, chapterId, body, userId, parentId) {
     if (!userId) return Promise.reject(new Error('سجّل الدخول أولًا.'));
     var cfg = window.SUPABASE_CONFIG || {};
     var url = cfg.url ? String(cfg.url).replace(/\/$/, '') + '/functions/v1/save-comment' : '';
@@ -95,6 +95,7 @@
           scope: scope,
           chapter_id: String(chapterId),
           body: body,
+          parent_id: parentId || null,
           turnstile_token: token
         })
       });
@@ -125,7 +126,7 @@
   }
 
   function render(box, rows, slug, scope, chapterId, session, label, placeholder) {
-    var items = rows.map(function (r) {
+    function itemHtml(r) {
       var a = r.author || {};
       var name = a.display_name || (r.profiles && r.profiles.display_name) || 'قارئ';
       var initial = name.trim().charAt(0).toUpperCase() || '؟';
@@ -134,14 +135,30 @@
         : '<span class="comment-avatar comment-avatar-fallback">' + esc(initial) + '</span>';
       var roleChip = a.role_label ? '<span class="comment-role">' + esc(a.role_label) + '</span>' : '';
       var badgeChip = a.badge ? '<span class="comment-badge">' + esc(a.badge) + '</span>' : '';
-      return '<li class="comment"><div class="comment-head">' + avatar +
+      return '<li class="comment" id="comment-' + esc(r.id) + '"><div class="comment-head">' + avatar +
         '<div class="comment-who">' + (r.user_id
           ? '<a class="comment-name" href="user.html?u=' + encodeURIComponent(r.user_id) + '">' + esc(name) + '</a>'
           : '<span class="comment-name">' + esc(name) + '</span>') + roleChip + badgeChip + '</div>' +
         '<span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
         '<p class="comment-body">' + esc(r.body) + '</p>' +
         '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
+        (session ? '<button class="comment-reply" type="button" data-reply="' + esc(r.id) + '" data-name="' + esc(name) + '">ردّ</button>' : '') +
         (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') + '</div></li>';
+    }
+
+    var byParent = {};
+    var tops = [];
+    rows.forEach(function (r) {
+      if (r.parent_id) {
+        (byParent[r.parent_id] = byParent[r.parent_id] || []).push(r);
+      } else { tops.push(r); }
+    });
+    var items = tops.map(function (r) {
+      var kids = byParent[r.id] || [];
+      var nested = kids.length
+        ? '<ul class="comment-replies">' + kids.map(function (k) { return itemHtml(k); }).join('') + '</ul>'
+        : '';
+      return itemHtml(r).replace(/<\/li>$/, nested + '</li>');
     }).join('');
 
     var count = rows.length;
@@ -159,7 +176,21 @@
         : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
     if (session && window.TurnstileGate) window.TurnstileGate.mount('commentTurnstile');
+    focusFromHash();
 
+  }
+
+  /* رابط التنبيه ينتهي بـ #comment-<id>: نمرّ إلى التعليق ونبرزه */
+  function focusFromHash() {
+    var m = /^#comment-(.+)$/.exec(location.hash || '');
+    if (!m) return;
+    var el = document.getElementById('comment-' + m[1]);
+    if (!el) return;
+    setTimeout(function () {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('is-target');
+      setTimeout(function () { el.classList.remove('is-target'); }, 4000);
+    }, 300);
   }
 
   var EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
@@ -241,6 +272,36 @@
   }
 
 
+  /* الردّ: زر على كل تعليق يضع النموذج في وضع «ردّ على فلان»، ويُرسل مع parent_id */
+  var replyTo = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-reply]');
+    if (!b) return;
+    e.preventDefault();
+    replyTo = { id: b.getAttribute('data-reply'), name: b.getAttribute('data-name') || '' };
+    var form = document.getElementById('commentForm');
+    if (!form) return;
+    var bar = document.getElementById('replyBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'replyBar';
+      bar.className = 'reply-bar';
+      form.insertBefore(bar, form.firstChild);
+    }
+    bar.innerHTML = 'ردّ على <strong>' + esc(replyTo.name) + '</strong> ' +
+      '<button type="button" class="link-btn" id="replyCancel">إلغاء</button>';
+    bar.hidden = false;
+    var ta = document.getElementById('commentBody');
+    if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('#replyCancel')) return;
+    replyTo = null;
+    var bar = document.getElementById('replyBar');
+    if (bar) bar.hidden = true;
+  });
+
   /* ---------- إرسال التعليق (مستمع مفوَّض واحد) ---------- */
   document.addEventListener('submit', function (e) {
     var form = e.target;
@@ -259,7 +320,7 @@
     var ds = box.dataset;
     (window.Auth && window.Auth.getSession ? window.Auth.getSession() : Promise.resolve(null))
       .then(function (session) {
-        return submit(ds.slug, ds.scope, ds.chapterId, body, session && session.user ? session.user.id : null);
+        return submit(ds.slug, ds.scope, ds.chapterId, body, session && session.user ? session.user.id : null, replyTo && replyTo.id);
       })
       .then(function (row) {
         var pending = row && row.status === 'pending';
@@ -268,6 +329,9 @@
           ? 'تعليقك في قائمة المراجعة لأنه يحتوي على كلمات قد تكون غير مناسبة.'
           : 'نُشر تعليقك.';
         if (textarea) textarea.value = '';
+        replyTo = null;
+        var rb = document.getElementById('replyBar');
+        if (rb) rb.hidden = true;
         if (window.TurnstileGate) window.TurnstileGate.reset('commentTurnstile');
         if (!pending) setTimeout(function () { window.location.reload(); }, 700);
       })
