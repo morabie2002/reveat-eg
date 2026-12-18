@@ -278,6 +278,12 @@
       if (!session) return;
       window.Auth.client().then(function (c) {
         state.client = c;
+        /* نقرأ الملف من القاعدة قبل الرسم: ما يمرّره المتصل قد يكون نسخة قديمة،
+           فتظهر الحروف الأولى بدل الصورة رغم أن الصورة موجودة. */
+        return window.Auth.getProfile().then(function (fresh) {
+          if (fresh) state.profile = fresh;
+        }).catch(function () {});
+      }).then(function () {
         paintIdentity();
         bind();
         loadReads().catch(function (e) {
