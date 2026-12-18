@@ -122,6 +122,9 @@
       return;
     }
     setStatus('avatarStatus', 'جارٍ الرفع…');
+    /* نلتقط الرابط القديم قبل الرفع: تحديث الجلسة بعد الحفظ يجعل
+       state.profile يشير إلى الصورة الجديدة، فلا تُحذف القديمة أبدًا. */
+    var previousUrl = (state.profile && state.profile.avatar_url) || '';
     var uid = state.session.user.id;
     var ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
     var path = uid + '/avatar-' + Date.now() + '.' + ext;
@@ -138,7 +141,7 @@
         if (out.r && out.r.error) throw new Error(out.r.error.message);
         /* الصورة القديمة تُحذف بعد نجاح الجديدة: المخزن يسمح للمستخدم
            بحذف كائناته في مجلده، فلا تتراكم صورة لكل تغيير. */
-        var oldUrl = (state.profile && state.profile.avatar_url) || '';
+        var oldUrl = previousUrl;
         var mark = '/storage/v1/object/public/avatars/';
         if (oldUrl && oldUrl.indexOf(mark) > -1) {
           var oldPath = decodeURIComponent(oldUrl.split(mark)[1] || '');
