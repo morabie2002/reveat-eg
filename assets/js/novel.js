@@ -112,6 +112,7 @@
           '</div>' +
           '<div class="novel-actions">' +
             '<a class="btn btn-primary" href="' + startHref + '">' + startLabel + '</a>' +
+            '<button class="btn btn-ghost fav-btn" id="favBtn" type="button" aria-pressed="false">أضف إلى المفضّلة</button>' +
             '<a class="btn btn-ghost" href="' + App.chapterUrl(novel.slug, last.id) + '">أحدث فصل</a>' +
           '</div>' +
         '</div>' +
@@ -137,6 +138,43 @@
       tmp.innerHTML = chaptersMarkup(novel, (App.getProgress(novel.slug) || {}).chapterId || null);
       old.forEach(function (n) { n.remove(); });
       while (tmp.firstChild) head.parentNode.insertBefore(tmp.firstChild, btn.closest('.chapters-head').nextSibling);
+    });
+  }
+
+  /* المفضّلة: زر واحد يبدّل الحالة، والقاعدة تفرض ملكية الصف */
+  function initFavourite(slug) {
+    var btn = document.getElementById('favBtn');
+    if (!btn || !window.Auth || !window.Auth.configured()) return;
+    var on = false;
+    function paint() {
+      btn.textContent = on ? 'في المفضّلة ✓' : 'أضف إلى المفضّلة';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    window.Auth.getSession().then(function (s) {
+      if (!s) { btn.textContent = 'سجّل الدخول للمفضّلة'; return; }
+      return window.Auth.client().then(function (c) {
+        return c.from('novel_favourites').select('novel_slug').eq('user_id', s.user.id).eq('novel_slug', slug).maybeSingle()
+          .then(function (r) { on = !!(r.data); paint(); });
+      });
+    }).catch(function () {});
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (btn.dataset.busy) return;
+      window.Auth.getSession().then(function (s) {
+        if (!s) { location.href = 'account.html'; return; }
+        btn.dataset.busy = '1';
+        return window.Auth.client().then(function (c) {
+          var q = on
+            ? c.from('novel_favourites').delete().eq('user_id', s.user.id).eq('novel_slug', slug)
+            : c.from('novel_favourites').insert({ user_id: s.user.id, novel_slug: slug });
+          return q.then(function (r) {
+            delete btn.dataset.busy;
+            if (r.error) { btn.textContent = 'تعذّر الحفظ'; return; }
+            on = !on; paint();
+          });
+        });
+      }).catch(function () { delete btn.dataset.busy; });
     });
   }
 
@@ -171,6 +209,7 @@
     }
     render(lib, novel);
     bindOrderToggle(novel);
+    initFavourite(novel.slug);
     mountNovelComments(novel.slug);
   }).catch(function (err) {
     document.getElementById('novelPage').innerHTML =
