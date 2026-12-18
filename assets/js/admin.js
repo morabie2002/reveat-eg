@@ -1116,7 +1116,7 @@
   var TAB_NEEDS = {
     content: 'content',
     stats: 'stats.view',
-    mods: 'staff',
+    mods: 'owner',
     comments: 'comments.moderate',
     grants: 'staff',
     reports: 'staff',
@@ -1137,6 +1137,8 @@
   function canUseTab(tab) {
     var need = TAB_NEEDS[tab] || 'staff';
     if (need === 'any') return true;
+    /* إدارة المشرفين والصلاحيات للمالك وحده: admin_set_access ترفض غيره */
+    if (need === 'owner') return (authState.profile && authState.profile.role) === 'owner';
     if (need === 'staff') return isStaffRole();
     if (need === 'content') return canEditContent || isStaffRole();
     return hasPerm(need);
