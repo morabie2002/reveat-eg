@@ -48,6 +48,38 @@
         : '<p class="hint">لم يضع المالك طرق دفع لهذا النطاق بعد.</p>');
   }
 
+  /* المتصدرون لهذا النطاق: أسماء وأرقام نجوم فقط، ولا مبالغ */
+  function paintBoards() {
+    var box = $('sfBoards');
+    if (!box) return;
+    var jobs = [{ scope: 'novel', label: 'داعمو هذه الرواية' }];
+    if (state.novel && state.novel.translator_id) jobs.push({ scope: 'translator', label: 'داعمو المترجم' });
+    jobs.push({ scope: 'chapter', label: state.chapterId ? 'داعمو هذا الفصل' : 'داعمو فصول هذه الرواية', chapter: state.chapterId || null });
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    Promise.all(jobs.map(function (j) {
+      var args = { slug: state.novel.slug, scope: j.scope };
+      if (j.chapter) args.chapter_id = j.chapter;
+      return state.client.rpc('support_leaderboard_novel_scope', args)
+        .then(function (r) { return { job: j, rows: (r.error ? null : (r.data || [])) }; })
+        .catch(function () { return { job: j, rows: null }; });
+    })).then(function (out) {
+      var html = '';
+      out.forEach(function (o) {
+        html += '<div class="sup-board"><h3>' + esc(o.job.label) + '</h3>';
+        if (!o.rows || !o.rows.length) {
+          html += '<p class="hint">لا داعمين بعد.</p>';
+        } else {
+          html += '<ul class="hist-list">' + o.rows.slice(0, 10).map(function (x) {
+            return '<li><span class="hist-main">' + esc(x.display_name || 'داعم') + '</span>' +
+              '<span class="hist-meta">' + esc(x.total_stars) + ' نجمة</span></li>';
+          }).join('') + '</ul>';
+        }
+        html += '</div>';
+      });
+      box.innerHTML = html;
+    });
+  }
+
   function paintClaims() {
     var box = $('sfMine');
     if (!box) return;
@@ -128,6 +160,7 @@
     loadLinks(paintLinks);
     paintScopeFields();
     paintClaims();
+    if (state.novel && state.client) paintBoards();
   }
 
   function open() {

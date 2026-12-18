@@ -1370,3 +1370,7 @@ html[data-protect="on"] [contenteditable="true"] {
 .pay-name { font-size:13.5px; font-weight:500; }
 .pay-value { font-size:13px; color:var(--muted); direction:ltr; }
 .pay-method .btn { padding:4px 10px; font-size:12.5px; }
+
+/* قوائم المتصدرين داخل لوحة الدعم */
+.sup-board { margin-top: 14px; }
+.sup-board h3 { font-size: 14px; margin: 0 0 6px; }
