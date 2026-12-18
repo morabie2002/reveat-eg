@@ -192,6 +192,8 @@
       if (!session) { box.hidden = true; return; }
       box.hidden = false;
       explain();
+      /* الأجهزة تظهر حتى لو كان المتصفح يمنع التنبيهات: الصفوف محفوظة في القاعدة */
+      renderDevices(null);
       if (isIOS() && !isStandalone()) return;
       if (!supported()) {
         paint('none', 'هذا المتصفح لا يدعم تنبيهات الويب.');
