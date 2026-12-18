@@ -289,6 +289,40 @@
     return (j && j.error) || ('فشل الطلب (' + status + ')');
   }
 
+  /* حذف الحساب: الدالة تحذف صاحب الجلسة نفسه فقط، بمفتاح الخدمة،
+     لأن المتصفح لا يستطيع حذف مستخدم من Auth. */
+  function deleteAccount() {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var base = String(cfg.url || '').replace(/\/$/, '');
+    return freshSession().then(function (sess) {
+      if (!sess || !sess.access_token) throw new Error('سجّل الدخول أولًا.');
+      return fetch(base + '/functions/v1/delete-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + sess.access_token
+        },
+        body: '{}'
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        return { status: r.status, j: j };
+      });
+    }).then(function (out) {
+      var j = out.j || {};
+      if (out.status >= 200 && out.status < 300 && j.ok === true) return j;
+      var msg = j.code === 'OWNER_PROTECTED'
+        ? 'حساب المالك لا يُحذف من هنا.'
+        : (j.code === 'NO_SECRET' ? 'خدمة الحذف غير مهيأة الآن. أبلغ المالك.' : (j.error || ('تعذّر الحذف (' + out.status + ')')));
+      var err = new Error(msg);
+      err.code = j.code;
+      throw err;
+    });
+  }
+
   function signUp(email, password, displayName, captchaToken) {
     return loadClient().then(function (c) {
       var options = { data: { display_name: displayName || '' }, emailRedirectTo: accountUrl() };
@@ -316,6 +350,7 @@
     role: role,
     setAccess: setAccess,
     setUserStatus: setUserStatus,
+    deleteAccount: deleteAccount,
     authError: authError,
     listProfiles: listProfiles,
     session: function () { return session; },

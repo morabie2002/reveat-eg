@@ -188,6 +188,22 @@
         <p class="hint" id="mailHint"></p>
       </div>
 
+      <div class="profile-block danger-block">
+        <h2>حذف الحساب</h2>
+        <p class="hint">الحذف نهائي ولا يمكن التراجع عنه: يُمحى ملفك واسمك الظاهر وصورتك وسجل قراءتك وتعليقاتك وألقابك وشاراتك.</p>
+        <div id="deleteAccountConfirm" hidden>
+          <label class="check-line"><input type="checkbox" id="deleteAccountAck"> أفهم أن هذا لا يمكن التراجع عنه.</label>
+          <div class="auth-actions">
+            <button class="btn btn-danger" id="deleteAccountFinal" type="button" disabled>احذف حسابي نهائيًا</button>
+            <button class="btn btn-ghost" id="deleteAccountCancel" type="button">إلغاء</button>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="btn btn-danger" id="deleteAccountBtn" type="button">حذف حسابي</button>
+          <span class="status" id="deleteAccountStatus"></span>
+        </div>
+      </div>
+
       <div class="profile-block">
         <div class="auth-actions">
           <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>

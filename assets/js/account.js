@@ -394,6 +394,47 @@
         });
     });
 
+    /* حذف الحساب: خطوتان، ولا يُفعّل الزر النهائي قبل الإقرار */
+    var delBtn = $('deleteAccountBtn');
+    var delBox = $('deleteAccountConfirm');
+    var delAck = $('deleteAccountAck');
+    var delFinal = $('deleteAccountFinal');
+    if (delBtn && delBox && delAck && delFinal) {
+      delBtn.addEventListener('click', function () {
+        delBox.hidden = false;
+        delAck.checked = false;
+        delFinal.disabled = true;
+        delBtn.disabled = true;
+        setStatus('deleteAccountStatus', 'اقرأ التحذير وأكّد الحذف.');
+      });
+      delAck.addEventListener('change', function () {
+        delFinal.disabled = !delAck.checked;
+      });
+      $('deleteAccountCancel').addEventListener('click', function () {
+        delBox.hidden = true;
+        delBtn.disabled = false;
+        setStatus('deleteAccountStatus', '');
+      });
+      delFinal.addEventListener('click', function () {
+        if (!delAck.checked) return;
+        delFinal.disabled = true;
+        setStatus('deleteAccountStatus', 'جارٍ حذف الحساب…');
+        window.Auth.deleteAccount().then(function (r) {
+          setStatus('deleteAccountStatus',
+            r && r.clear_failed && r.clear_failed.length
+              ? 'حُذف الحساب، مع ملاحظات: ' + r.clear_failed.join(', ')
+              : 'حُذف الحساب نهائيًا. شكرًا لقراءتك.', 'ok');
+          window.Auth.signOut().then(function () {
+            if (window.AuthUI) window.AuthUI.refresh();
+            setTimeout(function () { location.href = 'index.html'; }, 2500);
+          });
+        }).catch(function (err) {
+          delFinal.disabled = false;
+          setStatus('deleteAccountStatus', 'لم يُحذف الحساب: ' + err.message, 'err');
+        });
+      });
+    }
+
     $('signOutBtn').addEventListener('click', function () {
       setStatus('accountStatus', 'جارٍ الخروج…');
       window.Auth.signOut().then(function () {
