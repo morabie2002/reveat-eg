@@ -229,12 +229,36 @@
     captcha('tsPassword', 'passwordStatus').then(function (tok) {
     if (tok === null) return;
     setStatus('passwordStatus', 'جارٍ التغيير…');
-    state.client.auth.updateUser({ password: pw }, tok ? { captchaToken: tok } : undefined).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+    /* نداء مباشر إلى GoTrue بدل عميل supabase-js: هذا الأخير قد يعلق
+       بعد التنقّل داخل الموقع، فيبقى الزر على «جارٍ التغيير…» بلا نهاية. */
+    var cfg = window.SUPABASE_CONFIG || {};
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 15000);
+    fetch(String(cfg.url).replace(/\/$/, '') + '/auth/v1/user', {
+      method: 'PUT',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey || '',
+        Authorization: 'Bearer ' + (state.session && state.session.access_token ? state.session.access_token : '')
+      },
+      body: JSON.stringify({ password: pw, gotrue_meta_security: tok ? { captcha_token: tok } : undefined })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = {}; }
+        if (!r.ok) throw new Error(j.msg || j.message || ('HTTP ' + r.status));
+        return j;
+      });
+    }).then(function () {
+      clearTimeout(timer);
       $('newPassword').value = '';
       setStatus('passwordStatus', 'تم تغيير كلمة المرور، وأُرسلت رسالة تنبيه إلى بريدك.', 'ok');
       resetCaptcha('tsPassword');
-    }).catch(function (err) { setStatus('passwordStatus', 'تعذّر: ' + err.message, 'err'); });
+    }).catch(function (err) {
+      clearTimeout(timer);
+      setStatus('passwordStatus', 'تعذّر: ' + (err && err.name === 'AbortError' ? 'انتهت المهلة، أعد المحاولة.' : err.message), 'err');
+    });
     });
   }
 
