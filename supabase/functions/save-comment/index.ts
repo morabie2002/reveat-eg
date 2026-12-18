@@ -2,8 +2,11 @@
    save-comment — نشر تعليق بعد التحقق من Turnstile على الخادم
    ------------------------------------------------------------
    - الرمز يُتحقق منه مع Cloudflare siteverify (استخدام واحد).
-   - الإدراج بجلسة المستخدم نفسه (Authorization) فلا تُتجاوز RLS،
-     ويبقى التعليق منسوبًا لصاحبه. لا مفتاح خدمة هنا.
+   - الإدراج بمفتاح الخدمة، لأن القاعدة صارت تفرض status=pending على أي
+     إدراج من العميل، فالتعليق النظيف كان يُحفظ قيد المراجعة بلا سبب.
+     مع مفتاح الخدمة تتجاوز الكتابة RLS، فتصبح هذه الدالة هي البوابة
+     الوحيدة: فحص الجلسة وTurnstile قبلها، وuser_id من /auth/v1/user
+     بجلسة صاحب التعليق نفسه لا من جسم الطلب أبدًا.
    - مشغّل الحد الزمني في القاعدة ومرشّح الكلمات يبقيان في المسار:
      المرشّح يقرّر approved/pending، والقاعدة تفرض 30 ثانية/20 يوميًا.
    ============================================================ */
@@ -11,6 +14,7 @@
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const TS_SECRET = Deno.env.get('TURNSTILE_SECRET') || '';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const WORDS_URL = 'https://raw.githubusercontent.com/morabie2002/reveat-eg/main/content/moderation/words.json';
 const EXPECTED_HOST = 'morabie2002.github.io';
 
@@ -75,6 +79,11 @@ async function isFlagged(body: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return fail(405, 'METHOD', 'استخدم POST فقط.');
+
+  if (!SERVICE_KEY) {
+    return fail(500, 'NO_SECRET',
+      'مفتاح الخدمة غير متاح في أسرار الدالة، لذلك لا يمكن نشر أي تعليق. أبلغ المالك.');
+  }
 
   if (!TS_SECRET) {
     return fail(500, 'NO_SECRET',
@@ -146,8 +155,10 @@ Deno.serve(async (req) => {
   const ins = await fetch(`${SUPABASE_URL}/rest/v1/comments`, {
     method: 'POST',
     headers: {
-      apikey: ANON_KEY,
-      Authorization: `Bearer ${jwt}`,
+      /* مفتاح الخدمة هنا فقط: بعد فحص الجلسة وTurnstile، وuser_id مأخوذ
+         من /auth/v1/user بجلسة المستخدم نفسه. */
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
     },
