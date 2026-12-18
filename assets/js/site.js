@@ -232,7 +232,7 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    window.addEventListener('load', function () {
+    var run = function () {
       /* المسار من ملف السكربت نفسه، فيعمل على جذر النطاق وعلى مجلد المستودع معًا،
          ولا يصبح /account/sw.js بعد الانتقال إلى روابط المجلدات. */
       var swUrl = SITE_ROOT + 'sw.js';
@@ -248,13 +248,16 @@
         /* فحص سريع للتحديث عند كل تحميل، فلا يبقى أحد على نسخة قديمة */
         setTimeout(function () { reg.update().catch(function () {}); }, 1500);
       }).catch(function () { /* الموقع يعمل بدونه */ });
+    };
+    /* إن كان الحدث load قد وقع قبلنا (سكربت متأخر أو تنقّل داخلي) لا ننتظره أبدًا */
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run, { once: true });
 
-      var reloading = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (reloading) return;
-        reloading = true;
-        location.reload();
-      });
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
     });
   }
 
