@@ -1204,6 +1204,18 @@
     return hasPerm(need);
   }
 
+  /* صفحة الترجمة ليست تبويبًا إداريًا: بابها مفتوح للمترجم بلا أي صلاحية،
+     فنعرض لها رابطًا في شريط اللوحة لمن له صفة مترجم أو ناشر على رواية. */
+  function gateTranslateTab(session) {
+    var tab = document.getElementById('translateTab');
+    if (!tab || !session || !window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) {
+      return c.from('novel_attributions').select('role').eq('user_id', session.user.id).limit(1);
+    }).then(function (r) {
+      if (!r.error && (r.data || []).length) tab.hidden = false;
+    }).catch(function () {});
+  }
+
   function applyTabVisibility() {
     var tabs = document.querySelectorAll('.admin-tab');
     var firstShown = null;
@@ -1269,6 +1281,7 @@
 
   function enterPanel(mode) {
     $('authGate').hidden = true;
+    gateTranslateTab(authState.session);
     document.querySelector('.admin-tabs').hidden = false;
     document.querySelectorAll('.tab-panel').forEach(function (p) {
       p.hidden = p.id !== 'tab-content';
