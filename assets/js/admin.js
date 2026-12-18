@@ -1120,7 +1120,7 @@
     comments: 'comments.moderate',
     grants: 'staff',
     reports: 'staff',
-    requests: 'submissions.review',
+    requests: ['submissions.review', 'submissions.delete'],
     donations: 'owner',
     account: 'any'
   };
@@ -1133,6 +1133,7 @@
   function hasPerm(key) {
     if (isStaffRole()) return true;
     var perms = (authState.profile && authState.profile.permissions) || [];
+    if (Array.isArray(key)) return key.some(function (k) { return perms.indexOf(k) > -1; });
     return perms.indexOf(key) > -1;
   }
 
