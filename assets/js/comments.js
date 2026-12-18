@@ -147,19 +147,30 @@
     }
 
     var byParent = {};
-    var tops = [];
     rows.forEach(function (r) {
-      if (r.parent_id) {
-        (byParent[r.parent_id] = byParent[r.parent_id] || []).push(r);
-      } else { tops.push(r); }
+      var key = r.parent_id || 'root';
+      (byParent[key] = byParent[key] || []).push(r);
     });
-    var items = tops.map(function (r) {
-      var kids = byParent[r.id] || [];
-      var nested = kids.length
-        ? '<ul class="comment-replies">' + kids.map(function (k) { return itemHtml(k); }).join('') + '</ul>'
-        : '';
-      return itemHtml(r).replace(/<\/li>$/, nested + '</li>');
-    }).join('');
+    /* شجرة بلا حد للعمق: كل تعليق يجيب الذي فوقه، وكل عقدة تُطوى وتعرض عدد المخفي */
+    function renderTree(parentId, depth) {
+      var kids = byParent[parentId] || [];
+      if (!kids.length) return '';
+      var level = depth + 1;
+      return kids.map(function (r) {
+        var sub = renderTree(r.id, level);
+        var count = (byParent[r.id] || []).length;
+        var head = itemHtml(r);
+        var toggle = count
+          ? '<button class="comment-toggle" type="button" data-toggle="' + esc(r.id) + '" aria-expanded="true">' +
+            'إخفاء الردود (' + count + ')</button>'
+          : '';
+        var nested = sub
+          ? '<ul class="comment-replies depth-' + Math.min(level, 4) + '" data-children="' + esc(r.id) + '">' + sub + '</ul>'
+          : '';
+        return head.replace(/<\/li>$/, toggle + nested + '</li>');
+      }).join('');
+    }
+    var items = renderTree('root', 0);
 
     var count = rows.length;
     box.innerHTML =
@@ -271,6 +282,21 @@
     });
   }
 
+
+  /* طيّ الردود: يخفي كل ما تحت العقدة، ويعرض العدد المخفي */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-toggle]');
+    if (!b) return;
+    e.preventDefault();
+    var li = b.closest('.comment');
+    var kids = li && li.querySelector(':scope > .comment-replies');
+    if (!kids) return;
+    var hidden = kids.hidden;
+    kids.hidden = !hidden;
+    var n = kids.querySelectorAll(':scope > .comment').length;
+    b.setAttribute('aria-expanded', String(hidden));
+    b.textContent = hidden ? 'إخفاء الردود (' + n + ')' : 'عرض الردود المخفية (' + n + ')';
+  });
 
   /* الردّ: زر على كل تعليق يضع النموذج في وضع «ردّ على فلان»، ويُرسل مع parent_id */
   var replyTo = null;

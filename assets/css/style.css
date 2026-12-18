@@ -1374,3 +1374,11 @@ html[data-protect="on"] [contenteditable="true"] {
 /* قوائم المتصدرين داخل لوحة الدعم */
 .sup-board { margin-top: 14px; }
 .sup-board h3 { font-size: 14px; margin: 0 0 6px; }
+
+/* شجرة الردود: عمق بلا حد، والمسافة البصرية تتوقف بعد أربعة مستويات */
+.comment-toggle { background:none; border:0; padding:4px 0 0; font:inherit; font-size:12.5px; color:var(--accent); cursor:pointer; }
+.comment-replies.depth-4 { margin-inline-start: 0; border-inline-start-style: dashed; }
+@media (max-width: 640px) {
+  .comment-replies { padding-inline-start: 10px; }
+  .comment-replies.depth-3, .comment-replies.depth-4 { padding-inline-start: 0; border-inline-start-width: 1px; }
+}
