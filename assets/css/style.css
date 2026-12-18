@@ -1237,3 +1237,22 @@ html[data-protect="on"] [contenteditable="true"] {
 .hero-title-link { color: inherit; text-decoration: none; }
 .hero-title-link:hover, .hero-title-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 .comments-loading { color: var(--muted); font-size: 14px; padding: 8px 0; }
+
+/* ---------- قائمة الحساب في الترويسة ---------- */
+.profile-menu { position: relative; display: inline-flex; }
+.profile-menu[hidden] { display: none; }
+.profile-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; display: block; }
+.profile-btn { padding: 0; overflow: hidden; }
+.profile-dropdown {
+  position: absolute; top: calc(100% + 8px); inset-inline-start: 0; z-index: 70;
+  min-width: 190px; padding: 6px; border-radius: 14px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.profile-dropdown[hidden] { display: none; }
+.profile-dropdown a {
+  padding: 10px 12px; border-radius: 10px; color: var(--text);
+  text-decoration: none; font-size: 14px; white-space: nowrap;
+}
+.profile-dropdown a:hover, .profile-dropdown a:focus-visible { background: var(--surface); }

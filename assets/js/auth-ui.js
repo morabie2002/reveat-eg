@@ -22,6 +22,34 @@
     } catch (e) {}
   }
 
+  /* صورة المستخدم في الترويسة، والحرف بديلًا فقط عند غياب الصورة */
+  function paintAvatar(el, profile, session) {
+    var img = el.querySelector('#profileMenuImg') || el.querySelector('img');
+    var init = el.querySelector('[data-profile-initial]');
+    var url = profile && profile.avatar_url;
+    if (init) init.textContent = initialOf(profile, session);
+    if (img) {
+      if (url) { img.src = url; img.hidden = false; if (init) init.hidden = true; }
+      else { img.hidden = true; img.removeAttribute('src'); if (init) init.hidden = false; }
+    }
+  }
+
+  /* عنصر «لوحة الإدارة» يظهر فقط لمن تسمح له القاعدة فعلًا */
+  function gateAdminItem(profile) {
+    var items = all('[data-menu-admin]');
+    if (!items.length) return;
+    var role = (profile && profile.role) || '';
+    var staff = role === 'owner' || role === 'admin' || role === 'moderator';
+    var show = staff;
+    function set(v) { items.forEach(function (a) { a.hidden = !v; }); }
+    if (staff) { set(true); return; }
+    set(false);
+    if (!window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) { return c.rpc('can_edit_content'); })
+      .then(function (r) { if (!r.error && r.data === true) set(true); })
+      .catch(function () {});
+  }
+
   function apply(session, profile) {
     var signedIn = !!session;
     var initial = signedIn ? initialOf(profile, session) : '';
@@ -32,10 +60,31 @@
     });
     all('[data-auth="profile"]').forEach(function (el) {
       el.hidden = !signedIn;
-      var init = el.querySelector('[data-profile-initial]');
-      if (init && signedIn) init.textContent = initialOf(profile, session);
+      if (signedIn) paintAvatar(el, profile, session);
     });
+    if (signedIn) gateAdminItem(profile);
     document.documentElement.dataset.authState = signedIn ? 'in' : 'out';
+  }
+
+  /* القائمة المنسدلة: تُفتح بالنقر، تُغلق بنقرة خارجها أو بمفتاح Escape */
+  function initMenu() {
+    var btn = document.getElementById('profileMenuBtn');
+    var menu = document.getElementById('profileDropdown');
+    if (!btn || !menu) return;
+    function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', function (e) {
+      if (menu.hidden) return;
+      if (menu.contains(e.target) || btn.contains(e.target)) return;
+      close();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    window.addEventListener('scroll', close, { passive: true });
   }
 
   function start() {
@@ -63,8 +112,9 @@
   window.AuthUI = { refresh: start };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', function () { initMenu(); start(); });
   } else {
+    initMenu();
     start();
   }
 })();
