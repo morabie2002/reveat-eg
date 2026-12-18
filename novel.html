@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=1e47a10c">
+<link rel="stylesheet" href="assets/css/style.css?v=9d5a44ff">
 </head>
 <body class="page-novel">
 
@@ -93,7 +93,7 @@
 <script src="assets/js/auth.js?v=2eb9e6fb"></script>
 <script src="assets/js/auth-ui.js?v=a3f1c25b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
-<script src="assets/js/support-flow.js?v=149be5e5"></script>
+<script src="assets/js/support-flow.js?v=2af24bd8"></script>
 <div class="support-sheet" id="supportSheet" hidden>
   <div class="support-sheet-inner">
     <div class="support-sheet-head">
@@ -113,6 +113,8 @@
     </div>
     <div id="sfClaimForm" hidden>
       <div class="req-fields">
+        <label>طريقة الدفع<select id="sfMethod"><option value="">اختر طريقة الدفع</option></select></label>
+        <label>رقم العملية أو المرجع<input type="text" id="sfRef" dir="ltr"></label>
         <label>المبلغ الذي دفعته<input type="number" id="sfAmount" min="0" step="0.01" dir="ltr"></label>
         <label>ملاحظة (اختياري)<textarea id="sfNote" rows="2"></textarea></label>
       </div>

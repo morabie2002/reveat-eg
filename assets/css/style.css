@@ -1363,3 +1363,10 @@ html[data-protect="on"] [contenteditable="true"] {
 .support-sheet-head { display:flex; align-items:center; justify-content:space-between; }
 .support-sheet-head h2 { margin:0; font-size:18px; }
 #sfClaimForm .req-fields { max-width:none; }
+
+/* ---------- طرق الدفع داخل لوحة الدعم ---------- */
+.pay-methods { display:flex; flex-direction:column; gap:10px; }
+.pay-method { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+.pay-name { font-size:13.5px; font-weight:500; }
+.pay-value { font-size:13px; color:var(--muted); direction:ltr; }
+.pay-method .btn { padding:4px 10px; font-size:12.5px; }

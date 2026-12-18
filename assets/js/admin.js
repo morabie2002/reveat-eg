@@ -2137,9 +2137,11 @@
   var donationsState = { row: null, available: null };
 
   function linksToText(list) {
-    return (list || []).map(function (l) { return (l.label || '') + ' | ' + (l.url || ''); }).join('\n');
+    return (list || []).map(function (l) { return (l.label || '') + ' | ' + (l.value || l.url || ''); }).join('\n');
   }
 
+  /* طرق الدفع: سطر لكل طريقة بالشكل «الاسم | القيمة».
+     القيمة قد تكون رابطًا أو رقمًا يُنسخ (محفظة، تحويل بنكي)، فلم نعد نرفض غير الروابط. */
   function textToLinks(text) {
     var out = [];
     String(text || '').split('\n').forEach(function (line) {
@@ -2147,10 +2149,11 @@
       if (!t) return;
       var i = t.indexOf('|');
       var label = i > -1 ? t.slice(0, i).trim() : '';
-      var url = (i > -1 ? t.slice(i + 1) : t).trim();
-      if (!url) return;
-      if (!/^https?:\/\//i.test(url) && !/^mailto:/i.test(url)) return;
-      out.push({ label: label || url, url: url });
+      var value = (i > -1 ? t.slice(i + 1) : t).trim();
+      if (!value) return;
+      var row = { label: label || value, value: value };
+      if (/^https?:\/\//i.test(value) || /^mailto:/i.test(value)) row.url = value;
+      out.push(row);
     });
     return out;
   }

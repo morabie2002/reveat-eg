@@ -31,11 +31,21 @@
       box.innerHTML = '<p class="hint">لا توجد روابط دعم منشورة لهذا النطاق بعد.</p>';
       return;
     }
-    var links = (row.links || []).filter(function (l) { return l && /^https?:\/\//i.test(l.url || ''); });
+    var methods = (row.links || []).filter(function (l) { return l && (l.value || l.url); });
+    state.methods = methods;
     box.innerHTML = (row.body ? '<p class="hint">' + esc(row.body) + '</p>' : '') +
-      (links.length ? '<div class="donation-links">' + links.map(function (l) {
-        return '<a class="btn btn-ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + esc(l.label || l.url) + '</a>';
-      }).join('') + '</div>' : '<p class="hint">لم يضع المالك روابط لهذا النطاق بعد.</p>');
+      (methods.length
+        ? '<div class="pay-methods">' + methods.map(function (l, i) {
+            var value = l.value || l.url;
+            var isUrl = /^https?:\/\//i.test(value);
+            return '<div class="pay-method">' +
+              '<span class="pay-name">' + esc(l.label || value) + '</span>' +
+              '<code class="pay-value" dir="ltr">' + esc(value) + '</code>' +
+              '<button class="btn btn-ghost" type="button" data-copy="' + i + '">نسخ</button>' +
+              (isUrl ? '<a class="btn btn-ghost" href="' + esc(value) + '" target="_blank" rel="noopener nofollow">فتح</a>' : '') +
+              '</div>';
+          }).join('') + '</div>'
+        : '<p class="hint">لم يضع المالك طرق دفع لهذا النطاق بعد.</p>');
   }
 
   function paintClaims() {
@@ -64,8 +74,20 @@
     var note = (($('sfNote') || {}).value || '').trim();
     if (!state.session) { st.className = 'status err'; st.textContent = 'سجّل الدخول أولًا لفتح مطالبة.'; return; }
     if (!amount || amount <= 0) { st.className = 'status err'; st.textContent = 'اكتب المبلغ الذي دفعته.'; return; }
-    var payload = { user_id: state.session.user.id, scope: state.scope, amount_claimed: amount, note: note || null };
+    var method = (($('sfMethod') || {}).value || '').trim();
+    var ref = (($('sfRef') || {}).value || '').trim();
+    var payload = {
+      user_id: state.session.user.id, scope: state.scope, amount_claimed: amount,
+      note: note || null, payment_method: method || null, transaction_ref: ref || null
+    };
     if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
+    var pay = $('sfMethod');
+    if (pay) {
+      pay.innerHTML = '<option value="">اختر طريقة الدفع</option>' + (state.methods || []).map(function (l) {
+        var v = l.label || l.value || l.url;
+        return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+      }).join('');
+    }
     if (state.scope === 'chapter') { payload.novel_slug = state.novel.slug; payload.chapter_id = state.chapterId; }
     if (state.scope === 'translator') payload.target_user_id = state.targetUserId || null;
     st.className = 'status'; st.textContent = 'جارٍ الإرسال…';
@@ -74,6 +96,8 @@
       st.className = 'status ok'; st.textContent = 'وصلت مطالبتك، وسيراجعها المالك.';
       if ($('sfAmount')) $('sfAmount').value = '';
       if ($('sfNote')) $('sfNote').value = '';
+      if ($('sfRef')) $('sfRef').value = '';
+      if ($('sfMethod')) $('sfMethod').value = '';
       paintClaims();
     });
   }
@@ -147,6 +171,23 @@
     if (pay) pay.addEventListener('click', function () {
       var f = $('sfClaimForm');
       if (f) f.hidden = !f.hidden;
+    });
+    var copyHost = $('sfLinks');
+    if (copyHost) copyHost.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-copy]');
+      if (!b) return;
+      var m = (state.methods || [])[parseInt(b.getAttribute('data-copy'), 10)];
+      if (!m) return;
+      var val = m.value || m.url;
+      var done = function () { b.textContent = 'نُسخ ✓'; setTimeout(function () { b.textContent = 'نسخ'; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(done).catch(function () { b.textContent = 'تعذّر النسخ'; });
+      } else {
+        var t = document.createElement('textarea');
+        t.value = val; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (err) { b.textContent = 'تعذّر النسخ'; }
+        document.body.removeChild(t);
+      }
     });
     var send = $('sfSubmit');
     if (send) send.addEventListener('click', submitClaim);
