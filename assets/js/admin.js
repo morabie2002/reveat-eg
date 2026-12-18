@@ -1174,6 +1174,7 @@
     reports: 'staff',
     requests: ['submissions.review', 'submissions.delete'],
     support: 'support.record',
+    boards: 'any',
     donations: 'owner',
     account: 'any'
   };
@@ -1233,6 +1234,7 @@
         if (t.dataset.tab === 'donations') { initScopePicker(); loadDonations(); }
         if (t.dataset.tab === 'requests') loadRequests();
         if (t.dataset.tab === 'support') loadSupport();
+        if (t.dataset.tab === 'boards') loadBoards();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -2695,5 +2697,41 @@
   document.addEventListener('DOMContentLoaded', function () {
     var t = document.querySelector('.admin-tab[data-tab="support"]');
     if (t) t.addEventListener('click', function () { pmInit(); });
+  });
+
+  /* ---------- المتصدرون ---------- */
+  var lbKind = 'readers';
+  var LB_META = {
+    readers: { fn: 'readers_leaderboard', metric: function (x) { return x.chapters_read + ' فصلًا قرأ · ' + x.novels_read + ' رواية'; } },
+    publishers: { fn: 'publishers_leaderboard', metric: function (x) { return x.readers + ' قارئ · ' + x.works + ' عمل'; } },
+    translators: { fn: 'translators_leaderboard', metric: function (x) { return x.readers + ' قارئ · ' + x.works + ' عمل'; } }
+  };
+
+  function loadBoards() {
+    if (!window.Auth || !window.Auth.client) return;
+    var box = $('lbList');
+    var meta = LB_META[lbKind];
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    window.Auth.client().then(function (c) { return c.rpc(meta.fn); }).then(function (r) {
+      if (r.error) { box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(r.error.message) + '</p>'; return; }
+      var rows = r.data || [];
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا بيانات بعد.</p>'; return; }
+      box.innerHTML = '<ul class="hist-list">' + rows.map(function (x, i) {
+        return '<li><span class="hist-main">' + (i + 1) + '. ' +
+          (x.user_id ? '<a href="../user/?u=' + encodeURIComponent(x.user_id) + '">' + esc(x.display_name || 'قارئ') + '</a>' : esc(x.display_name || 'قارئ')) +
+          '</span><span class="hist-meta">' + esc(meta.metric(x)) + '</span></li>';
+      }).join('') + '</ul>';
+    }).catch(function () { box.innerHTML = '<p class="hint">تعذّر التحميل.</p>'; });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var chips = document.querySelectorAll('[data-lb]');
+    chips.forEach(function (b) {
+      b.addEventListener('click', function () {
+        chips.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+        lbKind = b.dataset.lb;
+        loadBoards();
+      });
+    });
   });
 })();
