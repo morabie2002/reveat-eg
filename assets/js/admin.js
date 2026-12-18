@@ -1838,6 +1838,7 @@
           (link ? '<a class="btn btn-ghost" href="' + link + '" target="_blank" rel="noopener">افتح العنصر</a>' : '') +
           '<button class="btn btn-primary" data-ract="resolved" type="button">تم الحل</button>' +
           '<button class="btn btn-ghost" data-ract="dismissed" type="button">تجاهل</button>' +
+          '<button class="btn btn-ghost" data-rdel type="button">حذف</button>' +
           '<span class="status" data-row-status></span>' +
         '</div>' +
       '</div>';
@@ -1846,6 +1847,37 @@
   }
 
   function bindReports() {
+    /* الحذف نهائي: ضغطتان، والثانية هي التأكيد. القاعدة ترفض غير المالك/المدير/المشرف. */
+    document.querySelectorAll('#reportsList [data-rdel]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (reportState.busy) return;
+        var row = btn.closest('.report-row');
+        var st = row.querySelector('[data-row-status]');
+        if (btn.getAttribute('data-armed') !== '1') {
+          btn.setAttribute('data-armed', '1');
+          btn.textContent = 'تأكيد الحذف؟';
+          st.className = 'status';
+          st.textContent = 'الحذف نهائي. اضغط مرة أخرى للتأكيد.';
+          return;
+        }
+        reportState.busy = true;
+        st.className = 'status';
+        st.textContent = 'جارٍ الحذف…';
+        window.Auth.client().then(function (c) {
+          return c.from('reports').delete().eq('id', row.dataset.id).select('id');
+        }).then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          if (!Array.isArray(res.data) || res.data.length === 0) throw new Error('لم يُحذف أي صف — القاعدة رفضت العملية.');
+          return refreshReports();
+        }).catch(function (err) {
+          st.className = 'status err';
+          st.textContent = 'فشل الحذف: ' + err.message;
+          btn.removeAttribute('data-armed');
+          btn.textContent = 'حذف';
+        }).then(function () { reportState.busy = false; });
+      });
+    });
+
     document.querySelectorAll('#reportsList [data-ract]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (reportState.busy) return;
