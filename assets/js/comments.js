@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var COLUMNS = 'id, body, created_at, parent_id, user_id';
+  var COLUMNS = 'id, body, created_at, parent_id, user_id, deleted_at';
 
   function configured() {
     return !!(window.Auth && window.Auth.configured());
@@ -127,6 +127,15 @@
 
   function render(box, rows, slug, scope, chapterId, session, label, placeholder) {
     function itemHtml(r) {
+      /* تعليق محذوف: الصف يبقى، والنص يُفرَّغ في القاعدة، فنعرض شاهدة ويظل الردود تحتها */
+      if (r.deleted_at) {
+        return '<li class="comment is-deleted" id="comment-' + esc(r.id) + '">' +
+          '<div class="comment-head"><span class="comment-avatar comment-avatar-fallback">—</span>' +
+          '<div class="comment-who"><span class="comment-name comment-name-gone">تم حذف هذا التعليق</span></div>' +
+          '<span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
+          '<p class="comment-body comment-body-gone">لم يعد هذا التعليق متاحًا.</p>' +
+          '<div class="comment-foot"><span class="comment-del-msg" data-delmsg="' + esc(r.id) + '"></span></div></div></li>';
+      }
       var a = r.author || {};
       var name = a.display_name || (r.profiles && r.profiles.display_name) || 'قارئ';
       var initial = name.trim().charAt(0).toUpperCase() || '؟';
@@ -143,7 +152,7 @@
         '<p class="comment-body">' + esc(r.body) + '</p>' +
         '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
         (session ? '<button class="comment-reply" type="button" data-reply="' + esc(r.id) + '" data-name="' + esc(name) + '">ردّ</button>' : '') +
-        ((viewer.staff || (session && r.user_id && r.user_id === session.user.id))
+        ((session && r.user_id && r.user_id === session.user.id) || viewer.staff
           ? '<button class="comment-del" type="button" data-del="' + esc(r.id) + '">حذف</button>' : '') +
         (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') +
         '<span class="comment-del-msg" data-delmsg="' + esc(r.id) + '"></span></div></li>';
@@ -317,21 +326,34 @@
     b.disabled = true;
     say('جارٍ الحذف…');
     client().then(function (c) {
-      return c.from('comments').delete().eq('id', id).select('id');
+      /* حذف ناعم: الصف يبقى والردود تظل معلّقة عليه، والقاعدة تفرّغ النص */
+      return c.from('comments').update({ deleted_at: new Date().toISOString() }).eq('id', id).select('id,deleted_at');
     }).then(function (res) {
       if (res && res.error) throw new Error(res.error.message);
       var done = res && res.data && res.data.length;
-      if (!done) throw new Error('refused');
-      if (li) li.remove();
+      if (!done) throw new Error('رفضت القاعدة الحذف.');
+      if (li) {
+        li.classList.add('is-deleted');
+        var who = li.querySelector('.comment-name');
+        if (who) { who.classList.add('comment-name-gone'); who.textContent = 'تم حذف هذا التعليق'; }
+        var bodyEl = li.querySelector('.comment-body');
+        if (bodyEl) { bodyEl.classList.add('comment-body-gone'); bodyEl.textContent = 'لم يعد هذا التعليق متاحًا.'; }
+        var av = li.querySelector('.comment-avatar');
+        if (av) {
+          var ph = document.createElement('span');
+          ph.className = 'comment-avatar comment-avatar-fallback';
+          ph.textContent = '—';
+          av.replaceWith(ph);
+        }
+        var foot = li.querySelector(':scope > .comment-foot');
+        if (foot) foot.querySelectorAll('[data-del],[data-reply]').forEach(function (x) { x.remove(); });
+        say('');
+      }
     }).catch(function (err) {
       b.disabled = false;
       b.removeAttribute('data-armed');
       b.textContent = 'حذف';
-      var hasKids = !!(li && li.querySelector(':scope > .comment-replies'));
-      var raw = String(err && err.message || '');
-      say(hasKids
-        ? 'لا يمكن حذف هذا التعليق: عليه ردود من أشخاص آخرين.'
-        : 'تعذّر الحذف. ' + (raw === 'refused' ? 'القاعدة رفضت الحذف.' : raw), true);
+      say('تعذّر الحذف. ' + String(err && err.message || ''), true);
     });
   });
 
