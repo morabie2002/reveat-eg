@@ -19,19 +19,33 @@
     return window.Auth.client();
   }
 
+  /* قراءة مباشرة عبر REST بمفتاح anon: لا ننتظر عميل supabase-js،
+     لأنه قد يعلق بعد التنقّل من صفحة إلى أخرى فتظل التعليقات لا تُطلب أصلًا. */
+  function restGet(path, params) {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var base = String(cfg.url || '').replace(/\/$/, '');
+    if (!base) return Promise.reject(new Error('no config'));
+    var url = base + '/rest/v1/' + path + (params ? '?' + params : '');
+    return fetch(url, {
+      headers: { apikey: cfg.anonKey || '', Authorization: 'Bearer ' + (cfg.anonKey || '') },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
   function load(slug, scope, chapterId) {
     if (!configured()) return Promise.resolve([]);
-    return client().then(function (c) {
-      return c.from('comments')
-        .select(COLUMNS)
-        .eq('novel_slug', slug)
-        .eq('scope', scope)
-        .eq('chapter_id', String(chapterId))
-        .order('created_at', { ascending: true });
-    }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
-      var rows = res.data || [];
-      return withAuthors(rows);
+    var qs = [
+      'select=' + encodeURIComponent(COLUMNS),
+      'novel_slug=eq.' + encodeURIComponent(slug),
+      'scope=eq.' + encodeURIComponent(scope),
+      'chapter_id=eq.' + encodeURIComponent(String(chapterId)),
+      'order=created_at.asc'
+    ].join('&');
+    return restGet('comments', qs).then(function (rows) {
+      return withAuthors(rows || []);
     });
   }
 
@@ -41,11 +55,17 @@
     var ids = [];
     rows.forEach(function (r) { if (r.user_id && ids.indexOf(r.user_id) < 0) ids.push(r.user_id); });
     if (!ids.length) return rows;
-    return client().then(function (c) { return c.rpc('comment_authors', { ids: ids }); })
-      .then(function (res) {
-        if (res.error || !res.data) return rows;
+    var cfg = window.SUPABASE_CONFIG || {};
+    var base = String(cfg.url || '').replace(/\/$/, '');
+    return fetch(base + '/rest/v1/rpc/comment_authors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey || '', Authorization: 'Bearer ' + (cfg.anonKey || '') },
+      body: JSON.stringify({ ids: ids })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return rows;
         var byId = {};
-        res.data.forEach(function (a) { byId[a.user_id] = a; });
+        data.forEach(function (a) { byId[a.user_id] = a; });
         rows.forEach(function (r) { r.author = byId[r.user_id] || null; });
         return rows;
       })
