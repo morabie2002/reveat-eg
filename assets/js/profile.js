@@ -130,10 +130,24 @@
       .then(function (res) {
         if (res.error) throw new Error(res.error.message);
         var pub = c.storage.from('avatars').getPublicUrl(path).data.publicUrl;
-        return c.rpc('update_my_profile', { new_display_name: null, new_avatar_url: pub });
+        return c.rpc('update_my_profile', { new_display_name: null, new_avatar_url: pub }).then(function (r) {
+          return { r: r, pub: pub };
+        });
       })
-      .then(function (res) {
-        if (res && res.error) throw new Error(res.error.message);
+      .then(function (out) {
+        if (out.r && out.r.error) throw new Error(out.r.error.message);
+        /* الصورة القديمة تُحذف بعد نجاح الجديدة: المخزن يسمح للمستخدم
+           بحذف كائناته في مجلده، فلا تتراكم صورة لكل تغيير. */
+        var oldUrl = (state.profile && state.profile.avatar_url) || '';
+        var mark = '/storage/v1/object/public/avatars/';
+        if (oldUrl && oldUrl.indexOf(mark) > -1) {
+          var oldPath = decodeURIComponent(oldUrl.split(mark)[1] || '');
+          if (oldPath && oldPath !== path) {
+            c.storage.from('avatars').remove([oldPath]).then(function (rm) {
+              if (rm && rm.error && window.console) console.warn('[avatars] لم تُحذف الصورة القديمة', rm.error.message);
+            });
+          }
+        }
         setStatus('avatarStatus', 'تم تحديث صورتك.', 'ok');
         return window.Auth.getProfile();
       })
