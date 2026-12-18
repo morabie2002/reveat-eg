@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -25,6 +25,11 @@ const SHELL = [
   './assets/brand/wordmark.png',
   './assets/icons/icon-192.png'
 ];
+
+/* استجابة فشل صريحة بدل صفحة HTML تُقدَّم كأنها ملف */
+function offline() {
+  return new Response('', { status: 504, statusText: 'offline' });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -57,11 +62,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(DATA_CACHE).then((c) => c.put(req, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(DATA_CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((hit) => hit || offline()))
     );
     return;
   }
@@ -85,10 +92,20 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+        /* لا نضع استجابة خطأ أو صفحة HTML مكان ملف JS/CSS */
+        if (res && res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+        }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+      .catch(() => caches.match(req).then((hit) => {
+        if (hit) return hit;
+        /* صفحة HTML بدل ملف JS كانت تُنفَّذ كسكربت فتفشل صامتة،
+           وهذا سبب اختفاء أقسام كاملة في أول زيارة ثم ظهورها بعد تحديث.
+           الآن: التنقّل فقط يسقط على index.html، وأي ملف آخر يفشل بخطأ صريح. */
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return offline();
+      }))
   );
 });

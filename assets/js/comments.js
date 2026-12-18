@@ -152,6 +152,20 @@
     });
   }
 
+  /* رسالة فشل واضحة بدل إخفاء القسم، مع زر إعادة محاولة */
+  function showRetry(box, opts, msg) {
+    box.hidden = false;
+    box.innerHTML = '<h2 class="comments-title">' + esc(opts.title || 'تعليقات القرّاء') + '</h2>' +
+      '<p class="comments-signin">' + esc(msg) + ' ' +
+      '<button class="btn btn-ghost" type="button" data-comments-retry>أعد المحاولة</button></p>';
+    var btn = box.querySelector('[data-comments-retry]');
+    if (btn) btn.addEventListener('click', function () {
+      box.innerHTML = '';
+      box.hidden = true;
+      window.Comments.mount(opts);
+    });
+  }
+
   function paintReactions(box, rows, session) {
     if (!rows.length) return;
     var ids = rows.map(function (r) { return r.id; });
@@ -245,7 +259,24 @@
     mount: function (opts) {
       var box = document.getElementById(opts.containerId || 'commentsSection');
       if (!box) return;
-      if (!configured()) { box.hidden = true; box.innerHTML = ''; return; }
+      /* auth.js قد يتأخر وصوله أو يفشل تحميله على زيارة أولى بطيئة.
+         سابقًا كان القسم يُخفى نهائيًا في هذه الحالة، فلا يظهر إلا بعد تحديث الصفحة.
+         الآن ننتظر قليلًا ثم نعرض رسالة مع زر إعادة محاولة، ولا نخفي القسم أبدًا. */
+      if (!configured()) {
+        var tries = 0;
+        var timer = setInterval(function () {
+          if (configured()) {
+            clearInterval(timer);
+            window.Comments.mount(opts);
+            return;
+          }
+          if (++tries > 24) {
+            clearInterval(timer);
+            showRetry(box, opts, 'لم يكتمل تحميل الاتصال بعد.');
+          }
+        }, 250);
+        return;
+      }
       if (window.Profanity) window.Profanity.load();
       var scope = opts.scope || 'chapter';
       var chapterId = scope === 'novel' ? '' : String(opts.chapterId);
@@ -253,12 +284,15 @@
       box.dataset.scope = scope;
       box.dataset.chapterId = chapterId;
       Promise.all([
-        load(opts.slug, scope, chapterId).catch(function () { return []; }),
+        load(opts.slug, scope, chapterId),
         (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null))
       ]).then(function (out) {
         render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
         paintReactions(box, out[0] || [], out[1]);
-      }).catch(function () { box.hidden = true; box.innerHTML = ''; });
+      }).catch(function () {
+        /* فشل الشبكة ليس "لا تعليقات": نعرض حالة واضحة مع إعادة محاولة */
+        showRetry(box, opts, 'تعذّر تحميل التعليقات الآن.');
+      });
     }
   };
 })();
