@@ -78,7 +78,7 @@
     return loadClient().then(function (c) {
       return c.from('profiles').select(PROFILE_COLUMNS).eq('id', session.user.id).maybeSingle();
     }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error(authError(res.error.message));
       profile = res.data || null;
       return profile;
     });
@@ -91,9 +91,35 @@
     return loadClient().then(function (c) {
       return c.from('profiles').select(PROFILE_COLUMNS).order('created_at', { ascending: true });
     }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error(authError(res.error.message));
       return res.data || [];
     });
+  }
+
+  /* رسائل Auth تصل بالإنجليزية من Supabase؛ نترجم الشائع منها إلى العربية.
+     النص الأصلي يبقى في console للتشخيص. */
+  var AUTH_ERRORS = [
+    [/user is banned|banned/i, 'هذا الحساب موقوف. راجع إدارة الموقع.'],
+    [/invalid login credentials/i, 'البريد أو كلمة المرور غير صحيحة.'],
+    [/email not confirmed/i, 'لم يُؤكَّد بريدك بعد. افتح رابط التأكيد الذي أرسلناه.'],
+    [/user already registered/i, 'هذا البريد مسجّل بالفعل. سجّل الدخول بدل إنشاء حساب.'],
+    [/over_email_send_rate_limit|email rate limit/i, 'أُرسلت رسائل كثيرة الآن. انتظر قليلًا ثم أعد المحاولة.'],
+    [/password should be at least|password.*too short/i, 'كلمة المرور قصيرة. استخدم ٦ أحرف على الأقل.'],
+    [/captcha/i, 'فشل التحقق من الإنسان. حدّث الصفحة وحاول مرة أخرى.'],
+    [/invalid email|email address .* invalid/i, 'البريد غير صالح.'],
+    [/token has expired|invalid token/i, 'انتهت صلاحية الرابط. اطلب رابطًا جديدًا.']
+  ];
+
+  function authError(message) {
+    var raw = String(message || '');
+    for (var i = 0; i < AUTH_ERRORS.length; i++) {
+      if (AUTH_ERRORS[i][0].test(raw)) {
+        if (window.console && console.info) console.info('[auth]', raw);
+        return AUTH_ERRORS[i][1];
+      }
+    }
+    if (window.console && console.info) console.info('[auth]', raw);
+    return raw || 'تعذّر إتمام الطلب. أعد المحاولة.';
   }
 
   function signIn(email, password, captchaToken) {
@@ -105,7 +131,7 @@
         return c.auth.signInWithPassword(payload);
       })
       .then(function (res) {
-        if (res.error) throw new Error(res.error.message);
+        if (res.error) throw new Error(authError(res.error.message));
         session = res.data.session;
         return session;
       });
@@ -163,7 +189,7 @@
       if (captchaToken) opts.captchaToken = captchaToken;
       return c.auth.resend({ type: 'signup', email: email, options: opts });
     }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error(authError(res.error.message));
       return res.data;
     });
   }
@@ -209,7 +235,7 @@
         new_active: active !== false
       });
     }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error(authError(res.error.message));
       return res.data;
     });
   }
@@ -269,7 +295,7 @@
       if (captchaToken) options.captchaToken = captchaToken;
       return c.auth.signUp({ email: email, password: password, options: options });
     }).then(function (res) {
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error(authError(res.error.message));
       return res.data;
     });
   }
@@ -290,6 +316,7 @@
     role: role,
     setAccess: setAccess,
     setUserStatus: setUserStatus,
+    authError: authError,
     listProfiles: listProfiles,
     session: function () { return session; },
     profile: function () { return profile; }
