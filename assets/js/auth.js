@@ -134,6 +134,13 @@
         if (res.error) throw new Error(authError(res.error.message));
         session = res.data.session;
         return session;
+      }).catch(function (err) {
+        var m = String(err && err.message || '');
+        /* فشل على مستوى الشبكة: لا نعرض "Failed to fetch" للقارئ */
+        if (/failed to fetch|networkerror|load failed/i.test(m)) {
+          throw new Error('تعذّر الوصول إلى الخادم. تحقّق من اتصالك ثم أعد المحاولة.');
+        }
+        throw err;
       });
   }
 
