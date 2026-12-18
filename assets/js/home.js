@@ -220,6 +220,58 @@
     }).join('');
   }
 
+
+  /* ---------- الأكثر قراءة (readers_leaderboard) ---------- */
+  function restRpc(fn) {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var base = String(cfg.url || '').replace(/\/$/, '');
+    if (!base || !cfg.anonKey) return Promise.reject(new Error('no config'));
+    return fetch(base + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + cfg.anonKey,
+        'Content-Type': 'application/json'
+      },
+      body: '{}',
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function boardMetric(row) {
+    var parts = [];
+    if (row.chapters_read) parts.push(row.chapters_read + ' فصلًا');
+    if (row.novels_read) parts.push(row.novels_read + ' رواية');
+    return parts.join(' · ');
+  }
+
+  function renderReadersBoard() {
+    var sec = document.getElementById('readersBoardSection');
+    var box = document.getElementById('readersBoardBody');
+    if (!sec || !box) return;
+    restRpc('readers_leaderboard').then(function (rows) {
+      rows = (rows || []).filter(function (r) { return r && (r.chapters_read || r.novels_read); });
+      if (!rows.length) { sec.hidden = true; return; }
+      box.innerHTML = '<ol class="board-list">' + rows.slice(0, 10).map(function (r, i) {
+        var name = r.display_name || 'قارئ';
+        var inner = (r.avatar_url ? '<img class="board-avatar" src="' + App.esc(r.avatar_url) + '" alt="" width="32" height="32" loading="lazy">' : '') +
+          '<span class="board-name">' + App.esc(name) + '</span>';
+        return '<li class="board-row">' +
+          '<span class="board-rank">' + (i + 1) + '</span>' +
+          (r.user_id ? '<a class="board-who" href="user/?u=' + encodeURIComponent(r.user_id) + '">' + inner + '</a>' : '<span class="board-who">' + inner + '</span>') +
+          '<span class="board-metric">' + App.esc(boardMetric(r)) + '</span>' +
+        '</li>';
+      }).join('') + '</ol>';
+      sec.hidden = false;
+    }).catch(function () {
+      /* لا بيانات ولا أرقام مخترعة: القسم يبقى مخفيًا تمامًا عند الفشل */
+      sec.hidden = true;
+    });
+  }
+
   App.loadLibrary().then(function (lib) {
     App.applySite(lib.site);
     state.novels = sortNovels(lib.novels || []);
@@ -243,6 +295,7 @@
         renderGrid();
       }, 120);
     });
+    renderReadersBoard();
   }).catch(function (err) {
     document.getElementById('hero').innerHTML =
       '<p class="empty">تعذّر تحميل المكتبة: ' + App.esc(err.message) + '</p>';
