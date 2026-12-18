@@ -1450,3 +1450,8 @@ a.board-who:hover .board-name { color: var(--accent); }
 }
 .tr-item-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .count.is-err { color: #e07a7a; }
+.push-devices-title { font-size: 13px; margin: 16px 0 6px; color: var(--text-dim); }
+#pushDeviceList .hist-list { list-style: none; margin: 0; padding: 0; }
+#pushDeviceList .hist-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 12.5px; }
+#pushDeviceList .hist-list li + li { border-top: 1px solid var(--border); }
+#pushDeviceList .hist-meta { color: var(--text-faint); white-space: nowrap; }

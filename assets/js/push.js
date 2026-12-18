@@ -148,6 +148,42 @@
     });
   }
 
+  /* الأجهزة المشتركة: صفوف هذا المستخدم وحده. القاعدة تمنع رؤية صفوف غيره،
+     فهذه القائمة دليل عملي على أن العزل يعمل لا مجرد وعد. */
+  function renderDevices(currentEndpoint) {
+    var wrap = $('pushDevices');
+    var list = $('pushDeviceList');
+    if (!wrap || !list || !window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) {
+      return c.from('push_subscriptions')
+        .select('id,endpoint,user_agent,created_at,last_seen_at')
+        .order('created_at', { ascending: false });
+    }).then(function (r) {
+      if (r.error) {
+        wrap.hidden = false;
+        list.innerHTML = '<p class="hint">تعذّر تحميل الأجهزة: ' + String(r.error.message).replace(/</g, '&lt;') + '</p>';
+        return;
+      }
+      var rows = r.data || [];
+      if (!rows.length) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      list.innerHTML = '<ul class="hist-list">' + rows.map(function (x) {
+        var ua = String(x.user_agent || '');
+        var label = 'جهاز';
+        if (/iPhone|iPad|iPod/.test(ua)) label = 'آيفون أو آيباد';
+        else if (/Android/.test(ua)) label = 'أندرويد';
+        else if (/Macintosh/.test(ua)) label = 'ماك';
+        else if (/Windows/.test(ua)) label = 'ويندوز';
+        else if (/Linux/.test(ua)) label = 'لينكس';
+        var mine = currentEndpoint && x.endpoint === currentEndpoint;
+        var day = String(x.created_at || '').slice(0, 10);
+        return '<li><span class="hist-main">' + label +
+            (mine ? ' <span class="you-tag">هذا الجهاز</span>' : '') + '</span>' +
+          '<span class="hist-meta">' + (day ? 'أُضيف ' + day : '') + '</span></li>';
+      }).join('') + '</ul>';
+    }).catch(function () { wrap.hidden = true; });
+  }
+
   function start() {
     var box = $('pushBlock');
     if (!box) return;
@@ -167,6 +203,7 @@
       }
       currentSub().then(function (sub) {
         paint(sub ? 'subscribed' : 'on', '');
+        renderDevices(sub ? sub.endpoint : null);
       });
       var b = $('pushBtn');
       if (b) b.addEventListener('click', enable);
