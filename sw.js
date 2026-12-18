@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -98,8 +98,10 @@ self.addEventListener('fetch', (event) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+          return res;
         }
-        return res;
+        /* ردّ خطأ من الشبكة (503/504/500): النسخة المحفوظة أفضل من ملف مكسور */
+        return caches.match(req).then((hit) => hit || res);
       })
       .catch(() => caches.match(req).then((hit) => {
         if (hit) return hit;
