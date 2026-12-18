@@ -1140,7 +1140,9 @@
     /* إدارة المشرفين والصلاحيات للمالك وحده: admin_set_access ترفض غيره */
     if (need === 'owner') return (authState.profile && authState.profile.role) === 'owner';
     if (need === 'staff') return isStaffRole();
-    if (need === 'content') return canEditContent || isStaffRole();
+    /* تعديل المحتوى منحة صريحة (content.edit) يقرّرها can_edit_content في
+       القاعدة: مدير بلا المنحة يُرفض له الحفظ، فلا نُظهر له تبويبًا لا يعمل. */
+    if (need === 'content') return canEditContent;
     return hasPerm(need);
   }
 
