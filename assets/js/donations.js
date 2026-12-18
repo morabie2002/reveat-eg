@@ -39,12 +39,10 @@
   function render(section, row) {
     var box = document.getElementById('donationsBody');
     var title = document.getElementById('donationsTitle');
-    var report = document.getElementById('donationsReport');
     if (!box) return;
     if (row && row.title) title.textContent = row.title;
     box.innerHTML = paragraphs(row.body) + links(row.links) +
       (window.Report ? '<div class="donation-foot">' + window.Report.button('donation', row.key || 'donations', row.title || 'الدعم') + '</div>' : '');
-    if (report && window.Report) report.innerHTML = window.Report.button('donation', row.key || 'donations', row.title || 'الدعم');
     section.hidden = false;
   }
 
