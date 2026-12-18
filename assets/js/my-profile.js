@@ -14,7 +14,7 @@
         return Promise.all([
           window.Auth.getProfile(),
           c.from('chapter_reads').select('novel_slug, chapter_id, completed'),
-          c.from('profile_grants').select('kind, label'),
+          c.from('profile_grants').select('kind, label').eq('user_id', session.user.id),
           c.from('novel_favourites').select('novel_slug').eq('user_id', session.user.id),
           window.App.loadLibrary()
         ]).then(function (out) { paint(session, out[0], out[1].data || [], out[2].data || [], out[3].error ? null : (out[3].data || []), out[4]); });
@@ -30,7 +30,7 @@
     if (p.avatar_url) { var img = $('pfAvatar'); img.src = p.avatar_url; img.hidden = false; $('pfAvatarFallback').hidden = true; }
     else { $('pfAvatarFallback').hidden = false; $('pfAvatarFallback').textContent = name.trim().charAt(0).toUpperCase(); }
 
-    var badges = (grants || []).map(function (g) { return '<span class="pf-badge">' + esc(g.label) + '</span>'; }).join('');
+    var badges = (grants || []).map(function (g) { return '<span class="pf-badge">' + esc(g.label) + '</span>'; }).join(' ');
     $('pfBadges').innerHTML = badges || '<span class="hint">لا ألقاب ولا شارات بعد.</span>';
 
     var novels = {};
