@@ -1,15 +1,15 @@
 /* ============================================================
    auth-redirect.js — توجيه روابط البريد إلى صفحة الحساب
    ------------------------------------------------------------
-   روابط Supabase تعود إلى جذر الموقع، فيصل الرمز إلى index.html
-   ولا يجد من يفسّره. هذا الملف ينقل الرابط كما هو إلى account.html
+   روابط Supabase تعود إلى جذر الموقع، فيصل الرمز إلى ./
+   ولا يجد من يفسّره. هذا الملف ينقل الرابط كما هو إلى account/
    قبل أن يعمل أي شيء آخر، فتُعرض صفحة النتيجة العربية دائمًا.
    ============================================================ */
 (function () {
   'use strict';
 
   var path = location.pathname || '';
-  if (/account\.html$/.test(path)) return;
+  if (/\/account\/?$/.test(path)) return;
 
   var raw = (location.search || '') + (location.hash || '');
   if (!raw || raw.length < 2) return;
@@ -21,6 +21,6 @@
   // المسار النسبي يجب أن يبقى داخل مجلد الموقع (قد يكون جذر النطاق أو مجلدًا)
   var dir = path.replace(/[^/]*$/, '');
   if (!dir) dir = '/';
-  var target = dir + 'account.html' + (location.search || '') + (location.hash || '');
+  var target = dir + 'account/' + (location.search || '') + (location.hash || '');
   location.replace(target);
 })();

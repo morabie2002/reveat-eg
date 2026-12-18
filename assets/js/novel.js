@@ -7,9 +7,9 @@
   var params = new URLSearchParams(location.search);
   var slug = params.get('n');
   var wantChapter = params.get('c');
-  /* رابط التنبيه يأتي بصيغة novel.html?n=..&c=..: ننقل القارئ إلى الفصل مباشرة */
+  /* رابط التنبيه يأتي بصيغة novel/?n=..&c=..: ننقل القارئ إلى الفصل مباشرة */
   if (slug && wantChapter) {
-    location.replace('reader.html?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(wantChapter));
+    location.replace('reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(wantChapter));
   }
 
   function badge(status) {
@@ -175,7 +175,7 @@
       function chip(uid, label) {
         var a = by[uid];
         if (!a) return '';
-        return '<a class="attr-chip" href="user.html?u=' + encodeURIComponent(uid) + '">' +
+        return '<a class="attr-chip" href="user/?u=' + encodeURIComponent(uid) + '">' +
           (a.avatar_url ? '<img src="' + a.avatar_url + '" alt="" width="24" height="24" loading="lazy">' : '') +
           '<span class="attr-role">' + label + '</span><span class="attr-name">' + (a.display_name || 'حساب') + '</span></a>';
       }
@@ -203,7 +203,7 @@
       e.stopPropagation();
       if (btn.dataset.busy) return;
       window.Auth.getSession().then(function (s) {
-        if (!s) { location.href = 'account.html'; return; }
+        if (!s) { location.href = 'account/'; return; }
         btn.dataset.busy = '1';
         return window.Auth.client().then(function (c) {
           var q = on

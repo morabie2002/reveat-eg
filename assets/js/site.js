@@ -82,9 +82,9 @@
   }
 
   /* ---------- الروابط ---------- */
-  function novelUrl(slug) { return 'novel.html?n=' + encodeURIComponent(slug); }
+  function novelUrl(slug) { return 'novel/?n=' + encodeURIComponent(slug); }
   function chapterUrl(slug, id) {
-    return 'reader.html?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(id);
+    return 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(id);
   }
 
   /* ---------- أدوات ---------- */

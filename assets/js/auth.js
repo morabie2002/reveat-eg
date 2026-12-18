@@ -39,10 +39,10 @@
 
   function accountUrl(extra) {
     try {
-      var u = new URL('account.html', document.baseURI);
+      var u = new URL('account/', document.baseURI);
       if (extra) u.search = extra;
       return u.href;
-    } catch (e) { return 'account.html'; }
+    } catch (e) { return 'account/'; }
   }
 
   function configured() { return !!(cfg.url && cfg.anonKey); }

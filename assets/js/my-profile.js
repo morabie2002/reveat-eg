@@ -49,7 +49,7 @@
     $('pfTopNovels').innerHTML = top.length ? '<ul class="pf-list">' + top.map(function (slug) {
       var n = bySlug[slug] || { title: slug, slug: slug };
       return '<li><a href="' + App.novelUrl(slug) + '">' + esc(n.title) + '</a><span class="hint">' + novels[slug].total + ' فصلًا · ' + novels[slug].done + ' مكتمل</span></li>';
-    }).join('') + '</ul>' : '<p class="hint">لم تقرأ شيئًا بعد. <a href="index.html#library">ابدأ من المكتبة</a>.</p>';
+    }).join('') + '</ul>' : '<p class="hint">لم تقرأ شيئًا بعد. <a href="./#library">ابدأ من المكتبة</a>.</p>';
 
     var favBox = $('pfFavourites');
     if (favBox) {

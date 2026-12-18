@@ -55,7 +55,7 @@
         if (staff) {
           var a = document.createElement('a');
           a.className = 'btn btn-ghost';
-          a.href = 'admin.html';
+          a.href = 'admin/';
           a.textContent = 'لوحة الإدارة';
           slot.appendChild(a);
         }
@@ -142,7 +142,7 @@
       title.textContent = 'تم تأكيد بريدك';
       msg.textContent = 'حسابك في روايات EG صار جاهزًا. يمكنك تسجيل الدخول وكتابة التعليقات وحفظ تقدّم القراءة.';
       act.textContent = 'تسجيل الدخول';
-      act.href = 'account.html';
+      act.href = 'account/';
       $('accountState').textContent = 'تم التأكيد';
     } else if (kind === 'email_change') {
       title.textContent = 'تم تأكيد البريد';
@@ -150,23 +150,23 @@
       hint.hidden = false;
       hint.textContent = 'إن لم يصل تأكيد العنوان الآخر، اطلب تغييرًا جديدًا من صفحة حسابك بعد التأكد من الوصول إلى البريدين.';
       act.textContent = 'صفحة حسابي';
-      act.href = 'account.html';
+      act.href = 'account/';
       $('accountState').textContent = 'تأكيد بريد';
     } else if (kind === 'recovery_done') {
       title.textContent = 'تم تعيين كلمة المرور';
       msg.textContent = 'كلمة المرور الجديدة جاهزة. سجّل الدخول بها الآن.';
       act.textContent = 'تسجيل الدخول';
-      act.href = 'account.html';
+      act.href = 'account/';
     } else {
       title.textContent = 'الرابط منتهي أو مستخدم';
       msg.textContent = 'رابط البريد لم يعد صالحًا: انتهت مدته أو استُخدم من قبل. اطلب رسالة جديدة وسيصلك رابط حديث.';
       hint.hidden = false;
       hint.textContent = extra || 'الروابط تنتهي بعد فترة قصيرة، ويمكن استخدام كل رابط مرة واحدة فقط.';
       act.textContent = 'الدخول إلى حسابي';
-      act.href = 'account.html';
+      act.href = 'account/';
       second.hidden = false;
       second.textContent = 'إعادة تعيين كلمة المرور';
-      second.href = 'account.html';
+      second.href = 'account/';
       $('accountState').textContent = 'رابط غير صالح';
     }
   }
@@ -427,7 +427,7 @@
           setStatus('deleteAccountStatus', 'حُذف الحساب نهائيًا. شكرًا لقراءتك.', 'ok');
           window.Auth.signOut().then(function () {
             if (window.AuthUI) window.AuthUI.refresh();
-            setTimeout(function () { location.href = 'index.html'; }, 2500);
+            setTimeout(function () { location.href = './'; }, 2500);
           });
         }).catch(function (err) {
           delFinal.disabled = false;

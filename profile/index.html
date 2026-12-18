@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الصفحة الشخصية — روايات EG</title>
+<meta name="description" content="ملفك كقارئ: صورتك، ما قرأته، وألقابك.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<script src="assets/js/auth-redirect.js?v=c026bc2b"></script>
+<script src="assets/js/theme-init.js?v=b626dcb2"></script>
+<script src="assets/js/auth-hint.js?v=3cf3f1d7"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=9d5a44ff">
+</head>
+<body class="page-profile">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./" aria-label="روايات EG — الصفحة الرئيسية">
+      <img class="brand-wordmark" src="assets/brand/wordmark.png" alt="روايات EG" width="132" height="40">
+    </a>
+    <nav class="nav">
+      <a href="./">الرئيسية</a>
+      <a href="./#library">المكتبة</a>
+      <a href="requests/">الطلبات</a>
+    </nav>
+    <div class="header-actions">
+      <div class="notif-wrap" data-auth="profile" hidden>
+        <button class="icon-btn notif-btn" id="notifBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="التنبيهات" title="التنبيهات">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2l-1.6 3.1A1 1 0 0 0 6.3 16h11.4a1 1 0 0 0 .9-1.7L17 11.2V8a5 5 0 0 0-5-5Zm0 16a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 19Z" fill="currentColor"/></svg>
+          <span class="notif-badge" id="notifBadge" hidden></span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden role="menu">
+          <div class="notif-head">التنبيهات</div>
+          <div id="notifList"><p class="hint">جارٍ التحميل…</p></div>
+        </div>
+      </div>
+      <a class="icon-btn" href="search/" aria-label="البحث المتقدم" title="البحث المتقدم">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg>
+      </a>
+      <a class="btn btn-ghost header-cta" href="account/" data-auth="signin">دخول</a>
+      <a class="btn btn-primary header-cta" href="account/?mode=signup" data-auth="signup">حساب جديد</a>
+      <div class="profile-menu" data-auth="profile" hidden>
+        <button class="profile-btn" type="button" id="profileMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي">
+          <img class="profile-img" id="profileMenuImg" alt="" width="38" height="38" hidden>
+          <span class="profile-initial" data-profile-initial>؟</span>
+        </button>
+        <div class="profile-dropdown" id="profileDropdown" hidden role="menu">
+          <a role="menuitem" href="profile/">الصفحة الشخصية</a>
+          <a role="menuitem" href="settings/">إعدادات الحساب</a>
+          <a role="menuitem" href="history/">سجل القراءة</a>
+          <a role="menuitem" href="admin/" data-menu-admin hidden>لوحة الإدارة</a>
+          <button role="menuitem" type="button" id="menuSignOut" class="menu-signout">تسجيل الخروج</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+
+  <main class="wrap" id="profileMain">
+    <section class="card" id="profileGate" hidden>
+      <div class="card-head"><h2>الصفحة الشخصية</h2></div>
+      <p class="hint">هذه الصفحة لك وحدك. سجّل الدخول لعرضها.</p>
+      <a class="btn btn-primary" href="account/">تسجيل الدخول</a>
+    </section>
+
+    <section id="profileContent" hidden>
+      <div class="card profile-hero-card">
+        <img id="pfAvatar" class="pf-avatar" alt="" width="96" height="96" hidden>
+        <span id="pfAvatarFallback" class="pf-avatar pf-avatar-fallback">؟</span>
+        <div class="pf-id">
+          <h1 id="pfName">—</h1>
+          <p class="hint" id="pfMeta"></p>
+          <div id="pfBadges" class="pf-badges"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>قراءتي</h2></div>
+        <div class="pf-stats" id="pfStats"><p class="hint">جارٍ الحساب…</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>مفضّلتي</h2></div>
+        <div id="pfFavourites"><p class="hint">جارٍ التحميل…</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>أكثر ما قرأت</h2></div>
+        <div id="pfTopNovels"><p class="hint">جارٍ التحميل…</p></div>
+      </div>
+
+      <p class="hint"><a href="history/">سجل القراءة الكامل</a> · <a href="account/">إعدادات الحساب</a></p>
+    </section>
+  </main></main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span data-site-title>روايات EG</span> — <span data-site-footer>كل الحقوق محفوظة للمؤلف.</span></p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js?v=febf9bdc"></script>
+<script src="assets/js/site.js?v=e365bc77"></script>
+<script src="assets/js/protect.js?v=bd698164"></script>
+<script src="assets/js/search.js?v=a6a7e3b6"></script>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/supabase-config.js?v=78d579c7"></script>
+<script src="assets/js/auth.js?v=ccd1a233"></script>
+<script src="assets/js/auth-ui.js?v=f72ce605"></script>
+<script src="assets/js/my-profile.js?v=6c5c9bb9"></script>
+<script src="assets/js/notifications.js?v=35e3db58"></script>
+</body>
+</html>

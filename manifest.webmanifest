@@ -4,7 +4,7 @@
   "description": "روايات EG — مكتبة عربية لقراءة الروايات فصلاً بعد فصل.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

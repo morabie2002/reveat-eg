@@ -156,7 +156,17 @@ async function build() {
    ------------------------------------------------------------ */
 async function stampAssets() {
   const { createHash } = await import('node:crypto');
-  const htmlFiles = (await fs.readdir(ROOT)).filter((f) => f.endsWith('.html'));
+  const rootHtml = (await fs.readdir(ROOT)).filter((f) => f.endsWith('.html'));
+  const skip = new Set(['assets', 'data', 'content', 'scripts', 'supabase', 'node_modules', '.git']);
+  const dirEntries = [];
+  for (const name of await fs.readdir(ROOT)) {
+    if (skip.has(name)) continue;
+    let isDir = false;
+    try { isDir = (await fs.stat(path.join(ROOT, name))).isDirectory(); } catch { isDir = false; }
+    if (!isDir) continue;
+    try { await fs.access(path.join(ROOT, name, 'index.html')); dirEntries.push(path.join(name, 'index.html')); } catch { /* ليست صفحة */ }
+  }
+  const htmlFiles = rootHtml.concat(dirEntries);
   const hashes = new Map();
   const hashOf = async (rel) => {
     if (hashes.has(rel)) return hashes.get(rel);

@@ -70,7 +70,7 @@
         try {
           sessionStorage.setItem('auth.notice', 'الإبلاغ يحتاج حسابًا. سجّل الدخول ثم اضغط زر الإبلاغ مرة أخرى.');
         } catch (e) { /* تجاهل */ }
-        location.href = 'account.html';
+        location.href = 'account/';
         return;
       }
       var el = overlay();

@@ -277,7 +277,7 @@
       return null;
     });
     setStatus('passwordStatus', 'جارٍ الإرسال…');
-    var back = new URL('account.html?mode=recovery', document.baseURI).href;
+    var back = new URL('account/?mode=recovery', document.baseURI).href;
     limit.then(function () {
       return state.client.auth.resetPasswordForEmail(email, { redirectTo: back, captchaToken: tokReset });
     }).then(function (res) {

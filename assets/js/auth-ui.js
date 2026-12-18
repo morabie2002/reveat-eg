@@ -87,7 +87,7 @@
     var out = document.getElementById('menuSignOut');
     if (out) out.addEventListener('click', function () {
       close();
-      window.Auth.signOut().then(function () { location.href = 'index.html'; })
+      window.Auth.signOut().then(function () { location.href = './'; })
         .catch(function () { location.reload(); });
     });
   }

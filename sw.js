@@ -1,15 +1,15 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v10';
+const VERSION = 'v11';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
 const SHELL = [
   './',
-  './index.html',
-  './novel.html',
-  './reader.html',
+  './',
+  './novel/',
+  './reader/',
   './manifest.webmanifest',
   './assets/css/style.css',
   './assets/js/site.js',
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== location.origin) return;
 
   // لوحة التحكم: من الشبكة دائماً (تعمل مع GitHub API)
-  if (url.pathname.endsWith('/admin.html')) {
+  if (url.pathname.endsWith('/admin/') || url.pathname.endsWith('/admin/index.html')) {
     event.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
           const copy = res.clone();
           caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
           return res;
-        }).catch(() => caches.match('./index.html'));
+        }).catch(() => caches.match('./'));
       })
     );
     return;
@@ -107,8 +107,8 @@ self.addEventListener('fetch', (event) => {
         if (hit) return hit;
         /* صفحة HTML بدل ملف JS كانت تُنفَّذ كسكربت فتفشل صامتة،
            وهذا سبب اختفاء أقسام كاملة في أول زيارة ثم ظهورها بعد تحديث.
-           الآن: التنقّل فقط يسقط على index.html، وأي ملف آخر يفشل بخطأ صريح. */
-        if (req.mode === 'navigate') return caches.match('./index.html');
+           الآن: التنقّل فقط يسقط على ./، وأي ملف آخر يفشل بخطأ صريح. */
+        if (req.mode === 'navigate') return caches.match('./');
         return offline();
       }))
   );

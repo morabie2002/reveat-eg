@@ -16,7 +16,7 @@
     }).sort(function (a, b) { return (Date.parse(b.last_read_at || '') || 0) - (Date.parse(a.last_read_at || '') || 0); });
 
     if (!rows.length) {
-      box.innerHTML = '<p class="hint">' + (state.days ? 'لا قراءة في هذه الفترة.' : 'لا سجل قراءة بعد.') + ' <a href="index.html#library">ابدأ من المكتبة</a>.</p>';
+      box.innerHTML = '<p class="hint">' + (state.days ? 'لا قراءة في هذه الفترة.' : 'لا سجل قراءة بعد.') + ' <a href="./#library">ابدأ من المكتبة</a>.</p>';
       return;
     }
     box.innerHTML = '<ul class="hist-list">' + rows.map(function (r) {
@@ -34,7 +34,7 @@
   function load() {
     if (!window.Auth || !window.Auth.configured()) { $('historyList').innerHTML = '<p class="hint">سجّل الدخول لعرض سجل قراءتك.</p>'; return; }
     window.Auth.getSession().then(function (s) {
-      if (!s) { $('historyList').innerHTML = '<p class="hint">سجّل الدخول لعرض سجل قراءتك. <a href="account.html">تسجيل الدخول</a></p>'; return; }
+      if (!s) { $('historyList').innerHTML = '<p class="hint">سجّل الدخول لعرض سجل قراءتك. <a href="account/">تسجيل الدخول</a></p>'; return; }
       return Promise.all([
         window.Auth.client().then(function (c) {
           return c.from('chapter_reads').select('novel_slug, chapter_id, completed, first_read_at, last_read_at').eq('user_id', s.user.id);

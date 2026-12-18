@@ -1891,10 +1891,10 @@
   var TYPE_LABELS = { novel: 'رواية', chapter: 'فصل', comment: 'تعليق', donation: 'تبرع' };
 
   function reportLink(type, itemId) {
-    if (type === 'novel') return 'novel.html?n=' + encodeURIComponent(itemId);
+    if (type === 'novel') return 'novel/?n=' + encodeURIComponent(itemId);
     if (type === 'chapter') {
       var p = String(itemId).split('|');
-      return 'reader.html?n=' + encodeURIComponent(p[0] || '') + '&c=' + encodeURIComponent(p[1] || '');
+      return 'reader/?n=' + encodeURIComponent(p[0] || '') + '&c=' + encodeURIComponent(p[1] || '');
     }
     return '';
   }

@@ -137,7 +137,7 @@
       var badgeChip = a.badge ? '<span class="comment-badge">' + esc(a.badge) + '</span>' : '';
       return '<li class="comment" id="comment-' + esc(r.id) + '"><div class="comment-head">' + avatar +
         '<div class="comment-who">' + (r.user_id
-          ? '<a class="comment-name" href="user.html?u=' + encodeURIComponent(r.user_id) + '">' + esc(name) + '</a>'
+          ? '<a class="comment-name" href="user/?u=' + encodeURIComponent(r.user_id) + '">' + esc(name) + '</a>'
           : '<span class="comment-name">' + esc(name) + '</span>') + roleChip + badgeChip + '</div>' +
         '<span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
         '<p class="comment-body">' + esc(r.body) + '</p>' +
@@ -173,7 +173,7 @@
           '<div class="turnstile-box" id="commentTurnstile"></div>' +
           '<div class="comment-form-row"><button class="btn btn-primary" type="submit">أرسل</button>' +
           '<span class="status" id="commentStatus">يُنشر التعليق فورًا، وقد يُحجز للمراجعة إذا احتوى كلمة ممنوعة.</span></div></form>'
-        : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
+        : '<p class="comments-signin"><a href="account/">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
     if (session && window.TurnstileGate) window.TurnstileGate.mount('commentTurnstile');
     focusFromHash();

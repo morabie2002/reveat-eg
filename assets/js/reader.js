@@ -320,7 +320,7 @@
     novel = (lib.novels || []).filter(function (n) { return n.slug === slug; })[0];
     if (!novel) {
       document.querySelector('.reader-article').innerHTML =
-        '<p class="empty">لم نجد هذه الرواية. <a href="index.html">ارجع للمكتبة</a>.</p>';
+        '<p class="empty">لم نجد هذه الرواية. <a href="./">ارجع للمكتبة</a>.</p>';
       return;
     }
     els.novelTitle.textContent = novel.title;

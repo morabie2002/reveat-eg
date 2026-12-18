@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://qckefrvwbsspldsjceod.supabase.co; connect-src 'self' https://qckefrvwbsspldsjceod.supabase.co wss://qckefrvwbsspldsjceod.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>إعدادات الحساب — روايات EG</title>
+<meta name="description" content="تسجيل الدخول أو إنشاء حساب قارئ في روايات EG.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<script src="assets/js/theme-init.js?v=b626dcb2"></script>
+<script src="assets/js/auth-hint.js?v=3cf3f1d7"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=9d5a44ff">
+</head>
+<body class="page-settings">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./" aria-label="روايات EG — الصفحة الرئيسية">
+      <img class="brand-wordmark" src="assets/brand/wordmark.png" alt="روايات EG" width="132" height="40">
+    </a>
+    <nav class="nav">
+      <a href="./">الرئيسية</a>
+      <a href="./#library">المكتبة</a>
+      <a href="requests/">الطلبات</a>
+    </nav>
+    <div class="header-actions">
+      <div class="notif-wrap" data-auth="profile" hidden>
+        <button class="icon-btn notif-btn" id="notifBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="التنبيهات" title="التنبيهات">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2l-1.6 3.1A1 1 0 0 0 6.3 16h11.4a1 1 0 0 0 .9-1.7L17 11.2V8a5 5 0 0 0-5-5Zm0 16a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 19Z" fill="currentColor"/></svg>
+          <span class="notif-badge" id="notifBadge" hidden></span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden role="menu">
+          <div class="notif-head">التنبيهات</div>
+          <div id="notifList"><p class="hint">جارٍ التحميل…</p></div>
+        </div>
+      </div>
+      <a class="icon-btn" href="search/" aria-label="البحث المتقدم" title="البحث المتقدم">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg>
+      </a>
+      <a class="btn btn-ghost header-cta" href="account/" data-auth="signin">دخول</a>
+      <a class="btn btn-primary header-cta" href="account/?mode=signup" data-auth="signup">حساب جديد</a>
+      <div class="profile-menu" data-auth="profile" hidden>
+        <button class="profile-btn" type="button" id="profileMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي">
+          <img class="profile-img" id="profileMenuImg" alt="" width="38" height="38" hidden>
+          <span class="profile-initial" data-profile-initial>؟</span>
+        </button>
+        <div class="profile-dropdown" id="profileDropdown" hidden role="menu">
+          <a role="menuitem" href="profile/">الصفحة الشخصية</a>
+          <a role="menuitem" href="settings/">إعدادات الحساب</a>
+          <a role="menuitem" href="history/">سجل القراءة</a>
+          <a role="menuitem" href="admin/" data-menu-admin hidden>لوحة الإدارة</a>
+          <button role="menuitem" type="button" id="menuSignOut" class="menu-signout">تسجيل الخروج</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap account-page">
+  <section class="card account-card" id="accountCard">
+    <div class="card-head">
+      <h1 id="accountTitle">الدخول إلى حسابك</h1>
+      <span class="pill-mode" id="accountState">جارٍ التحقق…</span>
+    </div>
+
+    <div class="auth-tabs" id="authTabs" role="tablist">
+      <button class="chip is-active" data-mode="signin" type="button">دخول</button>
+      <button class="chip" data-mode="signup" type="button">حساب جديد</button>
+    </div>
+
+    <p class="hint" id="authHint">الدخول يتم عبر Supabase، ولا تُخزَّن كلمة المرور في هذا الموقع.</p>
+
+    <form id="signinForm" class="auth-form">
+      <label>البريد الإلكتروني
+        <input type="email" id="signinEmail" autocomplete="email" required dir="ltr">
+      </label>
+      <label>كلمة المرور
+        <input type="password" id="signinPassword" autocomplete="current-password" required dir="ltr">
+      </label>
+      <div class="turnstile-box" id="signinTurnstile"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" type="submit">دخول</button>
+        <span class="status" id="signinStatus"></span>
+      </div>
+    </form>
+
+    <form id="signupForm" class="auth-form" hidden>
+      <label>الاسم الظاهر (يظهر مع تعليقاتك)
+        <input type="text" id="signupName" autocomplete="nickname" maxlength="60">
+      </label>
+      <label>البريد الإلكتروني
+        <input type="email" id="signupEmail" autocomplete="email" required dir="ltr">
+      </label>
+      <label>كلمة المرور (٦ أحرف على الأقل)
+        <input type="password" id="signupPassword" autocomplete="new-password" minlength="6" required dir="ltr">
+      </label>
+      <div class="turnstile-box" id="signupTurnstile"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" type="submit">إنشاء الحساب</button>
+        <span class="status" id="signupStatus"></span>
+      </div>
+      <div id="resendZone" hidden>
+        <button class="btn btn-ghost" id="resendBtn" type="button">أرسل رسالة التأكيد مرة أخرى</button>
+        <div class="turnstile-box" id="tsResend" hidden></div>
+        <p class="hint" id="resendStatus"></p>
+      </div>
+    </form>
+
+    <div id="resultPanel" hidden>
+      <h2 id="resultTitle">تم</h2>
+      <p class="result-msg" id="resultMsg"></p>
+      <p class="hint" id="resultHint" hidden></p>
+      <div class="auth-actions">
+        <a class="btn btn-primary" id="resultAction" href="account/">متابعة</a>
+        <a class="btn btn-ghost" id="resultSecond" href="account/" hidden>طلب رابط جديد</a>
+      </div>
+    </div>
+
+    <div id="recoveryPanel" hidden>
+      <h2>تعيين كلمة مرور جديدة</h2>
+      <p class="hint">وصلت من رابط الاستعادة. اختر كلمة مرور جديدة لحسابك.</p>
+      <form id="recoveryForm" class="auth-form">
+        <label>كلمة المرور الجديدة (٦ أحرف على الأقل)
+          <input type="password" id="recoveryPassword" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <label>تأكيد كلمة المرور
+          <input type="password" id="recoveryConfirm" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>
+          <span class="status" id="recoveryStatus"></span>
+        </div>
+      </form>
+    </div>
+
+    <div id="accountPanel" hidden>
+      <div id="adminLinkSlot"></div>
+      <div class="profile-head">
+        <div class="avatar-wrap">
+          <img id="avatarImg" class="avatar" alt="صورتك الشخصية" hidden width="96" height="96">
+          <span id="avatarFallback" class="avatar avatar-fallback">؟</span>
+        </div>
+        <div class="profile-id">
+          <strong id="profileName">—</strong>
+          <small id="profileEmail" dir="ltr">—</small>
+          <div class="profile-chips" id="profileChips"></div>
+        </div>
+        <label class="btn btn-ghost avatar-btn">
+          تغيير الصورة
+          <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+        </label>
+      </div>
+      <p class="status" id="avatarStatus"></p>
+
+      <div class="profile-block">
+        <h2>بياناتي</h2>
+        <label>الاسم الظاهر
+          <input type="text" id="displayNameInput" maxlength="60" placeholder="الاسم الذي يظهر مع تعليقاتك">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="saveNameBtn" type="button">حفظ الاسم</button>
+          <span class="status" id="nameStatus"></span>
+        </div>
+      </div>
+
+      
+
+      
+
+      <div class="profile-block">
+        <h2>البريد وكلمة المرور</h2>
+        <label>البريد الإلكتروني الجديد
+          <input type="email" id="newEmail" dir="ltr" placeholder="new@example.com">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changeEmailBtn" type="button">أرسل تأكيد تغيير البريد</button>
+          <div class="turnstile-box" id="tsEmail" hidden></div>
+          <span class="status" id="emailStatus"></span>
+        </div>
+        <label>كلمة مرور جديدة (٦ أحرف على الأقل)
+          <input type="password" id="newPassword" dir="ltr" minlength="6">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changePasswordBtn" type="button">تغيير كلمة المرور</button>
+          <button class="btn btn-ghost" id="sendResetBtn" type="button">أرسل رابط التغيير بالبريد</button>
+          <div class="turnstile-box" id="tsReset" hidden></div>
+          <div class="turnstile-box" id="tsPassword" hidden></div>
+          <span class="status" id="passwordStatus"></span>
+        </div>
+        <p class="hint" id="mailHint"></p>
+      </div>
+
+      <div class="profile-block danger-block">
+        <h2>حذف الحساب</h2>
+        <p class="hint">الحذف نهائي ولا يمكن التراجع عنه: يُمحى ملفك واسمك الظاهر وصورتك وسجل قراءتك وتعليقاتك وألقابك وشاراتك.</p>
+        <div id="deleteAccountConfirm" hidden>
+          <label class="check-line"><input type="checkbox" id="deleteAccountAck"> أفهم أن هذا لا يمكن التراجع عنه.</label>
+          <div class="auth-actions">
+            <button class="btn btn-danger" id="deleteAccountFinal" type="button" disabled>احذف حسابي نهائيًا</button>
+            <button class="btn btn-ghost" id="deleteAccountCancel" type="button">إلغاء</button>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="btn btn-danger" id="deleteAccountBtn" type="button">حذف حسابي</button>
+          <span class="status" id="deleteAccountStatus"></span>
+        </div>
+      </div>
+
+      <div class="profile-block">
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>
+          <span class="status" id="accountStatus"></span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span data-site-title>روايات EG</span> — <span data-site-footer>كل الحقوق محفوظة للمؤلف.</span></p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js?v=febf9bdc"></script>
+<script src="assets/js/site.js?v=e365bc77"></script>
+<script src="assets/js/turnstile.js?v=2ac812df"></script>
+<script src="assets/js/account.js?v=52bc362c"></script>
+<script src="assets/js/profile.js?v=c60b1db3"></script>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/supabase-config.js?v=78d579c7"></script>
+<script src="assets/js/auth.js?v=ccd1a233"></script>
+<script src="assets/js/auth-ui.js?v=f72ce605"></script>
+<script src="assets/js/notifications.js?v=35e3db58"></script>
+</body>
+</html>
