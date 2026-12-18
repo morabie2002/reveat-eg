@@ -1279,3 +1279,6 @@ html[data-protect="on"] [contenteditable="true"] {
   font: inherit; font-size: 14px; white-space: nowrap;
 }
 .profile-dropdown .menu-signout:hover, .profile-dropdown .menu-signout:focus-visible { background: var(--surface); }
+
+/* زر نصي داخل السطر (سحب الطلب) */
+.link-btn { background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer; text-decoration:underline; }

@@ -2228,10 +2228,32 @@
               ? '<button class="btn btn-primary" data-ract="accepted" type="button">قبول</button>' +
                 '<button class="btn btn-ghost" data-ract="rejected" type="button">رفض</button>'
               : '') +
+            (authState.profile && authState.profile.role === 'owner'
+              ? '<button class="btn btn-ghost" data-rdel="1" type="button">حذف الطلب</button>'
+              : '') +
             '<span class="status" data-row-status></span>' +
           '</div>' +
         '</div>';
       }).join('');
+      box.querySelectorAll('[data-rdel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var row = btn.closest('.report-row');
+          var st = row.querySelector('[data-row-status]');
+          if (!window.confirm('حذف هذا الطلب نهائيًا؟ لا يمكن التراجع.')) return;
+          if (reqState.busy) return;
+          reqState.busy = true;
+          st.className = 'status'; st.textContent = 'جارٍ الحذف…';
+          window.Auth.client().then(function (c) {
+            return c.from('content_requests').delete().eq('id', row.dataset.id).select('id');
+          }).then(function (r) {
+            if (r.error) throw new Error(r.error.message);
+            if (!r.data || !r.data.length) throw new Error('لم يُحذف أي صف — القاعدة رفضت العملية.');
+            return loadRequests();
+          }).catch(function (err) {
+            st.className = 'status err'; st.textContent = 'فشل: ' + err.message;
+          }).then(function () { reqState.busy = false; });
+        });
+      });
       box.querySelectorAll('[data-ract]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           if (reqState.busy) return;

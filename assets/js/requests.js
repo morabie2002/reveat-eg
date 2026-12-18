@@ -74,9 +74,22 @@
         var ST = { pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' };
         card.innerHTML = '<ul class="hist-list">' + rows.map(function (x) {
           var title = x.kind === 'novel' ? (x.novel_title || 'طلب رواية') : (x.full_name || KINDS[x.kind]);
-          return '<li><span class="hist-main">' + esc(KINDS[x.kind] || x.kind) + ' — ' + esc(title) + '</span>' +
-            '<span class="hist-meta">' + esc(ST[x.status] || x.status) + '</span></li>';
+          return '<li data-req="' + esc(x.id) + '"><span class="hist-main">' + esc(KINDS[x.kind] || x.kind) + ' — ' + esc(title) + '</span>' +
+            '<span class="hist-meta">' + esc(ST[x.status] || x.status) +
+            (x.status === 'pending' ? ' · <button class="link-btn" data-withdraw="' + esc(x.id) + '" type="button">سحب الطلب</button>' : '') +
+            '</span></li>';
         }).join('') + '</ul>';
+        card.querySelectorAll('[data-withdraw]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (!window.confirm('سحب هذا الطلب؟ لا يمكن التراجع.')) return;
+            b.disabled = true;
+            state.client.from('content_requests').delete().eq('id', b.dataset.withdraw).eq('user_id', state.session.user.id)
+              .select('id').then(function (r) {
+                if (r.error || !r.data || !r.data.length) { b.disabled = false; b.textContent = 'تعذّر السحب'; return; }
+                loadMine();
+              });
+          });
+        });
       });
   }
 
