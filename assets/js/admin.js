@@ -1174,7 +1174,7 @@
     reports: 'staff',
     requests: ['submissions.review', 'submissions.delete'],
     support: 'support.record',
-    boards: 'any',
+    boards: 'staff',
     account: 'any'
   };
 
