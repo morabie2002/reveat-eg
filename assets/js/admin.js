@@ -1140,8 +1140,8 @@
     /* إدارة المشرفين والصلاحيات للمالك وحده: admin_set_access ترفض غيره */
     if (need === 'owner') return (authState.profile && authState.profile.role) === 'owner';
     if (need === 'staff') return isStaffRole();
-    /* تعديل المحتوى منحة صريحة (content.edit) يقرّرها can_edit_content في
-       القاعدة: مدير بلا المنحة يُرفض له الحفظ، فلا نُظهر له تبويبًا لا يعمل. */
+    /* can_edit_content في القاعدة هي المرجع: صارت تعيد true للمالك والمدير
+       ولمن يملك منحة صريحة، فالتبويب يظهر لمن يستطيع الحفظ فعلًا فقط. */
     if (need === 'content') return canEditContent;
     return hasPerm(need);
   }

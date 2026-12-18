@@ -97,25 +97,26 @@ Deno.serve(async (req) => {
   }
 
   /* ---------- إفراغ المراجع التي لا تُحذف تلقائيًا ----------
-     أعمدة "مَن اعتمد/عالج/منح" بلا ON DELETE، فتبقى إشارة إلى صف
-     سيُحذف وتمنع الحذف. نُفرغها: نفقد التوقيع لا المحتوى. */
-  const refs: Array<[string, string]> = [
-    ['comments', 'approved_by'],
-    ['reports', 'resolved_by'],
-    ['content_editors', 'granted_by'],
-    ['profile_grants', 'granted_by'],
-  ];
+     الأعمدة الأربعة (comments.approved_by, reports.resolved_by,
+     content_editors.granted_by, profile_grants.granted_by) بلا ON DELETE،
+     فتبقى إشارة إلى صف سيُحذف وتمنع الحذف. تُفرَّغ بدالة security definer
+     لأن الخدمة نفسها لا تستطيع الكتابة على هذه الجداول مباشرة.
+     فشل هذه الخطوة = فشل الحذف: لا نمضي إلى حذف سيصطدم بمفتاح أجنبي. */
   const cleared: string[] = [];
   const clearFailed: string[] = [];
-  for (const [table, col] of refs) {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${id}`, {
-      method: 'PATCH',
-      headers: svcHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ [col]: null }),
-    });
-    if (r.ok) cleared.push(`${table}.${col}`);
-    else clearFailed.push(`${table}.${col} (${r.status})`);
+  const cr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/clear_user_attribution`, {
+    method: 'POST',
+    headers: svcHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ user_id: id }),
+  });
+  if (!cr.ok) {
+    const t = await cr.text().catch(() => '');
+    return fail(500, 'CLEAR_FAILED',
+      'لم يُحذف الحساب: تعذّر إفراغ مراجع الاعتماد أولًا.',
+      { detail: String(t).slice(0, 200), user_id: id });
   }
+  const touched = await cr.json().catch(() => null);
+  cleared.push('clear_user_attribution:' + (typeof touched === 'number' ? touched : 'ok'));
 
   /* ---------- صور الحساب ---------- */
   const avatars = await deleteAvatarFolder(id);
