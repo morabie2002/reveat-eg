@@ -275,7 +275,25 @@
       el.onerror = function () { setTimeout(attempt, 600); };
       document.body.appendChild(el);
     }
-    setTimeout(attempt, 1500);
+    /* لا نطلق طلبًا ثانيًا بينما الأول ما زال في الطريق:
+       ننتظر انتهاء مورد comments.js الأصلي أو مهلة كافية. */
+    function whenOriginalDone(cb) {
+      var start = Date.now();
+      (function poll() {
+        var done = false;
+        try {
+          done = performance.getEntriesByType('resource').some(function (e) {
+            return e.name.indexOf('comments.js') > -1 && e.responseEnd > 0;
+          });
+        } catch (e) {}
+        if (done || Date.now() - start > 6000) { cb(); return; }
+        setTimeout(poll, 300);
+      })();
+    }
+    window.addEventListener('load', function () {
+      if (window.Comments) return;
+      whenOriginalDone(function () { if (!window.Comments) attempt(); });
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
