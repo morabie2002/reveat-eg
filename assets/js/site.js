@@ -133,8 +133,15 @@
   }
 
   /* ---------- إعدادات الموقع ---------- */
+  /* بصمة نسخة ظاهرة في التذييل: تعرف بها أن الصفحة الحالية هي آخر نشر */
+  var BUILD = '2026-12-18';
+
   function applySite(site) {
     if (!site) return;
+    document.querySelectorAll('[data-site-footer]').forEach(function (n) {
+      var base = n.textContent.replace(/\s*·\s*نسخة\s*[\d\-]+\s*$/, '');
+      n.textContent = base + ' · نسخة ' + BUILD;
+    });
     if (site.title) {
       document.querySelectorAll('[data-site-title]').forEach(function (n) { n.textContent = site.title; });
       if (document.body.classList.contains('page-home')) {
