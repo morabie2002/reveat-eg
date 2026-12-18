@@ -345,6 +345,14 @@
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sup, anchor);
       else if (host) host.appendChild(sup);
     }
+    /* لوحات الداعمين على الصفحة نفسها، في نفس الكتلة قبل الفصول */
+    if (!document.getElementById('novelBoards')) {
+      var boards = document.createElement('div');
+      boards.id = 'novelBoards';
+      boards.className = 'novel-boards';
+      boards.hidden = true;
+      sup.parentNode.insertBefore(boards, sup.nextSibling);
+    }
     if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
     window.__novel = novel;
     renderAttribution(novel);

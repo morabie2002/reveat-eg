@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=4864469f">
+<link rel="stylesheet" href="assets/css/style.css?v=67836422">
 </head>
 <body class="page-admin">
 
@@ -454,21 +454,9 @@
     <section class="card">
       <div class="card-head">
         <h2>طرق الدفع</h2>
-        <span class="pill-mode">لكل نطاق</span>
+        <span class="pill-mode">قائمة واحدة</span>
       </div>
-      <p class="hint">كل طريقة لها اسم وقيمة ينسخها القارئ (رقم محفظة أو رابط). تظهر للقارئ في لوحة الدعم بحسب النطاق، وإن لم توجد طريقة لهذا النطاق تُستخدم طرق الموقع.</p>
-      <div class="scope-picker">
-        <label>النطاق
-          <select id="pmScopeKind">
-            <option value="site">الموقع كله</option>
-            <option value="novel">رواية</option>
-            <option value="chapter">فصل</option>
-          </select>
-        </label>
-        <label id="pmNovelWrap" hidden>الرواية<select id="pmNovel"></select></label>
-        <label id="pmChapterWrap" hidden>رقم الفصل<input type="number" id="pmChapter" min="1" step="1" dir="ltr"></label>
-        <p class="hint" id="pmKeyHint" dir="ltr"></p>
-      </div>
+      <p class="hint">كل طريقة لها اسم وقيمة ينسخها القارئ (رقم محفظة أو رابط). القائمة واحدة لكل الموقع، وتظهر في نموذج المطالبة في كل نطاق: الموقع، الرواية، الفصل، ودعم الفصول القادمة.</p>
       <div id="pmList"><p class="hint">جارٍ التحميل…</p></div>
       <div class="req-fields">
         <label>اسم الطريقة<input type="text" id="pmName" placeholder="فودافون كاش"></label>
@@ -621,7 +609,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/site.js?v=203b7e23"></script>
-<script src="assets/js/admin.js?v=18258a89"></script>
+<script src="assets/js/admin.js?v=a2534d4b"></script>
 <script src="assets/js/auth-ui.js?v=f72ce605"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

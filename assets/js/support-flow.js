@@ -12,15 +12,29 @@
     return 'donations';                     /* المترجم: نستخدم روابط الموقع العامة */
   }
 
+  /* طرق الدفع صارت قائمة واحدة لكل الموقع: نقرأ كل صفوف donations* وندمج روابطها،
+     فأي طريقة محفوظة قديمًا في نطاق معيّن تظل ظاهرة في كل النطاقات. */
   function loadLinks(cb) {
-    var keys = [sectionKey(), 'donations'];
-    state.client.from('site_sections').select('key,title,body,links,is_published').in('key', keys).then(function (r) {
+    state.client.from('site_sections').select('key,title,body,links,is_published').like('key', 'donations%').then(function (r) {
       if (r.error) return cb(null);
-      var byKey = {};
-      (r.data || []).forEach(function (row) { byKey[row.key] = row; });
-      var row = byKey[sectionKey()];
-      if (!row || !row.is_published) row = byKey['donations'];
-      cb(row && row.is_published ? row : null);
+      var rows = r.data || [];
+      var own = rows.filter(function (x) { return x.key === sectionKey(); })[0];
+      var base = rows.filter(function (x) { return x.key === 'donations'; })[0];
+      var pub = [own, base].filter(function (x) { return x && x.is_published; })[0] ||
+                rows.filter(function (x) { return x.is_published; })[0];
+      var seen = {};
+      var links = [];
+      rows.forEach(function (row) {
+        (row.links || []).forEach(function (l) {
+          if (!l || !(l.value || l.url)) return;
+          var k = String(l.label || '') + '|' + String(l.value || l.url);
+          if (seen[k]) return;
+          seen[k] = 1;
+          links.push(l);
+        });
+      });
+      if (!links.length) return cb(null);
+      cb({ key: 'donations:methods', title: (pub && pub.title) || 'الدعم', body: (pub && pub.body) || '', links: links, is_published: true });
     }).catch(function () { cb(null); });
   }
 
@@ -50,11 +64,11 @@
 
   /* المتصدرون لهذا النطاق: أسماء وأرقام نجوم فقط، ولا مبالغ */
   function paintBoards() {
-    var box = $('sfBoards');
+    /* اللوحات على الصفحة نفسها فوق الفصول، لا داخل لوحة الدعم */
+    var box = $('novelBoards');
     if (!box) return;
     var jobs = [{ scope: 'novel', label: 'داعمو هذه الرواية' }];
     if (state.novel && state.novel.translator_id) jobs.push({ scope: 'translator', label: 'داعمو المترجم' });
-    jobs.push({ scope: 'chapter', label: state.chapterId ? 'داعمو هذا الفصل' : 'داعمو فصول هذه الرواية', chapter: state.chapterId || null });
     jobs.push({ scope: 'future_chapters', label: 'داعمو الفصول القادمة' });
     box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
     Promise.all(jobs.map(function (j) {
@@ -78,6 +92,10 @@
         html += '</div>';
       });
       box.innerHTML = html;
+      var empty = !/hist-list/.test(html);
+      box.hidden = empty;                 /* لا عنوان ولا صندوق فارغ إن لم يوجد داعمون */
+      var sheetBoards = $('sfBoards');
+      if (sheetBoards) { sheetBoards.innerHTML = ''; sheetBoards.hidden = true; }
     });
   }
 

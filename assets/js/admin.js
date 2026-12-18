@@ -2609,34 +2609,43 @@
   /* ---------- محرّر طرق الدفع (يقرأ ويكتب نفس صف site_sections لكل نطاق) ---------- */
   var pmRows = [];
 
-  function pmScopeKey() {
-    var kind = (($('pmScopeKind') || {}).value) || 'site';
-    var slug = (($('pmNovel') || {}).value) || '';
-    var ch = (($('pmChapter') || {}).value) || '';
-    if (kind === 'novel') return slug ? 'donations:novel:' + slug : '';
-    if (kind === 'chapter') return (slug && ch) ? 'donations:chapter:' + slug + ':' + ch : '';
-    return 'donations';
+  /* طرق الدفع صارت قائمة واحدة للموقع كله: مفتاح واحد، ودمج أي صفوف قديمة
+     كانت محفوظة لكل نطاق حتى لا تختفي من كان يراها. */
+  var PM_KEY = 'donations:methods';
+
+  function pmMerge(rows) {
+    var seen = {};
+    var out = [];
+    (rows || []).forEach(function (row) {
+      ((row && row.links) || []).forEach(function (l) {
+        if (!l || !(l.value || l.url)) return;
+        var k = String(l.label || '') + '\u0000' + String(l.value || l.url);
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push(l);
+      });
+    });
+    return out;
   }
 
-  function pmSyncUi() {
-    var kind = (($('pmScopeKind') || {}).value) || 'site';
-    if ($('pmNovelWrap')) $('pmNovelWrap').hidden = kind === 'site';
-    if ($('pmChapterWrap')) $('pmChapterWrap').hidden = kind !== 'chapter';
-    if ($('pmKeyHint')) $('pmKeyHint').textContent = pmScopeKey() || 'اختر رواية' + (kind === 'chapter' ? ' ورقم الفصل' : '');
+  function pmAllRows() {
+    return window.Auth.client().then(function (c) {
+      return c.from('site_sections').select('key,title,body,links,is_published').like('key', 'donations%');
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return r.data || [];
+    });
   }
 
   function pmLoad() {
-    var key = pmScopeKey();
     var box = $('pmList');
-    if (!key) { if (box) box.innerHTML = '<p class="hint">اختر النطاق أولًا.</p>'; return; }
     if (!window.Auth || !window.Auth.client) return;
-    window.Auth.client().then(function (c) {
-      return c.from('site_sections').select('key,title,body,links,is_published').eq('key', key).maybeSingle();
-    }).then(function (r) {
-      if (r.error) { if (box) box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(r.error.message) + '</p>'; return; }
-      pmRows = (r.data && r.data.links) || [];
+    pmAllRows().then(function (rows) {
+      pmRows = pmMerge(rows);
       pmPaint();
-    }).catch(function () {});
+    }).catch(function (err) {
+      if (box) box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(err.message) + '</p>';
+    });
   }
 
   function pmPaint() {
@@ -2658,18 +2667,23 @@
   }
 
   function pmSave(okMsg) {
-    var key = pmScopeKey();
-    if (!key) { setStatus('pmStatus', 'اختر النطاق أولًا.', 'err'); return; }
     setStatus('pmStatus', 'جارٍ الحفظ…');
-    window.Auth.client().then(function (c) {
-      return c.from('site_sections').update({ links: pmRows }).eq('key', key).select('key')
-        .then(function (r) {
-          if (r.error) throw new Error(r.error.message);
-          if (r.data && r.data.length) return r;
-          return c.from('site_sections').insert({ key: key, title: 'الدعم', links: pmRows, is_published: false }).select('key');
-        });
-    }).then(function (r) {
-      if (r.error) throw new Error(r.error.message);
+    var c;
+    pmAllRows().then(function (rows) {
+      return window.Auth.client().then(function (client) {
+        c = client;
+        var keys = rows.map(function (r) { return r.key; });
+        if (keys.indexOf(PM_KEY) === -1) keys.push(PM_KEY);
+        return Promise.all(keys.map(function (key) {
+          return c.from('site_sections').update({ links: pmRows }).eq('key', key).select('key')
+            .then(function (r) {
+              if (r.error) throw new Error(r.error.message);
+              if (r.data && r.data.length) return r;
+              return c.from('site_sections').insert({ key: key, title: 'الدعم', links: pmRows, is_published: false }).select('key');
+            });
+        }));
+      });
+    }).then(function () {
       setStatus('pmStatus', okMsg || 'حُفظت الطرق.', 'ok');
       pmPaint();
     }).catch(function (err) { setStatus('pmStatus', 'فشل: ' + err.message, 'err'); });
@@ -2687,23 +2701,9 @@
   }
 
   function pmInit() {
-    var kind = $('pmScopeKind');
-    if (!kind) return;
-    window.App.loadLibrary().then(function (lib) {
-      var sel = $('pmNovel');
-      if (!sel) return;
-      sel.innerHTML = ((lib && lib.novels) || []).map(function (n) {
-        return '<option value="' + esc(n.slug) + '">' + esc(n.title) + '</option>';
-      }).join('');
-      pmSyncUi();
-      pmLoad();
-    }).catch(function () {});
-    ['pmScopeKind', 'pmNovel', 'pmChapter'].forEach(function (id) {
-      var el = $(id);
-      if (el) el.addEventListener('change', function () { pmSyncUi(); pmLoad(); });
-    });
+    if (!$('pmList')) return;
+    pmLoad();
     if ($('pmAdd')) $('pmAdd').addEventListener('click', pmAdd);
-    pmSyncUi();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
