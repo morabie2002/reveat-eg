@@ -1120,6 +1120,7 @@
     comments: 'comments.moderate',
     grants: 'staff',
     reports: 'staff',
+    requests: 'submissions.review',
     donations: 'owner',
     account: 'any'
   };
@@ -1176,6 +1177,7 @@
         });
         if (t.dataset.tab === 'stats') refreshStats();
         if (t.dataset.tab === 'donations') loadDonations();
+        if (t.dataset.tab === 'requests') loadRequests();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -2156,5 +2158,89 @@
   document.addEventListener('DOMContentLoaded', function () {
     var b = $('saveDonationsBtn');
     if (b) b.addEventListener('click', saveDonations);
+  });
+
+  /* ---------- طلبات النشر والترجمة والروايات ---------- */
+  var reqState = { status: 'pending', busy: false };
+  var REQ_KINDS = { publisher: 'نشر', translator: 'ترجمة', novel: 'طلب رواية' };
+  var REQ_STATUS = { pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' };
+
+  function reqField(label, value) {
+    if (value === null || value === undefined || value === '') return '';
+    return '<div class="req-row"><span>' + esc(label) + '</span><strong>' + esc(String(value)) + '</strong></div>';
+  }
+
+  function loadRequests() {
+    if (!ready()) return;
+    setStatus('reqPanelStatus', 'جارٍ التحميل…');
+    var q = window.Auth.client().then(function (c) {
+      var base = c.from('content_requests').select('*').order('created_at', { ascending: false });
+      return reqState.status === 'all' ? base : base.eq('status', reqState.status);
+    });
+    q.then(function (res) {
+      if (res.error) { setStatus('reqPanelStatus', 'تعذّر التحميل: ' + res.error.message, 'err'); return; }
+      var rows = res.data || [];
+      setStatus('reqPanelStatus', 'عدد الطلبات: ' + rows.length);
+      var box = $('reqList');
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا طلبات في هذا التصنيف.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="report-row" data-id="' + esc(r.id) + '">' +
+          '<div class="report-meta">' +
+            '<span class="report-type">' + esc(REQ_KINDS[r.kind] || r.kind) + '</span>' +
+            '<span class="report-status">' + esc(REQ_STATUS[r.status] || r.status) + '</span>' +
+            '<span class="report-item" dir="ltr">' + esc((r.created_at || '').slice(0, 10)) + '</span>' +
+          '</div>' +
+          reqField('الاسم', r.full_name) +
+          reqField('التواصل', r.contact) +
+          reqField('الرواية', r.novel_title) +
+          reqField('المؤلف', r.novel_author) +
+          reqField('على مواقع عربية', r.on_other_arabic_sites ? 'نعم' : 'لا') +
+          reqField('الرابط', r.source_url) +
+          reqField('مترجمة للإنجليزية', r.translated_to_english ? 'نعم' : 'لا') +
+          reqField('الاسم الإنجليزي', r.english_title) +
+          reqField('عدد الفصول', r.chapter_count) +
+          reqField('الوصف', r.description) +
+          reqField('ملاحظات', r.notes) +
+          '<div class="report-foot">' +
+            (r.status === 'pending'
+              ? '<button class="btn btn-primary" data-ract="accepted" type="button">قبول</button>' +
+                '<button class="btn btn-ghost" data-ract="rejected" type="button">رفض</button>'
+              : '') +
+            '<span class="status" data-row-status></span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      box.querySelectorAll('[data-ract]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (reqState.busy) return;
+          var row = btn.closest('.report-row');
+          var st = row.querySelector('[data-row-status]');
+          reqState.busy = true;
+          st.className = 'status'; st.textContent = 'جارٍ الحفظ…';
+          window.Auth.client().then(function (c) {
+            return c.from('content_requests')
+              .update({ status: btn.dataset.ract, reviewed_by: authState.session.user.id, reviewed_at: new Date().toISOString() })
+              .eq('id', row.dataset.id).select('id');
+          }).then(function (r) {
+            if (r.error) throw new Error(r.error.message);
+            if (!r.data || !r.data.length) throw new Error('لم يتغيّر أي صف — القاعدة رفضت العملية.');
+            return loadRequests();
+          }).catch(function (err) {
+            st.className = 'status err'; st.textContent = 'فشل: ' + err.message;
+          }).then(function () { reqState.busy = false; });
+        });
+      });
+    }).catch(function (err) { setStatus('reqPanelStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var f = $('reqFilters');
+    if (f) f.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rstatus]');
+      if (!b) return;
+      f.querySelectorAll('[data-rstatus]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      reqState.status = b.dataset.rstatus;
+      loadRequests();
+    });
   });
 })();

@@ -27,6 +27,7 @@
     <nav class="nav">
       <a href="index.html">الرئيسية</a>
       <a href="index.html#library">المكتبة</a>
+      <a href="requests.html">الطلبات</a>
     </nav>
     <div class="header-actions">
       <a class="icon-btn" href="search.html" aria-label="البحث المتقدم" title="البحث المتقدم"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg></a>
@@ -88,6 +89,7 @@
     <button class="admin-tab" data-tab="comments" role="tab" aria-selected="false" type="button">التعليقات</button>
     <button class="admin-tab" data-tab="grants" role="tab" aria-selected="false" type="button">الألقاب والشارات</button>
     <button class="admin-tab" data-tab="reports" role="tab" aria-selected="false" type="button">البلاغات</button>
+    <button class="admin-tab" data-tab="requests" role="tab" aria-selected="false" type="button">الطلبات</button>
     <button class="admin-tab" data-tab="donations" role="tab" aria-selected="false" type="button">الدعم</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
@@ -397,6 +399,25 @@
         <span class="status" id="donationsStatus"></span>
       </div>
       <p class="hint" id="donationsMissing" hidden>جدول site_sections غير موجود في القاعدة بعد، لذلك لا يمكن الحفظ. أبلغ المالك بالـ SQL المطلوب.</p>
+    </section>
+  </div>
+
+
+  <div class="tab-panel" id="tab-requests" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>طلبات النشر والترجمة والروايات</h2>
+        <span class="pill-mode">صلاحية submissions.review</span>
+      </div>
+      <p class="hint">القرار يُحفظ في القاعدة: الحالة ومن راجعها ومتى. نص الطالب لا يُعدَّل من هنا، والقاعدة ترفض أي محاولة لتغييره.</p>
+      <div class="cmt-filters" id="reqFilters">
+        <button class="chip is-active" data-rstatus="pending" type="button">قيد المراجعة</button>
+        <button class="chip" data-rstatus="accepted" type="button">مقبولة</button>
+        <button class="chip" data-rstatus="rejected" type="button">مرفوضة</button>
+        <button class="chip" data-rstatus="all" type="button">الكل</button>
+      </div>
+      <p class="status" id="reqPanelStatus"></p>
+      <div id="reqList"><p class="hint">جارٍ التحميل…</p></div>
     </section>
   </div>
 

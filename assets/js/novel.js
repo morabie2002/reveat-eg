@@ -150,13 +150,6 @@
       btn.textContent = on ? 'في المفضّلة ✓' : 'أضف إلى المفضّلة';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    window.Auth.getSession().then(function (s) {
-      if (!s) { btn.textContent = 'سجّل الدخول للمفضّلة'; return; }
-      return window.Auth.client().then(function (c) {
-        return c.from('novel_favourites').select('novel_slug').eq('user_id', s.user.id).eq('novel_slug', slug).maybeSingle()
-          .then(function (r) { on = !!(r.data); paint(); });
-      });
-    }).catch(function () {});
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -176,6 +169,13 @@
         });
       }).catch(function () { delete btn.dataset.busy; });
     });
+    window.Auth.getSession().then(function (s) {
+      if (!s) { btn.textContent = 'سجّل الدخول للمفضّلة'; return; }
+      return window.Auth.client().then(function (c) {
+        return c.from('novel_favourites').select('novel_slug').eq('user_id', s.user.id).eq('novel_slug', slug).maybeSingle()
+          .then(function (r) { on = !!(r.data); paint(); });
+      });
+    }).catch(function () {});
   }
 
   function mountNovelComments(slug) {
