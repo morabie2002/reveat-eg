@@ -1,7 +1,7 @@
 /* ============================================================
    sw.js — عمل الموقع دون إنترنت بعد أول زيارة
    ============================================================ */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -90,7 +90,9 @@ self.addEventListener('fetch', (event) => {
 
   // HTML وJS وCSS: من الشبكة أولاً حتى يصل كل نشر جديد، ثم من الذاكرة دون إنترنت
   event.respondWith(
-    fetch(req)
+    /* cache:'reload' يتجاوز كاش المتصفح (GitHub Pages يخزّن الصفحات دقائق)،
+       فيصل آخر نشر مع أول تنقّل بلا تحديث يدوي ولا مسح كاش. */
+    fetch(req, { cache: 'reload' })
       .then((res) => {
         /* لا نضع استجابة خطأ أو صفحة HTML مكان ملف JS/CSS */
         if (res && res.ok && res.type === 'basic') {

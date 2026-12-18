@@ -1200,3 +1200,7 @@ html[data-auth-hint="in"] [data-auth="profile"] { display: inline-flex !importan
   backdrop-filter: blur(6px);
 }
 .update-bar[hidden] { display: none; }
+
+/* ---------- اسم الرواية في قائمة أحدث التحديثات: رابط واضح ---------- */
+.up-novel { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.up-novel:hover, .up-novel:focus-visible { text-decoration-thickness: 2px; }
