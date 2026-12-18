@@ -43,27 +43,33 @@
     }
     var used = {};
     var html = '';
+    var volIndex = 0;
     var volList = order === 'desc' ? volumes.slice().reverse() : volumes;
+    /* المجلد الأول مفتوح افتراضيًا حتى لا تكون الصفحة صناديق مغلقة */
+    function volumeBlock(title, items) {
+      var i = volIndex++;
+      var open = i === 0;
+      var bodyId = 'vol-body-' + i;
+      return '<div class="volume-head' + (open ? ' is-open' : '') + '">' +
+          '<button class="volume-toggle" type="button" data-vol="' + bodyId + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + bodyId + '">' +
+            '<span class="vol-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>' +
+            '<h3>' + App.esc(title || 'مجلد') + '</h3>' +
+            '<span class="count">' + App.chapterCountLabel(items.length) + '</span>' +
+          '</button></div>' +
+        '<ol class="chapter-list" id="' + bodyId + '"' + (open ? '' : ' hidden') + '>' + items.map(function (c) {
+          return chapterItem(novel, c, resumeId);
+        }).join('') + '</ol>';
+    }
     volList.forEach(function (v) {
       var items = (v.chapters || []).map(function (id) { return byId[String(id)]; }).filter(Boolean);
       if (order === 'desc') items.reverse();
       if (!items.length) return;
       items.forEach(function (c) { used[c.id] = true; });
-      html += '<div class="volume-head"><h3>' + App.esc(v.title || 'مجلد') + '</h3>' +
-        '<span class="count">' + App.chapterCountLabel(items.length) + '</span></div>' +
-        '<ol class="chapter-list">' + items.map(function (c) {
-          return chapterItem(novel, c, resumeId);
-        }).join('') + '</ol>';
+      html += volumeBlock(v.title, items);
     });
     var rest = novel.chapters.filter(function (c) { return !used[c.id]; });
     if (order === 'desc') rest.reverse();
-    if (rest.length) {
-      html += '<div class="volume-head"><h3>فصول أخرى</h3><span class="count">' +
-        App.chapterCountLabel(rest.length) + '</span></div>' +
-        '<ol class="chapter-list">' + rest.map(function (c) {
-          return chapterItem(novel, c, resumeId);
-        }).join('') + '</ol>';
-    }
+    if (rest.length) html += volumeBlock('فصول أخرى', rest);
     return html;
   }
 
@@ -126,11 +132,80 @@
       '</article>' +
       '<div class="chapters-head"><h2>الفصول</h2>' +
         '<div class="chapters-tools">' +
+          '<span class="chapter-find"><input type="search" id="chapterFind" inputmode="numeric" autocomplete="off" placeholder="رقم الفصل" aria-label="ابحث برقم الفصل">' +
+          '<button class="btn btn-ghost" id="chapterFindGo" type="button">اذهب</button></span>' +
           (novel.chapterCount > 8 ? '<button class="btn btn-ghost" id="orderToggle" type="button">الأحدث أولاً</button>' : '') +
           '<span class="count">' + App.chapterCountLabel(novel.chapterCount) + '</span>' +
         '</div>' +
       '</div>' +
+      '<p class="chapter-find-msg" id="chapterFindMsg" hidden></p>' +
       chaptersMarkup(novel, resumeId);
+  }
+
+  /* طيّ المجلدات: كل رأس مجلد يفتح ويغلق فصوله */
+  function bindVolumes() {
+    document.querySelectorAll('.volume-toggle').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var body = document.getElementById(b.getAttribute('data-vol'));
+        if (!body) return;
+        var open = body.hidden;
+        body.hidden = !open;
+        b.setAttribute('aria-expanded', String(open));
+        var head = b.closest('.volume-head');
+        if (head) head.classList.toggle('is-open', open);
+        var caret = b.querySelector('.vol-caret');
+        if (caret) caret.textContent = open ? '▾' : '▸';
+      });
+    });
+  }
+
+  /* البحث برقم الفصل: يبحث في كل فصول الرواية، ويفتح مجلد الفصل المخفي */
+  function bindChapterFind(novel) {
+    var input = document.getElementById('chapterFind');
+    var go = document.getElementById('chapterFindGo');
+    var msg = document.getElementById('chapterFindMsg');
+    if (!input) return;
+    function say(text, bad) {
+      if (!msg) return;
+      msg.hidden = !text;
+      msg.className = 'chapter-find-msg' + (bad ? ' is-err' : '');
+      msg.textContent = text || '';
+    }
+    function find() {
+      var raw = String(input.value || '').trim();
+      if (!raw) { say(''); return; }
+      var num = raw.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[^0-9]/g, '');
+      if (!num) { say('اكتب رقم الفصل بالأرقام.', true); return; }
+      var chapter = (novel.chapters || []).filter(function (c) { return String(c.id) === num; })[0];
+      if (!chapter) { say('لا يوجد فصل بالرقم ' + num + ' في هذه الرواية.', true); return; }
+      var link = document.querySelector('.chapter-list a[href*="c=' + encodeURIComponent(chapter.id) + '"]') ||
+        Array.from(document.querySelectorAll('.chapter-list a')).filter(function (a) {
+          return (a.getAttribute('href') || '').indexOf('c=' + chapter.id) > -1;
+        })[0];
+      if (!link) { say('لا يوجد فصل بالرقم ' + num + ' في هذه الرواية.', true); return; }
+      var list = link.closest('.chapter-list');
+      if (list && list.hidden) {
+        list.hidden = false;
+        var toggle = document.querySelector('.volume-toggle[data-vol="' + list.id + '"]');
+        if (toggle) {
+          toggle.setAttribute('aria-expanded', 'true');
+          var head = toggle.closest('.volume-head');
+          if (head) head.classList.add('is-open');
+          var caret = toggle.querySelector('.vol-caret');
+          if (caret) caret.textContent = '▾';
+        }
+      }
+      say('الفصل ' + num + ': ' + (chapter.title || ''), false);
+      link.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var li = link.closest('li');
+      if (li) {
+        li.classList.add('is-target');
+        setTimeout(function () { li.classList.remove('is-target'); }, 2500);
+      }
+    }
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    input.addEventListener('input', function () { if (msg && !msg.hidden) say(''); });
+    if (go) go.addEventListener('click', find);
   }
 
   function bindOrderToggle(novel) {
@@ -145,6 +220,7 @@
       tmp.innerHTML = chaptersMarkup(novel, (App.getProgress(novel.slug) || {}).chapterId || null);
       old.forEach(function (n) { n.remove(); });
       while (tmp.firstChild) head.parentNode.insertBefore(tmp.firstChild, btn.closest('.chapters-head').nextSibling);
+      bindVolumes();
     });
   }
 
@@ -257,12 +333,17 @@
     }
     render(lib, novel);
     bindOrderToggle(novel);
+    bindVolumes();
+    bindChapterFind(novel);
     var sup = document.getElementById('novelSupport');
     if (!sup) {
       sup = document.createElement('div');
       sup.id = 'novelSupport';
-      var main = document.querySelector('main');
-      if (main) main.appendChild(sup);
+      /* الكتلة تعلو قائمة الفصول: بعد البطاقة والنسب وقبل المجلدات */
+      var anchor = document.querySelector('.chapters-head');
+      var host = document.getElementById('novelPage') || document.querySelector('main');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sup, anchor);
+      else if (host) host.appendChild(sup);
     }
     if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
     window.__novel = novel;
