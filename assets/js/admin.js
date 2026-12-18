@@ -1247,7 +1247,9 @@
       $('loginForm').hidden = true;
       if (!allowedRole(profile)) { refuseAccess(); return; }
       enterPanel('session');
-      return refreshContentPermission().then(function () {
+      return loadPermissionsCatalog().then(function () {
+        return refreshContentPermission();
+      }).then(function () {
       refreshModerators();
       refreshComments();
       refreshGrantUsers();
@@ -1378,8 +1380,21 @@
     return key || '—';
   }
 
+  /* الصلاحيات تأتي من جدول permissions_catalog في القاعدة،
+     فأي صلاحية جديدة تظهر هنا بلا تعديل كود. */
+  var permissionsCatalog = null;
+  function loadPermissionsCatalog() {
+    if (!window.Auth || !window.Auth.client) return Promise.resolve(null);
+    return window.Auth.client().then(function (c) {
+      return c.from('permissions_catalog').select('key, label, description');
+    }).then(function (r) {
+      if (!r.error && r.data && r.data.length) permissionsCatalog = r.data;
+      return permissionsCatalog;
+    }).catch(function () { return null; });
+  }
+
   function permGrid(selected, disabled) {
-    var perms = (window.ACCESS_MODEL && window.ACCESS_MODEL.permissions) || [];
+    var perms = permissionsCatalog || (window.ACCESS_MODEL && window.ACCESS_MODEL.permissions) || [];
     return perms.map(function (p) {
       var on = (selected || []).indexOf(p.key) > -1;
       return '<label title="' + esc(p.description || '') + '"><input type="checkbox" value="' +
