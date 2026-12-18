@@ -1319,3 +1319,11 @@ html[data-protect="on"] [contenteditable="true"] {
 .site-header, .header-inner, .header-actions { overflow: visible; }
 .notif-wrap { align-items: center; }
 .notif-panel { top: 100%; margin-top: 8px; }
+
+/* على الجوال: لوحة التنبيهات مثبّتة بعرض الشاشة حتى لا تخرج عن الحافة */
+@media (max-width: 640px) {
+  .notif-panel {
+    position: fixed; top: 58px; left: 10px; right: 10px;
+    width: auto; max-width: none; inset-inline: auto;
+  }
+}
