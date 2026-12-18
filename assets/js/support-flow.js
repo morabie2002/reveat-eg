@@ -1,0 +1,147 @@
+/* مسار الدعم للقارئ: زر دعم على صفحة الرواية، اختيار النطاق، روابط الدفع التي كتبها المالك،
+   ثم «دفعت؟» لفتح مطالبة. المطالبات والنجوم تخص صاحبها وحده، والمبالغ لا تظهر لأحد هنا. */
+(function () {
+  'use strict';
+  var state = { novel: null, scope: 'novel', chapterId: '', targetUserId: '', session: null, client: null };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function sectionKey() {
+    if (state.scope === 'chapter' && state.chapterId) return 'donations:chapter:' + state.novel.slug + ':' + state.chapterId;
+    if (state.scope === 'novel') return 'donations:novel:' + state.novel.slug;
+    return 'donations';                     /* المترجم: نستخدم روابط الموقع العامة */
+  }
+
+  function loadLinks(cb) {
+    var keys = [sectionKey(), 'donations'];
+    state.client.from('site_sections').select('key,title,body,links,is_published').in('key', keys).then(function (r) {
+      if (r.error) return cb(null);
+      var byKey = {};
+      (r.data || []).forEach(function (row) { byKey[row.key] = row; });
+      var row = byKey[sectionKey()];
+      if (!row || !row.is_published) row = byKey['donations'];
+      cb(row && row.is_published ? row : null);
+    }).catch(function () { cb(null); });
+  }
+
+  function paintLinks(row) {
+    var box = $('sfLinks');
+    if (!box) return;
+    if (!row) {
+      box.innerHTML = '<p class="hint">لا توجد روابط دعم منشورة لهذا النطاق بعد.</p>';
+      return;
+    }
+    var links = (row.links || []).filter(function (l) { return l && /^https?:\/\//i.test(l.url || ''); });
+    box.innerHTML = (row.body ? '<p class="hint">' + esc(row.body) + '</p>' : '') +
+      (links.length ? '<div class="donation-links">' + links.map(function (l) {
+        return '<a class="btn btn-ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + esc(l.label || l.url) + '</a>';
+      }).join('') + '</div>' : '<p class="hint">لم يضع المالك روابط لهذا النطاق بعد.</p>');
+  }
+
+  function paintClaims() {
+    var box = $('sfMine');
+    if (!box) return;
+    if (!state.session) { box.innerHTML = '<p class="hint">سجّل الدخول لمتابعة مطالباتك.</p>'; return; }
+    Promise.all([
+      state.client.from('support_claims').select('id,scope,amount_claimed,status,created_at,note').eq('user_id', state.session.user.id).order('created_at', { ascending: false }),
+      state.client.from('support_entries').select('stars,created_at').eq('supporter_id', state.session.user.id)
+    ]).then(function (out) {
+      var claims = (out[0].data || []);
+      var entries = (out[1].data || []);
+      var stars = entries.reduce(function (a, e) { return a + (e.stars || 0); }, 0);
+      var ST = { pending: 'قيد المراجعة', confirmed: 'مؤكدة', rejected: 'مرفوضة' };
+      box.innerHTML = '<p class="hint">نجومك: <strong>' + stars + '</strong></p>' +
+        (claims.length ? '<ul class="hist-list">' + claims.map(function (c) {
+          return '<li><span class="hist-main">' + esc(c.scope === 'novel' ? 'دعم رواية' : c.scope === 'chapter' ? 'دعم فصل' : 'دعم مترجم') + '</span>' +
+            '<span class="hist-meta">' + esc(ST[c.status] || c.status) + ' · ' + esc((c.created_at || '').slice(0, 10)) + '</span></li>';
+        }).join('') + '</ul>' : '<p class="hint">لا مطالبات بعد.</p>');
+    }).catch(function () {});
+  }
+
+  function submitClaim() {
+    var st = $('sfStatus');
+    var amount = parseFloat(($('sfAmount') || {}).value);
+    var note = (($('sfNote') || {}).value || '').trim();
+    if (!state.session) { st.className = 'status err'; st.textContent = 'سجّل الدخول أولًا لفتح مطالبة.'; return; }
+    if (!amount || amount <= 0) { st.className = 'status err'; st.textContent = 'اكتب المبلغ الذي دفعته.'; return; }
+    var payload = { user_id: state.session.user.id, scope: state.scope, amount_claimed: amount, note: note || null };
+    if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
+    if (state.scope === 'chapter') { payload.novel_slug = state.novel.slug; payload.chapter_id = state.chapterId; }
+    if (state.scope === 'translator') payload.target_user_id = state.targetUserId || null;
+    st.className = 'status'; st.textContent = 'جارٍ الإرسال…';
+    state.client.from('support_claims').insert(payload).select('id').then(function (r) {
+      if (r.error) { st.className = 'status err'; st.textContent = 'تعذّر الإرسال: ' + r.error.message; return; }
+      st.className = 'status ok'; st.textContent = 'وصلت مطالبتك، وسيراجعها المالك.';
+      if ($('sfAmount')) $('sfAmount').value = '';
+      if ($('sfNote')) $('sfNote').value = '';
+      paintClaims();
+    });
+  }
+
+  function paintScopeFields() {
+    var box = $('sfScopeFields');
+    if (!box) return;
+    if (state.scope === 'chapter') {
+      var chapters = (state.novel.chapters || []);
+      box.innerHTML = '<label>الفصل<select id="sfChapter">' + chapters.map(function (c) {
+        return '<option value="' + esc(c.id) + '">' + esc(c.id) + (c.title ? ' · ' + esc(c.title) : '') + '</option>';
+      }).join('') + '</select></label>';
+      var sel = $('sfChapter');
+      if (sel) {
+        state.chapterId = sel.value;
+        sel.addEventListener('change', function () { state.chapterId = sel.value; refresh(); });
+      }
+    } else if (state.scope === 'translator') {
+      box.innerHTML = '<p class="hint">' + (state.novel.translator_id
+        ? 'الدعم يذهب إلى مترجم هذه الرواية.'
+        : 'هذه الرواية بلا مترجم مسجَّل، لذا يُحتسب الدعم للموقع.') + '</p>';
+    } else {
+      box.innerHTML = '';
+    }
+  }
+
+  function refresh() {
+    loadLinks(paintLinks);
+    paintScopeFields();
+    paintClaims();
+  }
+
+  function open() {
+    var sheet = $('supportSheet');
+    if (!sheet) return;
+    sheet.hidden = false;
+    refresh();
+  }
+
+  function init() {
+    var btn = $('supportBtn');
+    if (!btn || !window.Auth || !window.Auth.configured()) return;
+    state.novel = window.__novel || null;
+    if (!state.novel) return;
+    state.targetUserId = state.novel.translator_id || '';
+    btn.hidden = false;
+    btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    window.Auth.client().then(function (c) { state.client = c; });
+    window.Auth.getSession().then(function (s) { state.session = s; }).catch(function () {});
+    var sheet = $('supportSheet');
+    if (!sheet) return;
+    sheet.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sf-close]')) { sheet.hidden = true; return; }
+      var b = e.target.closest('[data-scope]');
+      if (!b) return;
+      state.scope = b.getAttribute('data-scope');
+      sheet.querySelectorAll('[data-scope]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      refresh();
+    });
+    var pay = $('sfPaid');
+    if (pay) pay.addEventListener('click', function () {
+      var f = $('sfClaimForm');
+      if (f) f.hidden = !f.hidden;
+    });
+    var send = $('sfSubmit');
+    if (send) send.addEventListener('click', submitClaim);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

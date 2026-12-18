@@ -119,6 +119,7 @@
           '<div class="novel-actions">' +
             '<a class="btn btn-primary" href="' + startHref + '">' + startLabel + '</a>' +
             '<button class="btn btn-ghost fav-btn" id="favBtn" type="button" aria-pressed="false">أضف إلى المفضّلة</button>' +
+            '<button class="btn btn-ghost" id="supportBtn" type="button" hidden>دعم</button>' +
             '<a class="btn btn-ghost" href="' + App.chapterUrl(novel.slug, last.id) + '">أحدث فصل</a>' +
           '</div>' +
         '</div>' +
@@ -264,6 +265,7 @@
       if (main) main.appendChild(sup);
     }
     if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
+    window.__novel = novel;
     renderAttribution(novel);
     initFavourite(novel.slug);
     mountNovelComments(novel.slug);

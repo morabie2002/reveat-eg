@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=97a1687e">
+<link rel="stylesheet" href="assets/css/style.css?v=1e47a10c">
 </head>
 <body class="page-novel">
 
@@ -67,6 +67,40 @@
 
 <main class="wrap novel-page" id="novelPage">
   <p class="empty" id="notFound" hidden>لم نجد هذه الرواية. <a href="index.html">ارجع للمكتبة</a>.</p>
+
+<div class="support-sheet" id="supportSheet" hidden>
+  <div class="support-sheet-inner">
+    <div class="support-sheet-head">
+      <h2>دعم</h2>
+      <button class="btn btn-ghost" type="button" data-sf-close>إغلاق</button>
+    </div>
+    <p class="hint">اختر ما تدعمه، ثم افتح رابط الدفع الذي يناسبك.</p>
+    <div class="cmt-filters">
+      <button class="chip is-active" type="button" data-scope="novel">دعم الرواية</button>
+      <button class="chip" type="button" data-scope="chapter">دعم فصل</button>
+      <button class="chip" type="button" data-scope="translator">دعم المترجم</button>
+    </div>
+    <div id="sfScopeFields"></div>
+    <div id="sfLinks"><p class="hint">جارٍ التحميل…</p></div>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="sfPaid" type="button">دفعت؟</button>
+    </div>
+    <div id="sfClaimForm" hidden>
+      <div class="req-fields">
+        <label>المبلغ الذي دفعته<input type="number" id="sfAmount" min="0" step="0.01" dir="ltr"></label>
+        <label>ملاحظة (اختياري)<textarea id="sfNote" rows="2"></textarea></label>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="sfSubmit" type="button">أرسل المطالبة</button>
+        <span class="status" id="sfStatus"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>مطالباتي</h2></div>
+      <div id="sfMine"><p class="hint">جارٍ التحميل…</p></div>
+    </div>
+  </div>
+</div>
 </main>
 
 <section class="wrap comments" id="novelCommentsSection" aria-busy="true" aria-label="تعليقات على الرواية"><p class="comments-loading">جارٍ تحميل التعليقات…</p></section>
@@ -83,7 +117,7 @@
 <script src="assets/js/profanity.js?v=f475e891"></script>
 <script src="assets/js/report.js?v=abf861ef"></script>
 <script src="assets/js/support.js?v=3eff3f56"></script>
-<script src="assets/js/novel.js?v=543b94dc"></script>
+<script src="assets/js/novel.js?v=ea701992"></script>
 <script src="assets/js/turnstile.js?v=2ac812df"></script>
 <script src="assets/js/comments.js?v=62f9546e"></script>
 <script src="assets/vendor/supabase.js"></script>
@@ -91,5 +125,6 @@
 <script src="assets/js/auth.js?v=2eb9e6fb"></script>
 <script src="assets/js/auth-ui.js?v=a3f1c25b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
+<script src="assets/js/support-flow.js?v=962e0d04"></script>
 </body>
 </html>
