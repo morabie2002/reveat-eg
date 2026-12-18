@@ -1182,3 +1182,10 @@ button { font: inherit; color: inherit; }
 .donation-form textarea { font-family: inherit; line-height: 1.7; }
 .donation-links { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .donation-foot { margin-top: 12px; display: flex; justify-content: flex-end; }
+
+/* ---------- حالة الحساب قبل وصول نتيجة الجلسة ----------
+   تلميح محلي يمنع ظهور أزرار الدخول لحظةً لمن هو مسجّل.
+   الزائر بلا تلميح يرى أزرار الدخول فورًا بلا انتظار. */
+html[data-auth-hint="in"] [data-auth="signin"],
+html[data-auth-hint="in"] [data-auth="signup"] { display: none !important; }
+html[data-auth-hint="in"] [data-auth="profile"] { display: inline-flex !important; }
