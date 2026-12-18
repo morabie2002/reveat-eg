@@ -366,7 +366,39 @@
         window.TurnstileGate ? window.TurnstileGate.token('signinTurnstile') : '')
         .then(function () { return refresh(); })
         .then(function () { if (window.AuthUI) window.AuthUI.refresh(); setStatus('signinStatus', 'تم الدخول.', 'ok'); })
-        .catch(function (err) { setStatus('signinStatus', 'تعذّر الدخول: ' + err.message, 'err'); });
+        .catch(function (err) {
+          setStatus('signinStatus', 'تعذّر الدخول: ' + err.message, 'err');
+          /* الرمز يُستهلك بعد كل محاولة: نصفّره لتصبح المحاولة التالية ممكنة بلا تحديث الصفحة */
+          if (window.TurnstileGate) window.TurnstileGate.reset('signinTurnstile');
+        });
+    });
+
+    /* نسيت كلمة السر: نطلب الرابط من Supabase. الرسالة واحدة سواء وُجد الحساب أم لا. */
+    if ($('forgotBtn')) $('forgotBtn').addEventListener('click', function () {
+      $('signinForm').hidden = true;
+      $('forgotForm').hidden = false;
+      if (window.TurnstileGate) window.TurnstileGate.mount('forgotTurnstile');
+      if ($('forgotEmail')) $('forgotEmail').focus();
+    });
+    if ($('forgotCancel')) $('forgotCancel').addEventListener('click', function () {
+      $('forgotForm').hidden = true;
+      $('signinForm').hidden = false;
+    });
+    if ($('forgotForm')) $('forgotForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = ($('forgotEmail').value || '').trim();
+      var tsMsg = window.TurnstileGate ? window.TurnstileGate.requireToken('forgotTurnstile') : '';
+      if (tsMsg) { setStatus('forgotStatus', tsMsg, 'err'); return; }
+      setStatus('forgotStatus', 'جارٍ الإرسال…');
+      var redirectTo = location.origin + location.pathname.replace(/[^/]*$/, '');
+      window.Auth.resetPassword(email, window.TurnstileGate ? window.TurnstileGate.token('forgotTurnstile') : '', redirectTo)
+        .then(function () {
+          setStatus('forgotStatus', 'إن كان هذا البريد مسجّلًا فستصلك رسالة فيها رابط تعيين كلمة المرور. تحقّق من صندوق الوارد.', 'ok');
+        })
+        .catch(function (err) {
+          setStatus('forgotStatus', 'تعذّر الإرسال: ' + err.message, 'err');
+          if (window.TurnstileGate) window.TurnstileGate.reset('forgotTurnstile');
+        });
     });
 
     $('signupForm').addEventListener('submit', function (e) {
@@ -388,6 +420,7 @@
           return null;
         })
         .catch(function (err) {
+          if (window.TurnstileGate) window.TurnstileGate.reset('signupTurnstile');
           var cls = window.Auth.emailError ? window.Auth.emailError(err) : { kind: 'other', message: err.message };
           if (cls.kind === 'send') console.error('AUTH_EMAIL_SEND_FAILURE', err.message);
           setStatus('signupStatus', (cls.kind === 'other' ? 'تعذّر إنشاء الحساب: ' + cls.message : cls.message), 'err');

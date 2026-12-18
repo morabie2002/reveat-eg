@@ -93,6 +93,20 @@
         <button class="btn btn-primary" type="submit">دخول</button>
         <span class="status" id="signinStatus"></span>
       </div>
+      <p class="hint"><button class="link-btn" id="forgotBtn" type="button">نسيت كلمة السر؟</button></p>
+    </form>
+
+    <form id="forgotForm" class="auth-form" hidden>
+      <p class="hint">اكتب بريدك وسنرسل رابط تعيين كلمة مرور جديدة. إن لم يكن البريد مسجّلًا فلن نكشف ذلك، وستظهر لك نفس الرسالة.</p>
+      <label>البريد الإلكتروني
+        <input type="email" id="forgotEmail" autocomplete="email" required dir="ltr">
+      </label>
+      <div class="turnstile-box" id="forgotTurnstile"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" type="submit">أرسل رابط التعيين</button>
+        <button class="btn btn-ghost" id="forgotCancel" type="button">رجوع</button>
+        <span class="status" id="forgotStatus"></span>
+      </div>
     </form>
 
     <form id="signupForm" class="auth-form" hidden>
@@ -247,11 +261,11 @@
 <script src="assets/js/data.js?v=b9d90924"></script>
 <script src="assets/js/site.js?v=203b7e23"></script>
 <script src="assets/js/turnstile.js?v=2ac812df"></script>
-<script src="assets/js/account.js?v=52bc362c"></script>
+<script src="assets/js/account.js?v=1675b60d"></script>
 <script src="assets/js/profile.js?v=c60b1db3"></script>
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/js/supabase-config.js?v=78d579c7"></script>
-<script src="assets/js/auth.js?v=ccd1a233"></script>
+<script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/auth-ui.js?v=f72ce605"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

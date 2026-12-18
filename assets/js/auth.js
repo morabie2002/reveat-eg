@@ -144,6 +144,34 @@
       });
   }
 
+  /* رابط تعيين كلمة المرور: نستخدم نقطة النهاية مباشرة لأن العميل لا يمرّر رمز Turnstile
+     مع resetPasswordForEmail. الرسالة نفسها سواء كان البريد مسجّلًا أو لا. */
+  function resetPassword(email, captchaToken, redirectTo) {
+    var c = cfg();
+    if (!c.url || !c.anonKey) return Promise.reject(new Error('لم يُضبط اتصال Supabase.'));
+    var url = String(c.url).replace(/\/$/, '') + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo || accountUrl());
+    var body = { email: email };
+    if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken };
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: c.anonKey, Authorization: 'Bearer ' + c.anonKey },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (r.ok) return true;
+      return r.text().then(function (t) {
+        var msg = t;
+        try { msg = (JSON.parse(t) || {}).msg || (JSON.parse(t) || {}).error_description || t; } catch (e) { /* نص خام */ }
+        throw new Error(authError(msg));
+      });
+    }).catch(function (err) {
+      var m = String(err && err.message || '');
+      if (/failed to fetch|networkerror|load failed/i.test(m)) {
+        throw new Error('تعذّر الوصول إلى الخادم. تحقّق من اتصالك ثم أعد المحاولة.');
+      }
+      throw err;
+    });
+  }
+
   /* الحد يُفرض الآن في دالة Edge تتحقق من Turnstile أيضًا، لأن الدالة القديمة
      كانت قابلة للنداء بلا جلسة، فيستطيع أي شخص حجب بريد غيره عن إعادة التعيين.
      ترجع { ok:true, remaining_this_hour } أو { ok:false, reason, wait_seconds }. */
@@ -342,6 +370,7 @@
   }
 
   window.Auth = {
+    resetPassword: resetPassword,
     configured: configured,
     client: loadClient,
     getSession: getSession,
