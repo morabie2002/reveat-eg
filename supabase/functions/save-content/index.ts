@@ -303,22 +303,20 @@ Deno.serve(async (req) => {
       // صفوف القراءة الخاصة بالرواية: لا سياسة حذف لها في القاعدة، فتُحذف هنا
       // بمفتاح الخدمة حتى لا تبقى رواية محذوفة في الإحصاءات.
       let readsDeleted: number | null = null;
-      const rd = await fetch(
-        `${SUPABASE_URL}/rest/v1/chapter_reads?novel_slug=eq.${encodeURIComponent(slug)}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${SERVICE_KEY}`,
-            apikey: SERVICE_KEY,
-            Prefer: 'return=representation',
-          },
+      const rd = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_novel_reads`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          apikey: SERVICE_KEY,
+          'Content-Type': 'application/json',
         },
-      );
+        body: JSON.stringify({ slug }),
+      });
       if (rd.ok) {
-        const rows = (await rd.json()) as unknown[];
-        readsDeleted = Array.isArray(rows) ? rows.length : null;
+        const n = await rd.json().catch(() => null);
+        readsDeleted = typeof n === 'number' ? n : null;
       } else {
-        failed.push(`chapter_reads (delete ${rd.status})`);
+        failed.push(`chapter_reads (rpc ${rd.status})`);
       }
       return json(200, { ok: true, slug, removed, failed, readsDeleted });
     }
