@@ -71,7 +71,7 @@
       });
   }
 
-  var PROFILE_COLUMNS = 'id, email, display_name, role, permissions, is_active, created_at, updated_at';
+  var PROFILE_COLUMNS = 'id, email, display_name, role, permissions, is_active, avatar_url, bio, created_at, updated_at';
 
   function getProfile() {
     if (!session || !session.user) return Promise.resolve(null);
