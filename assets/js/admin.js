@@ -1175,7 +1175,6 @@
     requests: ['submissions.review', 'submissions.delete'],
     support: 'support.record',
     boards: 'any',
-    donations: 'owner',
     account: 'any'
   };
 
@@ -1231,7 +1230,7 @@
           p.hidden = p.id !== 'tab-' + t.dataset.tab;
         });
         if (t.dataset.tab === 'stats') refreshStats();
-        if (t.dataset.tab === 'donations') { initScopePicker(); loadDonations(); }
+        if (t.dataset.tab === 'support') { initScopePicker(); loadDonations(); }
         if (t.dataset.tab === 'requests') loadRequests();
         if (t.dataset.tab === 'support') loadSupport();
         if (t.dataset.tab === 'boards') loadBoards();
@@ -2396,6 +2395,7 @@
 
   /* ---------- الدعم والنجوم ---------- */
   var supState = { status: 'pending', board: 'global', busy: false, claimId: null };
+  var supRateValue = 0;
   var SUP_STATUS = { pending: 'قيد المراجعة', confirmed: 'مؤكدة', rejected: 'مرفوضة' };
   var SUP_SCOPE = { novel: 'رواية', chapter: 'فصل', translator: 'مترجم', publishing: 'نشر', site: 'الموقع' };
 
@@ -2414,6 +2414,7 @@
       if (r.error || !r.data) return;
       var el = $('supRate');
       if (el) el.value = r.data.value;
+      supRateValue = parseInt(r.data.value, 10) || 0;
     }).catch(function () {});
   }
 
@@ -2441,6 +2442,25 @@
       if (res.error) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + res.error.message, 'err'); return; }
       var rows = res.data || [];
       setStatus('supClaimsStatus', 'عدد المطالبات: ' + rows.length);
+      /* أسماء وأرقام مختصرة لأصحاب المطالبات: يراها الموظف فقط */
+      var ids = rows.map(function (x) { return x.user_id; }).filter(Boolean);
+      if (ids.length) {
+        window.Auth.client().then(function (c) {
+          return c.from('profiles').select('id, display_name, short_id').in('id', ids);
+        }).then(function (pr) {
+          var by = {};
+          (pr.data || []).forEach(function (a) { by[a.id] = a; });
+          rows.forEach(function (x) { x.who = by[x.user_id] || null; });
+          paintClaims(rows);
+        }).catch(function () { paintClaims(rows); });
+        return;
+      }
+      paintClaims(rows);
+    }).catch(function (err) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
+  }
+
+  function paintClaims(rows) {
+    (function () {
       var box = $('supClaims');
       if (!rows.length) { box.innerHTML = '<p class="hint">لا مطالبات في هذا التصنيف.</p>'; return; }
       box.innerHTML = rows.map(function (r) {
@@ -2450,8 +2470,11 @@
             '<span class="report-status">' + esc(SUP_STATUS[r.status] || r.status) + '</span>' +
             '<span class="report-item" dir="ltr">' + esc((r.created_at || '').slice(0, 16).replace('T', ' ')) + '</span>' +
           '</div>' +
-          '<div class="req-row"><span>الحساب</span><strong dir="ltr">' + esc(r.user_id) + '</strong></div>' +
+          '<div class="req-row"><span>المطالب</span><strong>' + esc((r.who && r.who.display_name) || '—') + '</strong><strong dir="ltr">' + esc((r.who && r.who.short_id) || '') + '</strong></div>' +
           '<div class="req-row"><span>المبلغ المطالب به</span><strong dir="ltr">' + esc(r.amount_claimed) + '</strong></div>' +
+          '<div class="req-row"><span>النجوم عند المعدّل الحالي</span><strong>' + esc(Math.round((r.amount_claimed || 0) * (supRateValue || 0))) + '</strong></div>' +
+          (r.payment_method ? '<div class="req-row"><span>طريقة الدفع</span><strong>' + esc(r.payment_method) + '</strong></div>' : '') +
+          (r.transaction_ref ? '<div class="req-row"><span>رقم العملية</span><strong dir="ltr">' + esc(r.transaction_ref) + '</strong></div>' : '') +
           (r.novel_slug ? '<div class="req-row"><span>الرواية</span><strong dir="ltr">' + esc(r.novel_slug) + '</strong></div>' : '') +
           (r.chapter_id ? '<div class="req-row"><span>الفصل</span><strong dir="ltr">' + esc(r.chapter_id) + '</strong></div>' : '') +
           (r.target_user_id ? '<div class="req-row"><span>المستفيد</span><strong dir="ltr">' + esc(r.target_user_id) + '</strong></div>' : '') +
@@ -2491,7 +2514,7 @@
           }).then(function () { supState.busy = false; });
         });
       });
-    }).catch(function (err) { setStatus('supClaimsStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
+    })();
   }
 
   function prefillRecord(claim) {
