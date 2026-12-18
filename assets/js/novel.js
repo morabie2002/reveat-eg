@@ -141,6 +141,14 @@
   }
 
   function mountNovelComments(slug) {
+    var opts = {
+        slug: slug,
+        scope: 'novel',
+        containerId: 'novelCommentsSection',
+        title: 'تعليقات على الرواية',
+        placeholder: 'اكتب رأيك في الرواية ككل…'
+    };
+    if (window.App && window.App.mountComments) { window.App.mountComments(opts); return; }
     if (window.Comments) {
       window.Comments.mount({
         slug: slug,

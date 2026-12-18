@@ -296,6 +296,25 @@
     });
   }
 
+  /* تركيب التعليقات قد يُطلب قبل تحميل comments.js (خصوصًا بعد تنقّل
+     داخل الموقع، حيث تصل الملفات بترتيب مختلف). ننتظره بدل تجاهل الطلب. */
+  var pendingComments = [];
+  var commentsTimer = null;
+  function mountComments(opts) {
+    if (window.Comments && window.Comments.mount) { window.Comments.mount(opts); return; }
+    pendingComments.push(opts);
+    if (commentsTimer) return;
+    var tries = 0;
+    commentsTimer = setInterval(function () {
+      if (window.Comments && window.Comments.mount) {
+        clearInterval(commentsTimer); commentsTimer = null;
+        pendingComments.splice(0).forEach(function (o) { window.Comments.mount(o); });
+        return;
+      }
+      if (++tries > 60) { clearInterval(commentsTimer); commentsTimer = null; pendingComments.length = 0; }
+    }, 250);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeToggle();
     initPrefetch();
@@ -304,6 +323,7 @@
   });
 
   window.App = {
+    mountComments: mountComments,
     loadLibrary: loadLibrary,
     formatDate: formatDate,
     formatShortDate: formatShortDate,

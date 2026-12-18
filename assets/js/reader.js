@@ -276,7 +276,9 @@
           host.appendChild(btn);
         }
       }
-      if (window.Comments) window.Comments.mount({ slug: novel.slug, scope: 'chapter', chapterId: chapter.id, containerId: 'commentsSection', title: 'تعليقات على هذا الفصل', placeholder: 'اكتب تعليقك على هذا الفصل…' });
+      var cOpts = { slug: novel.slug, scope: 'chapter', chapterId: chapter.id, containerId: 'commentsSection', title: 'تعليقات على هذا الفصل', placeholder: 'اكتب تعليقك على هذا الفصل…' };
+      if (window.App && window.App.mountComments) window.App.mountComments(cOpts);
+      else if (window.Comments) window.Comments.mount(cOpts);
       recordOpen(novel, chapter);
       initReadTracking(novel, chapter);
     });
