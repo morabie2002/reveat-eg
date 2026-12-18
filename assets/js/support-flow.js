@@ -38,15 +38,30 @@
     }).catch(function () { cb(null); });
   }
 
+  /* القائمة تُملأ عند التحميل، لا عند الإرسال: الطريقة يجب أن تُرى قبل الاختيار */
+  function paintMethodOptions() {
+    var pay = $('sfMethod');
+    if (!pay) return;
+    var cur = pay.value;
+    pay.innerHTML = '<option value="">اختر طريقة الدفع</option>' + (state.methods || []).map(function (l) {
+      var v = l.label || l.value || l.url;
+      return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+    }).join('');
+    if (cur) pay.value = cur;
+  }
+
   function paintLinks(row) {
     var box = $('sfLinks');
     if (!box) return;
     if (!row) {
-      box.innerHTML = '<p class="hint">لا توجد روابط دعم منشورة لهذا النطاق بعد.</p>';
+      state.methods = [];
+      paintMethodOptions();
+      box.innerHTML = '<p class="hint">لم يضع المالك طرق دفع بعد.</p>';
       return;
     }
     var methods = (row.links || []).filter(function (l) { return l && (l.value || l.url); });
     state.methods = methods;
+    paintMethodOptions();
     box.innerHTML = (row.body ? '<p class="hint">' + esc(row.body) + '</p>' : '') +
       (methods.length
         ? '<div class="pay-methods">' + methods.map(function (l, i) {
@@ -132,13 +147,6 @@
       note: note || null, payment_method: method || null, transaction_ref: ref || null
     };
     if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
-    var pay = $('sfMethod');
-    if (pay) {
-      pay.innerHTML = '<option value="">اختر طريقة الدفع</option>' + (state.methods || []).map(function (l) {
-        var v = l.label || l.value || l.url;
-        return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
-      }).join('');
-    }
     if (state.scope === 'chapter') { payload.novel_slug = state.novel.slug; payload.chapter_id = state.chapterId; }
     if (state.scope === 'translator') payload.target_user_id = state.targetUserId || null;
     if (state.scope === 'future_chapters') {
