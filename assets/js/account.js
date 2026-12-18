@@ -420,10 +420,11 @@
         delFinal.disabled = true;
         setStatus('deleteAccountStatus', 'جارٍ حذف الحساب…');
         window.Auth.deleteAccount().then(function (r) {
-          setStatus('deleteAccountStatus',
-            r && r.clear_failed && r.clear_failed.length
-              ? 'حُذف الحساب، مع ملاحظات: ' + r.clear_failed.join(', ')
-              : 'حُذف الحساب نهائيًا. شكرًا لقراءتك.', 'ok');
+          /* الحساب محذوف في الحالتين؛ تفاصيل التنظيف للمطوّر لا للقارئ */
+          if (r && r.clear_failed && r.clear_failed.length && window.console) {
+            console.warn('[delete-account] بقيت مراجع لم تُفرَّغ', r.clear_failed);
+          }
+          setStatus('deleteAccountStatus', 'حُذف الحساب نهائيًا. شكرًا لقراءتك.', 'ok');
           window.Auth.signOut().then(function () {
             if (window.AuthUI) window.AuthUI.refresh();
             setTimeout(function () { location.href = 'index.html'; }, 2500);
