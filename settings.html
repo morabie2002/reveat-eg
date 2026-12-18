@@ -57,7 +57,164 @@
 </header>
 
 <main class="wrap account-page">
-  
+  <section class="card account-card" id="accountCard">
+    <div class="card-head">
+      <h1 id="accountTitle">الدخول إلى حسابك</h1>
+      <span class="pill-mode" id="accountState">جارٍ التحقق…</span>
+    </div>
+
+    <div class="auth-tabs" id="authTabs" role="tablist">
+      <button class="chip is-active" data-mode="signin" type="button">دخول</button>
+      <button class="chip" data-mode="signup" type="button">حساب جديد</button>
+    </div>
+
+    <p class="hint" id="authHint">الدخول يتم عبر Supabase، ولا تُخزَّن كلمة المرور في هذا الموقع.</p>
+
+    <form id="signinForm" class="auth-form">
+      <label>البريد الإلكتروني
+        <input type="email" id="signinEmail" autocomplete="email" required dir="ltr">
+      </label>
+      <label>كلمة المرور
+        <input type="password" id="signinPassword" autocomplete="current-password" required dir="ltr">
+      </label>
+      <div class="turnstile-box" id="signinTurnstile"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" type="submit">دخول</button>
+        <span class="status" id="signinStatus"></span>
+      </div>
+    </form>
+
+    <form id="signupForm" class="auth-form" hidden>
+      <label>الاسم الظاهر (يظهر مع تعليقاتك)
+        <input type="text" id="signupName" autocomplete="nickname" maxlength="60">
+      </label>
+      <label>البريد الإلكتروني
+        <input type="email" id="signupEmail" autocomplete="email" required dir="ltr">
+      </label>
+      <label>كلمة المرور (٦ أحرف على الأقل)
+        <input type="password" id="signupPassword" autocomplete="new-password" minlength="6" required dir="ltr">
+      </label>
+      <div class="turnstile-box" id="signupTurnstile"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" type="submit">إنشاء الحساب</button>
+        <span class="status" id="signupStatus"></span>
+      </div>
+      <div id="resendZone" hidden>
+        <button class="btn btn-ghost" id="resendBtn" type="button">أرسل رسالة التأكيد مرة أخرى</button>
+        <div class="turnstile-box" id="tsResend" hidden></div>
+        <p class="hint" id="resendStatus"></p>
+      </div>
+    </form>
+
+    <div id="resultPanel" hidden>
+      <h2 id="resultTitle">تم</h2>
+      <p class="result-msg" id="resultMsg"></p>
+      <p class="hint" id="resultHint" hidden></p>
+      <div class="auth-actions">
+        <a class="btn btn-primary" id="resultAction" href="account.html">متابعة</a>
+        <a class="btn btn-ghost" id="resultSecond" href="account.html" hidden>طلب رابط جديد</a>
+      </div>
+    </div>
+
+    <div id="recoveryPanel" hidden>
+      <h2>تعيين كلمة مرور جديدة</h2>
+      <p class="hint">وصلت من رابط الاستعادة. اختر كلمة مرور جديدة لحسابك.</p>
+      <form id="recoveryForm" class="auth-form">
+        <label>كلمة المرور الجديدة (٦ أحرف على الأقل)
+          <input type="password" id="recoveryPassword" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <label>تأكيد كلمة المرور
+          <input type="password" id="recoveryConfirm" minlength="6" autocomplete="new-password" required dir="ltr">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>
+          <span class="status" id="recoveryStatus"></span>
+        </div>
+      </form>
+    </div>
+
+    <div id="accountPanel" hidden>
+      <div id="adminLinkSlot"></div>
+      <div class="profile-head">
+        <div class="avatar-wrap">
+          <img id="avatarImg" class="avatar" alt="صورتك الشخصية" hidden width="96" height="96">
+          <span id="avatarFallback" class="avatar avatar-fallback">؟</span>
+        </div>
+        <div class="profile-id">
+          <strong id="profileName">—</strong>
+          <small id="profileEmail" dir="ltr">—</small>
+          <div class="profile-chips" id="profileChips"></div>
+        </div>
+        <label class="btn btn-ghost avatar-btn">
+          تغيير الصورة
+          <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+        </label>
+      </div>
+      <p class="status" id="avatarStatus"></p>
+
+      <div class="profile-block">
+        <h2>بياناتي</h2>
+        <label>الاسم الظاهر
+          <input type="text" id="displayNameInput" maxlength="60" placeholder="الاسم الذي يظهر مع تعليقاتك">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-primary" id="saveNameBtn" type="button">حفظ الاسم</button>
+          <span class="status" id="nameStatus"></span>
+        </div>
+      </div>
+
+      
+
+      
+
+      <div class="profile-block">
+        <h2>البريد وكلمة المرور</h2>
+        <label>البريد الإلكتروني الجديد
+          <input type="email" id="newEmail" dir="ltr" placeholder="new@example.com">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changeEmailBtn" type="button">أرسل تأكيد تغيير البريد</button>
+          <div class="turnstile-box" id="tsEmail" hidden></div>
+          <span class="status" id="emailStatus"></span>
+        </div>
+        <label>كلمة مرور جديدة (٦ أحرف على الأقل)
+          <input type="password" id="newPassword" dir="ltr" minlength="6">
+        </label>
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="changePasswordBtn" type="button">تغيير كلمة المرور</button>
+          <button class="btn btn-ghost" id="sendResetBtn" type="button">أرسل رابط التغيير بالبريد</button>
+          <div class="turnstile-box" id="tsReset" hidden></div>
+          <div class="turnstile-box" id="tsPassword" hidden></div>
+          <span class="status" id="passwordStatus"></span>
+        </div>
+        <p class="hint" id="mailHint"></p>
+      </div>
+
+      <div class="profile-block danger-block">
+        <h2>حذف الحساب</h2>
+        <p class="hint">الحذف نهائي ولا يمكن التراجع عنه: يُمحى ملفك واسمك الظاهر وصورتك وسجل قراءتك وتعليقاتك وألقابك وشاراتك.</p>
+        <div id="deleteAccountConfirm" hidden>
+          <label class="check-line"><input type="checkbox" id="deleteAccountAck"> أفهم أن هذا لا يمكن التراجع عنه.</label>
+          <div class="auth-actions">
+            <button class="btn btn-danger" id="deleteAccountFinal" type="button" disabled>احذف حسابي نهائيًا</button>
+            <button class="btn btn-ghost" id="deleteAccountCancel" type="button">إلغاء</button>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="btn btn-danger" id="deleteAccountBtn" type="button">حذف حسابي</button>
+          <span class="status" id="deleteAccountStatus"></span>
+        </div>
+      </div>
+
+      <div class="profile-block">
+        <div class="auth-actions">
+          <button class="btn btn-ghost" id="signOutBtn" type="button">تسجيل الخروج</button>
+          <span class="status" id="accountStatus"></span>
+        </div>
+      </div>
+    </div>
+
+  </section>
 </main>
 
 <footer class="site-footer">
