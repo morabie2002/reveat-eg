@@ -451,6 +451,18 @@
       <div id="supClaims"><p class="hint">جارٍ التحميل…</p></div>
     </section>
 
+    <section class="card">
+      <div class="card-head"><h2>معدّل النجوم</h2></div>
+      <p class="hint">عدد النجوم لكل وحدة من العملة. التغيير يسري على التسجيلات الجديدة فقط، ولا يحرّك النجوم المسجّلة سابقًا.</p>
+      <div class="req-fields">
+        <label>نجوم لكل دولار<input type="number" id="supRate" min="1" step="1" dir="ltr"></label>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="supRateBtn" type="button">احفظ المعدّل</button>
+        <span class="status" id="supRateStatus"></span>
+      </div>
+    </section>
+
     <section class="card" id="supRecordCard" hidden>
       <div class="card-head"><h2>تسجيل دعم</h2></div>
       <p class="hint">النجوم تُحسب في القاعدة من المعدل، ولا يكتبها هذا النموذج. المبلغ لا يظهر لأحد هنا سوى لك.</p>
@@ -563,7 +575,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=2eb9e6fb"></script>
 <script src="assets/js/site.js?v=c13a1e40"></script>
-<script src="assets/js/admin.js?v=4ca9b232"></script>
+<script src="assets/js/admin.js?v=60f40275"></script>
 <script src="assets/js/auth-ui.js?v=a3f1c25b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

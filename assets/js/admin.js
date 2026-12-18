@@ -2397,6 +2397,33 @@
   function loadSupport() {
     loadClaims();
     loadBoard();
+    loadRate();
+  }
+
+  /* معدّل النجوم: يُقرأ من app_settings، وتغييره للمالك وحده في القاعدة */
+  function loadRate() {
+    if (!window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) {
+      return c.from('app_settings').select('key, value').eq('key', 'support.stars_per_unit').maybeSingle();
+    }).then(function (r) {
+      if (r.error || !r.data) return;
+      var el = $('supRate');
+      if (el) el.value = r.data.value;
+    }).catch(function () {});
+  }
+
+  function saveRate() {
+    var el = $('supRate');
+    var v = parseInt(el && el.value, 10);
+    if (!v || v < 1) { setStatus('supRateStatus', 'اكتب رقمًا صحيحًا أكبر من صفر.', 'err'); return; }
+    setStatus('supRateStatus', 'جارٍ الحفظ…');
+    window.Auth.client().then(function (c) {
+      return c.from('app_settings').update({ value: v, updated_by: authState.session.user.id }).eq('key', 'support.stars_per_unit').select('key, value');
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      if (!r.data || !r.data.length) throw new Error('لم يتغيّر أي صف — القاعدة رفضت العملية.');
+      setStatus('supRateStatus', 'حُفظ: ' + r.data[0].value + ' نجمة لكل وحدة. يسري على التسجيلات الجديدة.', 'ok');
+    }).catch(function (err) { setStatus('supRateStatus', 'فشل: ' + err.message, 'err'); });
   }
 
   function loadClaims() {
@@ -2554,6 +2581,8 @@
         loadBoard();
       });
     });
+    var rateBtn = $('supRateBtn');
+    if (rateBtn) rateBtn.addEventListener('click', saveRate);
     var rec = $('supRecordBtn');
     if (rec) rec.addEventListener('click', function () { recordSupport(); });
     var bs = $('supBoardSlug');
