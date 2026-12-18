@@ -141,6 +141,47 @@
     });
   }
 
+  /* النسبة: الناشر والمترجم والمساهمون، بأسماء حساباتهم ورابط لكل ملف */
+  function renderAttribution(novel) {
+    var ids = [];
+    if (novel.publisher_id) ids.push(novel.publisher_id);
+    if (novel.translator_id) ids.push(novel.translator_id);
+    (novel.contributors || []).forEach(function (c) { if (c && c.user_id) ids.push(c.user_id); });
+    if (!ids.length) return;
+    var host = document.getElementById('novelAttribution');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'novelAttribution';
+      host.className = 'novel-attribution';
+      var hero = document.querySelector('.novel-hero .novel-meta') || document.querySelector('.novel-hero');
+      if (hero && hero.parentNode) hero.parentNode.insertBefore(host, hero.nextSibling);
+      else document.querySelector('main').prepend(host);
+    }
+    var cfg = window.SUPABASE_CONFIG || {};
+    fetch(String(cfg.url).replace(/\/$/, '') + '/rest/v1/rpc/comment_authors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey || '', Authorization: 'Bearer ' + (cfg.anonKey || '') },
+      body: JSON.stringify({ ids: ids })
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      var by = {};
+      (rows || []).forEach(function (a) { by[a.user_id] = a; });
+      function chip(uid, label) {
+        var a = by[uid];
+        if (!a) return '';
+        return '<a class="attr-chip" href="user.html?u=' + encodeURIComponent(uid) + '">' +
+          (a.avatar_url ? '<img src="' + a.avatar_url + '" alt="" width="24" height="24" loading="lazy">' : '') +
+          '<span class="attr-role">' + label + '</span><span class="attr-name">' + (a.display_name || 'حساب') + '</span></a>';
+      }
+      var html = '';
+      if (novel.publisher_id) html += chip(novel.publisher_id, 'الناشر');
+      if (novel.translator_id) html += chip(novel.translator_id, 'المترجم');
+      (novel.contributors || []).forEach(function (c) {
+        if (c && c.user_id) html += chip(c.user_id, c.role === 'publisher' ? 'نشر مشترك' : 'ترجمة مشتركة');
+      });
+      if (html) { host.innerHTML = html; host.hidden = false; }
+    }).catch(function () {});
+  }
+
   /* المفضّلة: زر واحد يبدّل الحالة، والقاعدة تفرض ملكية الصف */
   function initFavourite(slug) {
     var btn = document.getElementById('favBtn');
@@ -217,6 +258,7 @@
       if (main) main.appendChild(sup);
     }
     if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
+    renderAttribution(novel);
     initFavourite(novel.slug);
     mountNovelComments(novel.slug);
   }).catch(function (err) {

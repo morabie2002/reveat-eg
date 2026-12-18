@@ -31,6 +31,28 @@
       if (a.badge) chips.push('<span class="pf-badge">' + esc(a.badge) + '</span>');
       $('uBadges').innerHTML = chips.join(' ');
 
+      /* أعماله: من ملف المكتبة نفسه، بعد أن صار لكل رواية ناشر ومترجم ومساهمون بأرقام حسابات */
+      window.App.loadLibrary().then(function (lib) {
+        var works = ((lib && lib.novels) || []).filter(function (n) {
+          if (n.publisher_id === uid) return { n: n, role: 'ناشر' };
+          if (n.translator_id === uid) return { n: n, role: 'مترجم' };
+          var c = (n.contributors || []).filter(function (x) { return x && x.user_id === uid; })[0];
+          return c ? { n: n, role: c.role === 'publisher' ? 'نشر مشترك' : 'ترجمة مشتركة' } : false;
+        }).map(function (n) {
+          if (n.publisher_id === uid) return { n: n, role: 'ناشر' };
+          if (n.translator_id === uid) return { n: n, role: 'مترجم' };
+          var c = (n.contributors || []).filter(function (x) { return x && x.user_id === uid; })[0];
+          return { n: n, role: c && c.role === 'publisher' ? 'نشر مشترك' : 'ترجمة مشتركة' };
+        });
+        if (!works.length) return;
+        $('uWorksCard').hidden = false;
+        $('uWorks').innerHTML = '<ul class="pf-favs">' + works.map(function (w) {
+          return '<li><a href="' + App.novelUrl(w.n.slug) + '">' +
+            (w.n.cover ? '<img src="' + esc(w.n.cover) + '" alt="" width="64" height="96" loading="lazy">' : '') +
+            '<span>' + esc(w.n.title) + '</span><span class="hint">' + esc(w.role) + '</span></a></li>';
+        }).join('') + '</ul>';
+      }).catch(function () {});
+
       /* الأرقام والمفضّلة: تُعرض فقط إن أجابت القاعدة بدالة عامة، وإلا يبقى القسم مخفيًا */
       rpc('public_profile', { target: uid }).then(function (p) {
         if (!p) return;

@@ -1328,3 +1328,14 @@ html[data-protect="on"] [contenteditable="true"] {
     width: auto; max-width: none;
   }
 }
+
+/* ---------- نسبة العمل على صفحة الرواية ---------- */
+.novel-attribution { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 0; }
+.attr-chip {
+  display:inline-flex; align-items:center; gap:8px; padding:6px 12px 6px 8px;
+  border:1px solid var(--border); border-radius:999px; text-decoration:none; color:var(--text);
+  background:var(--surface-2); font-size:13px;
+}
+.attr-chip img { border-radius:50%; object-fit:cover; }
+.attr-role { color:var(--muted); font-size:12px; }
+.attr-name { font-weight:500; }
