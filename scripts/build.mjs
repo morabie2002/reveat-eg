@@ -115,6 +115,9 @@ async function build() {
       altTitles: Array.isArray(meta.altTitles) ? meta.altTitles : [],
       categories: Array.isArray(meta.categories) ? meta.categories : [],
       translator: meta.translator || '',
+      publisher_id: meta.publisher_id || null,
+      translator_id: meta.translator_id || null,
+      contributors: Array.isArray(meta.contributors) ? meta.contributors : [],
       team: meta.team || meta.translator || '',
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       rating: meta.rating && typeof meta.rating === 'object'

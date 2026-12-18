@@ -64,7 +64,7 @@
       "children": []
     }
   ],
-  "generated": "2026-12-17T23:32:03.259Z",
+  "generated": "2026-12-18T09:33:29.662Z",
   "novels": [
     {
       "slug": "shadow-of-the-last-city",
@@ -86,6 +86,9 @@
         "fantasy"
       ],
       "translator": "",
+      "publisher_id": "76ea2666-f34a-4202-afd2-6244a1f5922a",
+      "translator_id": null,
+      "contributors": [],
       "team": "",
       "tags": [
         "نوار",
@@ -139,10 +142,7 @@
           "title": "الظلّ الذي يمشي قبلك",
           "date": "2026-11-23"
         }
-      ],
-      "publisher_id": "76ea2666-f34a-4202-afd2-6244a1f5922a",
-      "translator_id": null,
-      "contributors": []
+      ]
     },
     {
       "slug": "unread-letters",
@@ -160,6 +160,9 @@
         "romance"
       ],
       "translator": "",
+      "publisher_id": null,
+      "translator_id": null,
+      "contributors": [],
       "team": "",
       "tags": [],
       "rating": null,
@@ -189,10 +192,7 @@
           "title": "ما كتبته في المسودة",
           "date": "2026-10-26"
         }
-      ],
-      "publisher_id": "76ea2666-f34a-4202-afd2-6244a1f5922a",
-      "translator_id": null,
-      "contributors": []
+      ]
     },
     {
       "slug": "when-the-sea-sleeps",
@@ -213,6 +213,9 @@
         "adventure"
       ],
       "translator": "",
+      "publisher_id": null,
+      "translator_id": null,
+      "contributors": [],
       "team": "",
       "tags": [
         "بحر",
@@ -245,10 +248,7 @@
           "title": "الرحلة الأخيرة للسيدة حياة",
           "date": "2026-09-19"
         }
-      ],
-      "publisher_id": "76ea2666-f34a-4202-afd2-6244a1f5922a",
-      "translator_id": null,
-      "contributors": []
+      ]
     }
   ]
 }

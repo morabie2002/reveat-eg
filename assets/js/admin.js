@@ -452,6 +452,29 @@
       .map(function (i) { return i.value; });
   }
 
+  /* قائمة الحسابات للنسبة: تُقرأ من profiles لأن الموظف يملك قراءتها */
+  var accountCache = null;
+  function loadAccounts() {
+    if (accountCache) return Promise.resolve(accountCache);
+    if (!window.Auth || !window.Auth.client) return Promise.resolve([]);
+    return window.Auth.client().then(function (c) {
+      return c.from('profiles').select('id, display_name, role').order('display_name');
+    }).then(function (r) {
+      accountCache = (r.error ? [] : (r.data || []));
+      return accountCache;
+    }).catch(function () { return []; });
+  }
+
+  function fillAccountPicker(sel, currentId) {
+    if (!sel) return;
+    loadAccounts().then(function (rows) {
+      sel.innerHTML = '<option value="">بلا نسبة</option>' + rows.map(function (a) {
+        return '<option value="' + esc(a.id) + '"' + (a.id === currentId ? ' selected' : '') + '>' +
+          esc(a.display_name || a.id) + ' · ' + esc(a.role || '') + '</option>';
+      }).join('');
+    });
+  }
+
   function openNovel(slug) {
     var n = state.novels.filter(function (x) { return x.slug === slug; })[0];
     if (!n) return;
@@ -468,6 +491,8 @@
       slugLine.textContent = 'معرّف الرواية في الرابط: ' + n.slug + ' (ثابت بعد الإنشاء)';
     }
 
+    fillAccountPicker($('nPublisher'), m.publisher_id);
+    fillAccountPicker($('nTranslator'), m.translator_id);
     $('nExcerpt').value = m.excerpt || '';
     $('nDescription').value = m.description || '';
     state.coverUrl = m.cover || '';
@@ -492,7 +517,9 @@
       genres: pickedGenres(),
       excerpt: $('nExcerpt').value.trim(),
       description: $('nDescription').value.trim(),
-      published: $('nPublished').value.trim()
+      published: $('nPublished').value.trim(),
+      publisher_id: ($('nPublisher') && $('nPublisher').value) || null,
+      translator_id: ($('nTranslator') && $('nTranslator').value) || null
     });
     if (!meta.title) { setStatus('novelStatus', 'العنوان مطلوب قبل الحفظ.', 'err'); return; }
     if (meta.genres.length > 6) { setStatus('novelStatus', 'التصنيفات كثيرة: 6 كحد أقصى.', 'err'); return; }
