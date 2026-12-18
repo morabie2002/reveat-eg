@@ -84,7 +84,6 @@
       close();
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    window.addEventListener('scroll', close, { passive: true });
   }
 
   function start() {
