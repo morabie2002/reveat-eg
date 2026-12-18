@@ -35,9 +35,10 @@
     s.onerror = function () { failAll('تعذّر تحميل التحقق من الإنسان.'); };
     document.head.appendChild(s);
     // شبكة بطيئة أو حجب: لا ننتظر إلى الأبد
+    /* حلّ التحقق على جهاز بطيء قد يأخذ أكثر من 20 ثانية؛ لا نستسلم قبل 30 */
     setTimeout(function () {
       if (!state.loaded && !state.failed) failAll('تعذّر تحميل التحقق من الإنسان.');
-    }, 12000);
+    }, 30000);
   }
 
   function failAll(msg) {
@@ -70,10 +71,25 @@
           sitekey: SITE_KEY,
           language: 'ar',
           theme: 'auto',
-          callback: function (token) { state.widgets[elId] = token; },
+          callback: function (token) {
+            state.widgets[elId] = token;
+            if (state.retries) delete state.retries[elId];
+          },
           'expired-callback': function () { state.widgets[elId] = ''; },
           'error-callback': function () {
             state.widgets[elId] = '';
+            /* خطأ عابر: نعيد تركيب الودجة مرة واحدة تلقائيًا قبل إظهار رسالة فشل */
+            state.retries = state.retries || {};
+            if ((state.retries[elId] || 0) < 1) {
+              state.retries[elId] = (state.retries[elId] || 0) + 1;
+              try {
+                if (state.ids && state.ids[elId] && window.turnstile) window.turnstile.remove(state.ids[elId]);
+              } catch (e) { /* تجاهل */ }
+              if (state.ids) delete state.ids[elId];
+              el.innerHTML = '';
+              setTimeout(function () { mount(elId); }, 300);
+              return;
+            }
             var note = el.querySelector('.ts-note') || el;
             note.innerHTML = '<p class="status err">فشل التحقق من الإنسان. أعد المحاولة.</p>';
           }
@@ -117,7 +133,7 @@
     return new Promise(function (resolve) {
       (function poll() {
         if (token(elId)) return resolve(token(elId));
-        if (state.failed || waited >= (timeoutMs || 12000)) return resolve('');
+        if (state.failed || waited >= (timeoutMs || 30000)) return resolve('');
         waited += step;
         setTimeout(poll, step);
       })();

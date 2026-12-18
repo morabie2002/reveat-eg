@@ -240,7 +240,7 @@
     if (boxR && boxR.hidden) boxR.hidden = false;
     resendNote('جارٍ التحقق…');
     // ودجة إعادة الإرسال تُركّب عند الطلب ثم ننتظر رمزها
-    var tokenR = gateR ? gateR.ensureToken('tsResend', 12000) : Promise.resolve('');
+    var tokenR = gateR ? gateR.ensureToken('tsResend', 30000) : Promise.resolve('');
     // الحدّ الحقيقي في القاعدة: عدّاد واحد لكل مستخدم عبر كل الإجراءات
     Promise.all([tokenR.then(function (tok) { return window.Auth.checkAuthEmail('resend', email, tok).then(function (r) { return [r, tok]; }); })]).then(function (outer) {
       var pair = outer[0];
