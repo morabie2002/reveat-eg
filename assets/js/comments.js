@@ -283,10 +283,23 @@
       box.dataset.slug = opts.slug;
       box.dataset.scope = scope;
       box.dataset.chapterId = chapterId;
+      /* الجلسة قد تعلق بعد تنقّل داخل الموقع (قفل تحديث التوكن في supabase).
+         لا نربط ظهور التعليقات بها: نعرض القائمة أولًا، والجلسة تأتي أو لا تأتي. */
+      var sessionPromise = (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null));
+      var sessionWithTimeout = Promise.race([
+        sessionPromise,
+        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
+      ]);
+      var painted = false;
+      var watchdog = setTimeout(function () {
+        if (!painted) showRetry(box, opts, 'تأخّر تحميل التعليقات.');
+      }, 8000);
       Promise.all([
         load(opts.slug, scope, chapterId),
-        (window.Auth.getSession ? window.Auth.getSession().catch(function () { return null; }) : Promise.resolve(null))
+        sessionWithTimeout
       ]).then(function (out) {
+        painted = true;
+        clearTimeout(watchdog);
         render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
         paintReactions(box, out[0] || [], out[1]);
       }).catch(function () {
