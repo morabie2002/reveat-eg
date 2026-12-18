@@ -1190,8 +1190,15 @@
 
   var STAFF_ROLES = { owner: 1, admin: 1, moderator: 1 };
 
+  /* الدخول للوحة: دور إداري، أو صلاحية تفتح عملًا حقيقيًا في اللوحة.
+     القاعدة هي من يفرض كل إجراء؛ هذا يمنع حالة «تبويب ظاهر وصفحة ترفض». */
+  var PANEL_PERMS = ['submissions.review', 'comments.moderate', 'novels.manage', 'chapters.manage', 'reports.view'];
+
   function allowedRole(profile) {
-    return !!(profile && STAFF_ROLES[profile.role]);
+    if (!profile) return false;
+    if (STAFF_ROLES[profile.role]) return true;
+    var perms = profile.permissions || [];
+    return PANEL_PERMS.some(function (k) { return perms.indexOf(k) > -1; });
   }
 
   // رفض بلا أي محتوى: لا تبويبات ولا عدّادات ولا تفاصيل
