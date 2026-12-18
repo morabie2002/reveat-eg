@@ -7,12 +7,20 @@
    ============================================================ */
 (function () {
   'use strict';
+  /* جذر الموقع مرة واحدة عند تحميل السكربت: يعمل على جذر النطاق وعلى مجلد المستودع،
+     ولا يتأثر بأن الصفحات صارت داخل مجلدات. */
+  var SITE_ROOT = (function () {
+    var s = document.currentScript;
+    if (s && s.src) return new URL('../../', s.src).href;
+    return new URL('./', location.href).href;
+  })();
+  'use strict';
 
   var config = {
     // عند الانتقال لخادم: غيّر هذين المسارين إلى نقاط النهاية (endpoints)
-    libraryUrl: 'data/library.json',
+    libraryUrl: SITE_ROOT + 'data/library.json',
     chapterUrl: function (slug, chapterId) {
-      return 'data/chapters/' + encodeURIComponent(slug) + '/' + encodeURIComponent(chapterId) + '.json';
+      return SITE_ROOT + 'data/chapters/' + encodeURIComponent(slug) + '/' + encodeURIComponent(chapterId) + '.json';
     }
   };
 

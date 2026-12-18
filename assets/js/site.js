@@ -3,6 +3,12 @@
    ============================================================ */
 (function () {
   'use strict';
+  var SITE_ROOT = (function () {
+    var sc = document.currentScript;
+    if (sc && sc.src) return new URL('../../', sc.src).href;
+    return new URL('./', location.href).href;
+  })();
+  'use strict';
 
   // كل قراءة للمحتوى تمرّ عبر طبقة البيانات (assets/js/data.js)
   function loadLibrary() {
@@ -183,7 +189,7 @@
         data.rel = 'prefetch';
         data.as = 'fetch';
         data.crossOrigin = 'anonymous';
-        data.href = 'data/chapters/' + encodeURIComponent(n) + '/' + encodeURIComponent(c) + '.json';
+        data.href = SITE_ROOT + 'data/chapters/' + encodeURIComponent(n) + '/' + encodeURIComponent(c) + '.json';
         document.head.appendChild(data);
       }
     } catch (e) { /* تجاهل */ }
@@ -227,7 +233,10 @@
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
+      /* المسار من ملف السكربت نفسه، فيعمل على جذر النطاق وعلى مجلد المستودع معًا،
+         ولا يصبح /account/sw.js بعد الانتقال إلى روابط المجلدات. */
+      var swUrl = SITE_ROOT + 'sw.js';
+      navigator.serviceWorker.register(swUrl).then(function (reg) {
         if (reg.waiting && navigator.serviceWorker.controller) updateBar(reg.waiting);
         reg.addEventListener('updatefound', function () {
           var nw = reg.installing;
