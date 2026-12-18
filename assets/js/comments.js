@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var COLUMNS = 'id, body, created_at, parent_id, profiles!comments_user_id_fkey(display_name)';
+  var COLUMNS = 'id, body, created_at, parent_id, user_id';
 
   function configured() {
     return !!(window.Auth && window.Auth.configured());
