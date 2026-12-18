@@ -314,14 +314,14 @@
       }).then(function () {
         paintIdentity();
         bind();
-        loadReads().catch(function (e) {
+        if ($('readStats')) loadReads().catch(function (e) {
           $('readStats').innerHTML = '<p class="hint">تعذّر تحميل القراءات: ' + esc(e.message) + '</p>';
         });
-        loadGrants().catch(function () {
+        if ($('grantedBadges')) loadGrants().catch(function () {
           $('grantedBadges').innerHTML = '<p class="hint">تعذّر تحميل الألقاب.</p>';
         });
       });
-      $('mailHint').textContent = 'تغيير البريد يحتاج تأكيدًا من البريد الجديد. روابط التأكيد تعتمد على إعدادات الروابط في Supabase.';
+      if ($('mailHint')) $('mailHint').textContent = 'تغيير البريد يحتاج تأكيدًا من البريد الجديد. روابط التأكيد تعتمد على إعدادات الروابط في Supabase.';
     }
   };
 })();

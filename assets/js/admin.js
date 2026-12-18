@@ -2193,7 +2193,7 @@
   }
 
   function loadRequests() {
-    if (!ready()) return;
+    if (!window.Auth || !window.Auth.client) return;
     setStatus('reqPanelStatus', 'جارٍ التحميل…');
     var q = window.Auth.client().then(function (c) {
       var base = c.from('content_requests').select('*').order('created_at', { ascending: false });
