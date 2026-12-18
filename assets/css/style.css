@@ -1271,3 +1271,11 @@ html[data-protect="on"] [contenteditable="true"] {
 .req-row { display:flex; gap:10px; padding:4px 0; font-size:13.5px; }
 .req-row span { color:var(--muted); min-width:130px; }
 .req-row strong { font-weight:500; }
+
+/* زر الخروج داخل قائمة الحساب */
+.profile-dropdown .menu-signout {
+  text-align: start; background: none; border: 0; cursor: pointer;
+  padding: 10px 12px; border-radius: 10px; color: var(--text);
+  font: inherit; font-size: 14px; white-space: nowrap;
+}
+.profile-dropdown .menu-signout:hover, .profile-dropdown .menu-signout:focus-visible { background: var(--surface); }

@@ -84,6 +84,12 @@
       close();
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    var out = document.getElementById('menuSignOut');
+    if (out) out.addEventListener('click', function () {
+      close();
+      window.Auth.signOut().then(function () { location.href = 'index.html'; })
+        .catch(function () { location.reload(); });
+    });
   }
 
   function start() {
