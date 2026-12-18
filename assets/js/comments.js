@@ -135,7 +135,9 @@
       var roleChip = a.role_label ? '<span class="comment-role">' + esc(a.role_label) + '</span>' : '';
       var badgeChip = a.badge ? '<span class="comment-badge">' + esc(a.badge) + '</span>' : '';
       return '<li class="comment"><div class="comment-head">' + avatar +
-        '<div class="comment-who"><span class="comment-name">' + esc(name) + '</span>' + roleChip + badgeChip + '</div>' +
+        '<div class="comment-who">' + (r.user_id
+          ? '<a class="comment-name" href="user.html?u=' + encodeURIComponent(r.user_id) + '">' + esc(name) + '</a>'
+          : '<span class="comment-name">' + esc(name) + '</span>') + roleChip + badgeChip + '</div>' +
         '<span class="comment-date">' + esc(when(r.created_at)) + '</span></div>' +
         '<p class="comment-body">' + esc(r.body) + '</p>' +
         '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
