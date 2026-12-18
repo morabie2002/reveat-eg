@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=9e3eb44f">
+<link rel="stylesheet" href="assets/css/style.css?v=don1">
 </head>
 <body class="page-admin">
 
@@ -369,10 +369,18 @@
         <span class="pill-mode">RLS في القاعدة</span>
       </div>
       <p class="hint">هذا القسم يظهر للقرّاء في الصفحة الرئيسية، ولا تتم فيه أي عملية دفع: أنت تكتب النص والروابط، والقارئ يفتحها بنفسه. الكتابة للمالك وحده، والقاعدة ترفض أي طلب من غيره.</p>
-      <label>العنوان<input type="text" id="donationTitle" maxlength="80" placeholder="ادعم روايات EG"></label>
-      <label>النص<textarea id="donationBody" rows="6" maxlength="2000" placeholder="اكتب سطرين عن الدعم، وماذا يغطي."></textarea></label>
-      <label>الروابط (سطر لكل رابط بالشكل: الاسم | https://...)<textarea id="donationLinks" rows="4" dir="ltr" placeholder="باي بال | https://example.com/support"></textarea></label>
-      <label class="check"><input type="checkbox" id="donationPublished"> منشور للقرّاء</label>
+      <div class="donation-form">
+        <label>العنوان
+          <input type="text" id="donationTitle" maxlength="80" placeholder="ادعم روايات EG">
+        </label>
+        <label>النص
+          <textarea id="donationBody" rows="6" maxlength="2000" placeholder="اكتب سطرين عن الدعم، وماذا يغطي."></textarea>
+        </label>
+        <label>الروابط (سطر لكل رابط بالشكل: الاسم | https://...)
+          <textarea id="donationLinks" rows="4" dir="ltr" placeholder="اسم الرابط | https://example.com/support"></textarea>
+        </label>
+        <label class="check-line"><input type="checkbox" id="donationPublished"> منشور للقرّاء</label>
+      </div>
       <div class="row-actions">
         <button class="btn btn-primary" id="saveDonationsBtn" type="button">حفظ</button>
         <a class="btn btn-ghost" href="index.html#donationsSection" target="_blank" rel="noopener">معاينة في الموقع</a>
