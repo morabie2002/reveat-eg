@@ -1177,7 +1177,7 @@
           p.hidden = p.id !== 'tab-' + t.dataset.tab;
         });
         if (t.dataset.tab === 'stats') refreshStats();
-        if (t.dataset.tab === 'donations') loadDonations();
+        if (t.dataset.tab === 'donations') { initScopePicker(); loadDonations(); }
         if (t.dataset.tab === 'requests') loadRequests();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -2108,11 +2108,48 @@
     el.className = 'status' + (kind ? ' ' + kind : '');
   }
 
+  /* نطاق الدعم: donations للموقع، donations:novel:<slug>، donations:chapter:<slug>:<chapter> */
+  function donationScopeKey() {
+    var kind = (($('scopeKind') || {}).value) || 'site';
+    var slug = (($('scopeNovel') || {}).value) || '';
+    var ch = (($('scopeChapter') || {}).value) || '';
+    if (kind === 'novel') return slug ? 'donations:novel:' + slug : '';
+    if (kind === 'chapter') return (slug && ch) ? 'donations:chapter:' + slug + ':' + ch : '';
+    return 'donations';
+  }
+
+  function syncScopeUi() {
+    var kind = (($('scopeKind') || {}).value) || 'site';
+    var nw = $('scopeNovelWrap'), cw = $('scopeChapterWrap'), hint = $('scopeKeyHint');
+    if (nw) nw.hidden = kind === 'site';
+    if (cw) cw.hidden = kind !== 'chapter';
+    var key = donationScopeKey();
+    if (hint) hint.textContent = key || 'اختر رواية' + (kind === 'chapter' ? ' ورقم الفصل' : '');
+  }
+
+  function initScopePicker() {
+    var kind = $('scopeKind');
+    if (!kind) return;
+    window.App.loadLibrary().then(function (lib) {
+      var sel = $('scopeNovel');
+      if (!sel) return;
+      sel.innerHTML = ((lib && lib.novels) || []).map(function (n) {
+        return '<option value="' + esc(n.slug) + '">' + esc(n.title) + '</option>';
+      }).join('');
+      syncScopeUi();
+    }).catch(function () {});
+    ['scopeKind', 'scopeNovel', 'scopeChapter'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { syncScopeUi(); loadDonations(); });
+    });
+    syncScopeUi();
+  }
+
   function loadDonations() {
     if (!ready()) return;
     setDonationStatus('جارٍ التحميل…');
     window.Auth.client().then(function (c) {
-      return c.from('site_sections').select('key, title, body, links, is_published').eq('key', 'donations').maybeSingle();
+      return c.from('site_sections').select('key, title, body, links, is_published').eq('key', donationScopeKey()).maybeSingle();
     }).then(function (res) {
       if (res.error) {
         donationsState.available = false;
@@ -2139,8 +2176,10 @@
   function saveDonations() {
     if (!ready()) return;
     var btn = $('saveDonationsBtn');
+    var scopeKey = donationScopeKey();
+    if (!scopeKey) { setDonationStatus('اختر رواية (وفصلًا إن كان النطاق فصلًا) قبل الحفظ.', 'err'); return; }
     var payload = {
-      key: 'donations',
+      key: scopeKey,
       title: $('donationTitle').value.trim(),
       body: $('donationBody').value.trim(),
       links: textToLinks($('donationLinks').value),
@@ -2156,7 +2195,7 @@
     setDonationStatus('جارٍ الحفظ…');
     window.Auth.client().then(function (c) {
       /* الصف موجود أصلًا: نحدّثه، وإن لم يوجد ننشئه. updated_at يضبطه مشغّل في القاعدة. */
-      return c.from('site_sections').update(payload).eq('key', 'donations').select('key, title, is_published')
+      return c.from('site_sections').update(payload).eq('key', donationScopeKey()).select('key, title, is_published')
         .then(function (res) {
           if (res.error) throw res.error;
           if (res.data && res.data.length) return res;

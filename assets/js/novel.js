@@ -209,6 +209,14 @@
     }
     render(lib, novel);
     bindOrderToggle(novel);
+    var sup = document.getElementById('novelSupport');
+    if (!sup) {
+      sup = document.createElement('div');
+      sup.id = 'novelSupport';
+      var main = document.querySelector('main');
+      if (main) main.appendChild(sup);
+    }
+    if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
     initFavourite(novel.slug);
     mountNovelComments(novel.slug);
   }).catch(function (err) {

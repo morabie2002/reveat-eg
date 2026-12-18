@@ -133,7 +133,20 @@
     return paragraphs.join(' ').trim().split(/\s+/).length;
   }
 
+  /* الدعم الخاص بالفصل: يُحمَّل مع كل فصل، ويختفي تمامًا إن لم يكن له صف منشور */
+  function mountChapterSupport(chapter) {
+    var host = document.getElementById('chapterSupport');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'chapterSupport';
+      var main = document.querySelector('main');
+      if (main) main.appendChild(host);
+    }
+    if (window.Support) window.Support.mount('donations:chapter:' + slug + ':' + chapter.id, host);
+  }
+
   function renderChapter(chapter) {
+    mountChapterSupport(chapter);
     els.title.textContent = chapter.title;
     els.select.value = chapter.id;
 

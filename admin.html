@@ -382,6 +382,22 @@
         <span class="pill-mode">RLS في القاعدة</span>
       </div>
       <p class="hint">هذا القسم يظهر للقرّاء في الصفحة الرئيسية، ولا تتم فيه أي عملية دفع: أنت تكتب النص والروابط، والقارئ يفتحها بنفسه. الكتابة للمالك وحده، والقاعدة ترفض أي طلب من غيره.</p>
+      <div class="scope-picker">
+        <label>النطاق
+          <select id="scopeKind">
+            <option value="site">الموقع كله</option>
+            <option value="novel">رواية</option>
+            <option value="chapter">فصل</option>
+          </select>
+        </label>
+        <label id="scopeNovelWrap" hidden>الرواية
+          <select id="scopeNovel"></select>
+        </label>
+        <label id="scopeChapterWrap" hidden>رقم الفصل
+          <input type="number" id="scopeChapter" min="1" step="1" dir="ltr">
+        </label>
+        <p class="hint" id="scopeKeyHint" dir="ltr"></p>
+      </div>
       <div class="donation-form">
         <label>العنوان
           <input type="text" id="donationTitle" maxlength="80" placeholder="ادعم روايات EG">
