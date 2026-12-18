@@ -1110,6 +1110,51 @@
     });
   }
 
+  /* ---------- التبويبات ----------
+     كل دور يرى التبويبات التي يستطيع استخدامها فعلًا. الإخفاء ترتيب واجهة،
+     والقاعدة تبقى هي الحكم: أي محاولة خارج الصلاحية تُرفض هناك. */
+  var TAB_NEEDS = {
+    content: 'content',
+    stats: 'stats.view',
+    mods: 'staff',
+    comments: 'comments.moderate',
+    grants: 'staff',
+    reports: 'staff',
+    account: 'any'
+  };
+
+  function isStaffRole() {
+    var r = authState.profile && authState.profile.role;
+    return r === 'owner' || r === 'admin';
+  }
+
+  function hasPerm(key) {
+    if (isStaffRole()) return true;
+    var perms = (authState.profile && authState.profile.permissions) || [];
+    return perms.indexOf(key) > -1;
+  }
+
+  function canUseTab(tab) {
+    var need = TAB_NEEDS[tab] || 'staff';
+    if (need === 'any') return true;
+    if (need === 'staff') return isStaffRole();
+    if (need === 'content') return canEditContent || isStaffRole();
+    return hasPerm(need);
+  }
+
+  function applyTabVisibility() {
+    var tabs = document.querySelectorAll('.admin-tab');
+    var firstShown = null;
+    var activeHidden = false;
+    tabs.forEach(function (t) {
+      var ok = canUseTab(t.dataset.tab);
+      t.hidden = !ok;
+      if (ok && !firstShown) firstShown = t;
+      if (!ok && t.classList.contains('is-active')) activeHidden = true;
+    });
+    if (activeHidden && firstShown) firstShown.click();
+  }
+
   /* ---------- التبويبات ---------- */
   function initTabs() {
     var tabs = document.querySelectorAll('.admin-tab');
@@ -1184,6 +1229,7 @@
   function afterSignIn() {
     return window.Auth.getProfile().then(function (profile) {
       authState.profile = profile;
+      applyTabVisibility();
       updatePills();
       $('authSessionBox').hidden = false;
       $('authWho').textContent = authState.session.user.email;
@@ -1211,6 +1257,7 @@
     return window.Auth.client().then(function (c) { return c.rpc('can_edit_content'); })
       .then(function (res) {
         canEditContent = !res.error && res.data === true;
+        applyTabVisibility();
         renderMode();
         return canEditContent;
       })
