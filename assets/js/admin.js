@@ -2390,7 +2390,7 @@
   });
 
   /* ---------- الدعم والنجوم ---------- */
-  var supState = { status: 'pending', board: 'global', busy: false };
+  var supState = { status: 'pending', board: 'global', busy: false, claimId: null };
   var SUP_STATUS = { pending: 'قيد المراجعة', confirmed: 'مؤكدة', rejected: 'مرفوضة' };
   var SUP_SCOPE = { novel: 'رواية', chapter: 'فصل', translator: 'مترجم', publishing: 'نشر', site: 'الموقع' };
 
@@ -2474,6 +2474,7 @@
     $('supTarget').value = claim.target_user_id || '';
     $('supTitle').value = claim.novel_title || '';
     $('supNote').value = claim.note || '';
+    supState.claimId = claim.id || null;
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -2503,6 +2504,14 @@
       if (r.error) throw new Error(r.error.message);
       var row = Array.isArray(r.data) ? r.data[0] : r.data;
       setStatus('supRecordStatus', 'سُجّل: ' + (row && row.stars != null ? row.stars + ' نجمة' : 'تم'), 'ok');
+      /* المطالبة التي جاء منها التسجيل تُغلق كمؤكدة، وإلا بقيت في القائمة للأبد */
+      var claimId = supState.claimId;
+      supState.claimId = null;
+      if (claimId) {
+        return window.Auth.client().then(function (c) {
+          return c.from('support_claims').update({ status: 'confirmed', handled_by: authState.session.user.id }).eq('id', claimId);
+        }).then(function () { loadBoard(); loadClaims(); });
+      }
       loadBoard();
       return loadClaims();
     }).catch(function (err) { setStatus('supRecordStatus', 'فشل: ' + err.message, 'err'); });
