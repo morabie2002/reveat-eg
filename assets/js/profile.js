@@ -182,7 +182,8 @@
       setStatus(statusEl, msg, 'err');
       return null;
     }
-    return gate.token('profileTurnstile');
+    /* نأخذ رمز نفس الودجة التي تحققنا منها، لا ودجة أخرى */
+    return gate.token(el);
   }
 
   function resetCaptcha(el) {
