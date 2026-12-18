@@ -2722,8 +2722,23 @@
   var LB_META = {
     readers: { fn: 'readers_leaderboard', metric: function (x) { return x.chapters_read + ' فصلًا قرأ · ' + x.novels_read + ' رواية'; } },
     publishers: { fn: 'publishers_leaderboard', metric: function (x) { return x.readers + ' قارئ · ' + x.works + ' عمل'; } },
-    translators: { fn: 'translators_leaderboard', metric: function (x) { return x.readers + ' قارئ · ' + x.works + ' عمل'; } }
+    translators: { fn: 'translators_leaderboard', metric: function (x) { return x.readers + ' قارئ · ' + x.works + ' عمل'; } },
+    /* جدول المساهمين: منشور ومترجم وقرّاء لكل شخص، مرتّبًا بعدد القرّاء المختلفين */
+    contributors: { fn: 'contributors_leaderboard', table: true }
   };
+
+  function renderContributors(rows) {
+    var head = '<tr><th>المساهم</th><th>روايات منشورة</th><th>روايات مترجمة</th><th>القرّاء</th></tr>';
+    var body = rows.map(function (x) {
+      var name = esc(x.display_name || 'حساب');
+      var who = x.user_id ? '<a href="../user/?u=' + encodeURIComponent(x.user_id) + '">' + name + '</a>' : name;
+      return '<tr><td>' + who + '</td>' +
+        '<td>' + (x.works_published || 0) + '</td>' +
+        '<td>' + (x.works_translated || 0) + '</td>' +
+        '<td>' + (x.readers || 0) + '</td></tr>';
+    }).join('');
+    return '<div class="table-wrap"><table class="matrix"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
 
   function loadBoards() {
     if (!window.Auth || !window.Auth.client) return;
@@ -2734,6 +2749,7 @@
       if (r.error) { box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(r.error.message) + '</p>'; return; }
       var rows = r.data || [];
       if (!rows.length) { box.innerHTML = '<p class="hint">لا بيانات بعد.</p>'; return; }
+      if (meta.table) { box.innerHTML = renderContributors(rows); return; }
       box.innerHTML = '<ul class="hist-list">' + rows.map(function (x, i) {
         return '<li><span class="hist-main">' + (i + 1) + '. ' +
           (x.user_id ? '<a href="../user/?u=' + encodeURIComponent(x.user_id) + '">' + esc(x.display_name || 'قارئ') + '</a>' : esc(x.display_name || 'قارئ')) +

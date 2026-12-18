@@ -77,6 +77,11 @@
         : '<p class="hint">لم يضع المالك طرق دفع لهذا النطاق بعد.</p>');
   }
 
+  function chaptersLabel(n) {
+    if (window.App && window.App.chapterCountLabel) return window.App.chapterCountLabel(n || 0);
+    return (n || 0) + ' فصل';
+  }
+
   /* المتصدرون لهذا النطاق: أسماء وأرقام نجوم فقط، ولا مبالغ */
   function paintBoards() {
     /* اللوحات على الصفحة نفسها فوق الفصول، لا داخل لوحة الدعم */
@@ -86,14 +91,33 @@
     if (state.novel && state.novel.translator_id) jobs.push({ scope: 'translator', label: 'داعمو المترجم' });
     jobs.push({ scope: 'future_chapters', label: 'داعمو الفصول القادمة' });
     box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
-    Promise.all(jobs.map(function (j) {
+    /* القرّاء من دالة مستقلة: عدد الفصول التي قرأها كل قارئ في هذه الرواية */
+    var readers = state.client.rpc('novel_readers_leaderboard', { slug: state.novel.slug })
+      .then(function (r) { return r.error ? null : (r.data || []); })
+      .catch(function () { return null; });
+    Promise.all([readers, Promise.all(jobs.map(function (j) {
       var args = { slug: state.novel.slug, scope: j.scope };
       if (j.chapter) args.chapter_id = j.chapter;
       return state.client.rpc('support_leaderboard_novel_scope', args)
         .then(function (r) { return { job: j, rows: (r.error ? null : (r.data || [])) }; })
         .catch(function () { return { job: j, rows: null }; });
-    })).then(function (out) {
+    }))]).then(function (all) {
+      var readerRows = all[0] || [];
+      var out = all[1] || [];
       var html = '';
+      /* القرّاء أولًا: القراءة والدعم ظاهران معًا على الصفحة */
+      html += '<div class="sup-board"><h3>قرّاء هذه الرواية</h3>';
+      if (!readerRows.length) {
+        html += '<p class="hint">لا قرّاء بعد.</p>';
+      } else {
+        html += '<ul class="hist-list">' + readerRows.slice(0, 10).map(function (x, i) {
+          var name = esc(x.display_name || 'قارئ');
+          var who = x.user_id ? '<a href="user/?u=' + encodeURIComponent(x.user_id) + '">' + name + '</a>' : name;
+          return '<li><span class="hist-main">' + (i + 1) + '. ' + who + '</span>' +
+            '<span class="hist-meta">' + esc(chaptersLabel(x.chapters_read)) + '</span></li>';
+        }).join('') + '</ul>';
+      }
+      html += '</div>';
       out.forEach(function (o) {
         html += '<div class="sup-board"><h3>' + esc(o.job.label) + '</h3>';
         if (!o.rows || !o.rows.length) {
