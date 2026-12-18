@@ -482,26 +482,13 @@
 
     <section class="card" id="supRecordCard" hidden>
       <div class="card-head"><h2>تسجيل دعم</h2></div>
-      <p class="hint">النجوم تُحسب في القاعدة من المعدل، ولا يكتبها هذا النموذج. المبلغ لا يظهر لأحد هنا سوى لك.</p>
+      <p class="hint">تُقرأ تفاصيل المطالبة من نفسها: النطاق والرواية والفصل والمترجمة والعملة وعدد الفصول. عدّل المبلغ فقط إن وصل مبلغ مختلف. النجوم تُحسب في القاعدة من المعدل ولا يكتبها هذا النموذج.</p>
       <div class="req-fields">
         <label>الحساب الداعم (المعرّف)<input type="text" id="supSupporter" dir="ltr" placeholder="uuid"></label>
-        <label>المبلغ<input type="number" id="supAmount" min="0" step="0.01" dir="ltr"></label>
-        <label>العملة<input type="text" id="supCurrency" value="USD" dir="ltr"></label>
-        <label>النطاق
-          <select id="supScope">
-            <option value="novel">رواية</option>
-            <option value="chapter">فصل</option>
-            <option value="translator">مترجم</option>
-            <option value="publishing">نشر</option>
-            <option value="site">الموقع</option>
-          </select>
-        </label>
-        <label>معرّف الرواية<input type="text" id="supSlug" dir="ltr" placeholder="novel-slug"></label>
-        <label>معرّف الفصل<input type="text" id="supChapter" dir="ltr"></label>
-        <label>الحساب المستفيد (للمترجم)<input type="text" id="supTarget" dir="ltr" placeholder="uuid"></label>
-        <label>عنوان رواية غير موجودة (للنشر)<input type="text" id="supTitle"></label>
+        <label>المبلغ الواصل<input type="number" id="supAmount" min="0" step="0.01" dir="ltr"></label>
         <label>ملاحظة<textarea id="supNote" rows="2"></textarea></label>
       </div>
+      <div id="supClaimSummary" class="hint" hidden></div>
       <div class="row-actions">
         <button class="btn btn-primary" id="supRecordBtn" type="button">سجّل</button>
         <span class="status" id="supRecordStatus"></span>
@@ -609,7 +596,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/site.js?v=203b7e23"></script>
-<script src="assets/js/admin.js?v=a2534d4b"></script>
+<script src="assets/js/admin.js?v=e2dd92fd"></script>
 <script src="assets/js/auth-ui.js?v=f72ce605"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

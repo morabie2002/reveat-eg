@@ -2460,8 +2460,8 @@
             '<span class="report-item" dir="ltr">' + esc((r.created_at || '').slice(0, 16).replace('T', ' ')) + '</span>' +
           '</div>' +
           '<div class="req-row"><span>المطالب</span><strong>' + esc(r.user_name || '—') + '</strong><strong dir="ltr">' + esc(r.user_short_id || '') + '</strong></div>' +
-          '<div class="req-row"><span>المبلغ المطالب به</span><strong dir="ltr">' + esc(r.amount_claimed) + '</strong></div>' +
-          '<div class="req-row"><span>النجوم عند المعدّل</span><strong>' + esc(r.stars_at_rate != null ? r.stars_at_rate : Math.round((r.amount_claimed || 0) * (supRateValue || 0))) + '</strong></div>' +
+          '<div class="req-row"><span>المبلغ المطالب به</span><strong dir="ltr">' + esc(r.amount_claimed) + ' ' + esc(r.currency || '') + '</strong></div>' +
+          '<div class="req-row"><span>النجوم عند المعدّل</span><strong>' + esc(r.stars_at_rate != null ? r.stars_at_rate : '—') + '</strong></div>' +
           (r.payment_method ? '<div class="req-row"><span>طريقة الدفع</span><strong>' + esc(r.payment_method) + '</strong></div>' : '') +
           (r.transaction_ref ? '<div class="req-row"><span>رقم العملية</span><strong dir="ltr">' + esc(r.transaction_ref) + '</strong></div>' : '') +
           (r.novel_slug ? '<div class="req-row"><span>الرواية</span><strong dir="ltr">' + esc(r.novel_slug) + '</strong></div>' : '') +
@@ -2506,19 +2506,34 @@
     })();
   }
 
+  /* التسجيل يقرأ المطالبة نفسها: لا نطاق ولا رواية ولا مترجم يُختار هنا */
   function prefillRecord(claim) {
     var card = $('supRecordCard');
     if (!card) return;
     card.hidden = false;
     $('supSupporter').value = claim.user_id || '';
     $('supAmount').value = claim.amount_claimed || '';
-    $('supScope').value = claim.scope || 'novel';
-    $('supSlug').value = claim.novel_slug || '';
-    $('supChapter').value = claim.chapter_id || '';
-    $('supTarget').value = claim.target_user_id || '';
-    $('supTitle').value = claim.novel_title || '';
     $('supNote').value = claim.note || '';
     supState.claimId = claim.id || null;
+    supState.claim = claim;
+    var sum = $('supClaimSummary');
+    if (sum) {
+      var lines = [
+        'المطالب: ' + (claim.user_name || claim.user_id || '—'),
+        'النطاق: ' + (SUP_SCOPE[claim.scope] || claim.scope || '—'),
+        'المبلغ: ' + (claim.amount_claimed != null ? claim.amount_claimed : '—') + ' ' + (claim.currency || ''),
+        'النجوم عند المعدّل: ' + (claim.stars_at_rate != null ? claim.stars_at_rate : '—')
+      ];
+      if (claim.novel_title || claim.novel_slug) lines.push('الرواية: ' + (claim.novel_title || claim.novel_slug));
+      if (claim.chapter_id) lines.push('الفصل: ' + claim.chapter_id);
+      if (claim.target_name) lines.push('المستفيد: ' + claim.target_name);
+      else if (claim.target_user_id) lines.push('المستفيد: ' + claim.target_user_id);
+      if (claim.chapters_requested) lines.push('فصول قادمة: ' + claim.chapters_requested);
+      if (claim.payment_method) lines.push('طريقة الدفع: ' + claim.payment_method);
+      if (claim.transaction_ref) lines.push('رقم العملية: ' + claim.transaction_ref);
+      sum.innerHTML = lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
+      sum.hidden = false;
+    }
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -2528,21 +2543,12 @@
     var amount = parseFloat($('supAmount').value);
     if (!supporter) { setStatus('supRecordStatus', 'معرّف الحساب الداعم مطلوب.', 'err'); return; }
     if (!amount || amount <= 0) { setStatus('supRecordStatus', 'اكتب مبلغًا صحيحًا.', 'err'); return; }
-    var payload = {
-      supporter_id: supporter,
-      amount: amount,
-      currency: ($('supCurrency').value || 'USD').trim().toUpperCase(),
-      note: ($('supNote').value || '').trim() || null,
-      scope: $('supScope').value
-    };
-    var slug = ($('supSlug').value || '').trim();
-    var chapter = ($('supChapter').value || '').trim();
-    var target = ($('supTarget').value || '').trim();
-    var title = ($('supTitle').value || '').trim();
-    if (slug) payload.novel_slug = slug;
-    if (chapter) payload.chapter_id = chapter;
-    if (target) payload.target_user_id = target;
-    if (title) payload.novel_title = title;
+    /* القاعدة تقرأ بقية التفاصيل من المطالبة نفسها؛ نرسل ثلاثة حقول فقط */
+    var payload = { supporter_id: supporter, amount: amount };
+    var cid = claimId || supState.claimId;
+    if (cid) payload.claim_id = cid;
+    var noteText = ($('supNote').value || '').trim();
+    if (noteText) payload.note = noteText;
     setStatus('supRecordStatus', 'جارٍ التسجيل…');
     window.Auth.client().then(function (c) { return c.rpc('support_record', payload); }).then(function (r) {
       if (r.error) throw new Error(r.error.message);
