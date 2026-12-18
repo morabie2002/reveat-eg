@@ -128,6 +128,8 @@
     }
     state.targetUserId = state.novel.translator_id || '';
     btn.hidden = false;
+    if (btn.dataset.sfBound) return;
+    btn.dataset.sfBound = '1';
     btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
     window.Auth.client().then(function (c) { state.client = c; });
     window.Auth.getSession().then(function (s) { state.session = s; }).catch(function () {});
@@ -150,6 +152,7 @@
     if (send) send.addEventListener('click', submitClaim);
   }
 
+  window.SupportFlow = { init: function () { init(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

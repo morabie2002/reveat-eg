@@ -267,6 +267,7 @@
     if (window.Support) window.Support.mount('donations:novel:' + novel.slug, sup);
     window.__novel = novel;
     renderAttribution(novel);
+    if (window.SupportFlow && window.SupportFlow.init) window.SupportFlow.init();
     initFavourite(novel.slug);
     mountNovelComments(novel.slug);
   }).catch(function (err) {
