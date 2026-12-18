@@ -1120,6 +1120,7 @@
     comments: 'comments.moderate',
     grants: 'staff',
     reports: 'staff',
+    donations: 'owner',
     account: 'any'
   };
 
@@ -1172,6 +1173,7 @@
           p.hidden = p.id !== 'tab-' + t.dataset.tab;
         });
         if (t.dataset.tab === 'stats') refreshStats();
+        if (t.dataset.tab === 'donations') loadDonations();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -2016,5 +2018,109 @@
         .then(function () { return reconcileCatalog(); })
         .catch(function (err) { setStatus('cfgStatus', 'تعذّر الاتصال: ' + err.message, 'err'); });
     }
+  });
+
+  /* ---------- قسم الدعم: المالك وحده يكتب ---------- */
+  var donationsState = { row: null, available: null };
+
+  function linksToText(list) {
+    return (list || []).map(function (l) { return (l.label || '') + ' | ' + (l.url || ''); }).join('\n');
+  }
+
+  function textToLinks(text) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var i = t.indexOf('|');
+      var label = i > -1 ? t.slice(0, i).trim() : '';
+      var url = (i > -1 ? t.slice(i + 1) : t).trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url) && !/^mailto:/i.test(url)) return;
+      out.push({ label: label || url, url: url });
+    });
+    return out;
+  }
+
+  function setDonationStatus(msg, kind) {
+    var el = $('donationsStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function loadDonations() {
+    if (!ready()) return;
+    setDonationStatus('جارٍ التحميل…');
+    window.Auth.client().then(function (c) {
+      return c.from('site_sections').select('key, title, body, links, is_published').eq('key', 'donations').maybeSingle();
+    }).then(function (res) {
+      if (res.error) {
+        donationsState.available = false;
+        var miss = $('donationsMissing');
+        if (miss) miss.hidden = false;
+        setDonationStatus('تعذّر التحميل: ' + res.error.message, 'err');
+        return;
+      }
+      donationsState.available = true;
+      var miss = $('donationsMissing');
+      if (miss) miss.hidden = true;
+      var row = res.data || { key: 'donations', title: '', body: '', links: [], is_published: false };
+      donationsState.row = row;
+      $('donationTitle').value = row.title || '';
+      $('donationBody').value = row.body || '';
+      $('donationLinks').value = linksToText(row.links);
+      $('donationPublished').checked = !!row.is_published;
+      setDonationStatus(row.key && row.title ? '' : 'لا يوجد صف بعد؛ الحفظ ينشئه.', row.key && row.title ? '' : 'ok');
+    }).catch(function (err) {
+      setDonationStatus('تعذّر التحميل: ' + (err && err.message ? err.message : 'خطأ'), 'err');
+    });
+  }
+
+  function saveDonations() {
+    if (!ready()) return;
+    var btn = $('saveDonationsBtn');
+    var payload = {
+      key: 'donations',
+      title: $('donationTitle').value.trim(),
+      body: $('donationBody').value.trim(),
+      links: textToLinks($('donationLinks').value),
+      is_published: !!$('donationPublished').checked
+    };
+    if (!payload.title) { setDonationStatus('اكتب عنوانًا للقسم.', 'err'); return; }
+    if (payload.is_published && !payload.body && !payload.links.length) {
+      setDonationStatus('لا يمكن النشر بلا نص ولا روابط.', 'err');
+      return;
+    }
+    if (authState.session && authState.session.user) payload.updated_by = authState.session.user.id;
+    btn.disabled = true;
+    setDonationStatus('جارٍ الحفظ…');
+    window.Auth.client().then(function (c) {
+      /* الصف موجود أصلًا: نحدّثه، وإن لم يوجد ننشئه. updated_at يضبطه مشغّل في القاعدة. */
+      return c.from('site_sections').update(payload).eq('key', 'donations').select('key, title, is_published')
+        .then(function (res) {
+          if (res.error) throw res.error;
+          if (res.data && res.data.length) return res;
+          return c.from('site_sections').insert(payload).select('key, title, is_published');
+        });
+    }).then(function (res) {
+      if (res.error) throw res.error;
+      setDonationStatus(payload.is_published ? 'تم الحفظ والنشر.' : 'تم الحفظ، والقسم مخفي عن القرّاء حتى تنشره.', 'ok');
+    }).catch(function (err) {
+      var msg = err && err.message ? err.message : 'خطأ غير معروف';
+      if (/relation .* does not exist|schema cache/i.test(msg)) {
+        var miss = $('donationsMissing'); if (miss) miss.hidden = false;
+        setDonationStatus('جدول site_sections غير موجود بعد.', 'err');
+      } else if (/row-level security|permission denied/i.test(msg)) {
+        setDonationStatus('القاعدة رفضت الحفظ: الكتابة للمالك وحده.', 'err');
+      } else {
+        setDonationStatus('تعذّر الحفظ: ' + msg, 'err');
+      }
+    }).then(function () { btn.disabled = false; });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var b = $('saveDonationsBtn');
+    if (b) b.addEventListener('click', saveDonations);
   });
 })();

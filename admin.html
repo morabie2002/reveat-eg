@@ -78,6 +78,7 @@
     <button class="admin-tab" data-tab="comments" role="tab" aria-selected="false" type="button">التعليقات</button>
     <button class="admin-tab" data-tab="grants" role="tab" aria-selected="false" type="button">الألقاب والشارات</button>
     <button class="admin-tab" data-tab="reports" role="tab" aria-selected="false" type="button">البلاغات</button>
+    <button class="admin-tab" data-tab="donations" role="tab" aria-selected="false" type="button">الدعم</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
   </nav>
@@ -357,6 +358,27 @@
       </div>
       <p class="status" id="reportsStatus"></p>
       <div id="reportsList"></div>
+    </section>
+  </div>
+
+
+  <div class="tab-panel" id="tab-donations" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>قسم الدعم</h2>
+        <span class="pill-mode">RLS في القاعدة</span>
+      </div>
+      <p class="hint">هذا القسم يظهر للقرّاء في الصفحة الرئيسية، ولا تتم فيه أي عملية دفع: أنت تكتب النص والروابط، والقارئ يفتحها بنفسه. الكتابة للمالك وحده، والقاعدة ترفض أي طلب من غيره.</p>
+      <label>العنوان<input type="text" id="donationTitle" maxlength="80" placeholder="ادعم روايات EG"></label>
+      <label>النص<textarea id="donationBody" rows="6" maxlength="2000" placeholder="اكتب سطرين عن الدعم، وماذا يغطي."></textarea></label>
+      <label>الروابط (سطر لكل رابط بالشكل: الاسم | https://...)<textarea id="donationLinks" rows="4" dir="ltr" placeholder="باي بال | https://example.com/support"></textarea></label>
+      <label class="check"><input type="checkbox" id="donationPublished"> منشور للقرّاء</label>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="saveDonationsBtn" type="button">حفظ</button>
+        <a class="btn btn-ghost" href="index.html#donationsSection" target="_blank" rel="noopener">معاينة في الموقع</a>
+        <span class="status" id="donationsStatus"></span>
+      </div>
+      <p class="hint" id="donationsMissing" hidden>جدول site_sections غير موجود في القاعدة بعد، لذلك لا يمكن الحفظ. أبلغ المالك بالـ SQL المطلوب.</p>
     </section>
   </div>
 
