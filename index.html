@@ -32,6 +32,16 @@
       <a href="requests.html">الطلبات</a>
     </nav>
     <div class="header-actions">
+      <div class="notif-wrap" data-auth="profile" hidden>
+        <button class="icon-btn notif-btn" id="notifBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="التنبيهات" title="التنبيهات">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2l-1.6 3.1A1 1 0 0 0 6.3 16h11.4a1 1 0 0 0 .9-1.7L17 11.2V8a5 5 0 0 0-5-5Zm0 16a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 19Z" fill="currentColor"/></svg>
+          <span class="notif-badge" id="notifBadge" hidden></span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden role="menu">
+          <div class="notif-head">التنبيهات</div>
+          <div id="notifList"><p class="hint">جارٍ التحميل…</p></div>
+        </div>
+      </div>
       <a class="icon-btn" href="search.html" aria-label="البحث المتقدم" title="البحث المتقدم"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor"/></svg></a>
       <a class="btn btn-ghost header-cta" href="account.html" data-auth="signin">دخول</a>
       <a class="btn btn-primary header-cta" href="account.html?mode=signup" data-auth="signup">حساب جديد</a>
@@ -111,5 +121,6 @@
 <script src="assets/js/auth-ui.js?v=32811960"></script>
 <script src="assets/js/report.js?v=don1"></script>
 <script src="assets/js/donations.js?v=1"></script>
+<script src="assets/js/notifications.js?v=1"></script>
 </body>
 </html>

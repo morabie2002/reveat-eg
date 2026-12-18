@@ -42,9 +42,9 @@
             '<div class="pf-stat"><strong>' + (row.chapters_read || 0) + '</strong><span>فصلًا قرأ</span></div>' +
             '<div class="pf-stat"><strong>' + (row.chapters_completed || 0) + '</strong><span>فصلًا أكمل</span></div>' +
             '<div class="pf-stat"><strong>' + (row.novels_read || 0) + '</strong><span>رواية قرأ منها</span></div>' +
-            '<div class="pf-stat"><strong>' + (row.favourites || 0) + '</strong><span>في مفضّلته</span></div>';
+            '<div class="pf-stat"><strong>' + (row.favourites_count || 0) + '</strong><span>في مفضّلته</span></div>';
         }
-        var favs = row.favourite_slugs || row.favourites_list;
+        var favs = row.favourite_slugs;
         if (Array.isArray(favs) && favs.length) {
           window.App.loadLibrary().then(function (lib) {
             var by = {};
