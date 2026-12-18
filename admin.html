@@ -452,6 +452,35 @@
     </section>
 
     <section class="card">
+      <div class="card-head">
+        <h2>طرق الدفع</h2>
+        <span class="pill-mode">لكل نطاق</span>
+      </div>
+      <p class="hint">كل طريقة لها اسم وقيمة ينسخها القارئ (رقم محفظة أو رابط). تظهر للقارئ في لوحة الدعم بحسب النطاق، وإن لم توجد طريقة لهذا النطاق تُستخدم طرق الموقع.</p>
+      <div class="scope-picker">
+        <label>النطاق
+          <select id="pmScopeKind">
+            <option value="site">الموقع كله</option>
+            <option value="novel">رواية</option>
+            <option value="chapter">فصل</option>
+          </select>
+        </label>
+        <label id="pmNovelWrap" hidden>الرواية<select id="pmNovel"></select></label>
+        <label id="pmChapterWrap" hidden>رقم الفصل<input type="number" id="pmChapter" min="1" step="1" dir="ltr"></label>
+        <p class="hint" id="pmKeyHint" dir="ltr"></p>
+      </div>
+      <div id="pmList"><p class="hint">جارٍ التحميل…</p></div>
+      <div class="req-fields">
+        <label>اسم الطريقة<input type="text" id="pmName" placeholder="فودافون كاش"></label>
+        <label>القيمة التي ينسخها القارئ<input type="text" id="pmValue" dir="ltr" placeholder="01000000000 أو https://..."></label>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="pmAdd" type="button">أضف الطريقة</button>
+        <span class="status" id="pmStatus"></span>
+      </div>
+    </section>
+
+    <section class="card">
       <div class="card-head"><h2>معدّل النجوم</h2></div>
       <p class="hint">عدد النجوم لكل وحدة من العملة. التغيير يسري على التسجيلات الجديدة فقط، ولا يحرّك النجوم المسجّلة سابقًا.</p>
       <div class="req-fields">
@@ -575,7 +604,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=2eb9e6fb"></script>
 <script src="assets/js/site.js?v=c13a1e40"></script>
-<script src="assets/js/admin.js?v=bbb780cb"></script>
+<script src="assets/js/admin.js?v=4d1b4438"></script>
 <script src="assets/js/auth-ui.js?v=a3f1c25b"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

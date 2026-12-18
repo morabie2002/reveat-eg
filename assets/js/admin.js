@@ -2591,4 +2591,109 @@
     var bs = $('supBoardSlug');
     if (bs) bs.addEventListener('change', function () { loadBoard(); });
   });
+
+  /* ---------- محرّر طرق الدفع (يقرأ ويكتب نفس صف site_sections لكل نطاق) ---------- */
+  var pmRows = [];
+
+  function pmScopeKey() {
+    var kind = (($('pmScopeKind') || {}).value) || 'site';
+    var slug = (($('pmNovel') || {}).value) || '';
+    var ch = (($('pmChapter') || {}).value) || '';
+    if (kind === 'novel') return slug ? 'donations:novel:' + slug : '';
+    if (kind === 'chapter') return (slug && ch) ? 'donations:chapter:' + slug + ':' + ch : '';
+    return 'donations';
+  }
+
+  function pmSyncUi() {
+    var kind = (($('pmScopeKind') || {}).value) || 'site';
+    if ($('pmNovelWrap')) $('pmNovelWrap').hidden = kind === 'site';
+    if ($('pmChapterWrap')) $('pmChapterWrap').hidden = kind !== 'chapter';
+    if ($('pmKeyHint')) $('pmKeyHint').textContent = pmScopeKey() || 'اختر رواية' + (kind === 'chapter' ? ' ورقم الفصل' : '');
+  }
+
+  function pmLoad() {
+    var key = pmScopeKey();
+    var box = $('pmList');
+    if (!key) { if (box) box.innerHTML = '<p class="hint">اختر النطاق أولًا.</p>'; return; }
+    if (!window.Auth || !window.Auth.client) return;
+    window.Auth.client().then(function (c) {
+      return c.from('site_sections').select('key,title,body,links,is_published').eq('key', key).maybeSingle();
+    }).then(function (r) {
+      if (r.error) { if (box) box.innerHTML = '<p class="hint">تعذّر التحميل: ' + esc(r.error.message) + '</p>'; return; }
+      pmRows = (r.data && r.data.links) || [];
+      pmPaint();
+    }).catch(function () {});
+  }
+
+  function pmPaint() {
+    var box = $('pmList');
+    if (!box) return;
+    if (!pmRows.length) { box.innerHTML = '<p class="hint">لا طرق دفع لهذا النطاق بعد.</p>'; return; }
+    box.innerHTML = '<div class="pay-methods">' + pmRows.map(function (m, i) {
+      return '<div class="pay-method"><span class="pay-name">' + esc(m.label || '') + '</span>' +
+        '<code class="pay-value" dir="ltr">' + esc(m.value || m.url || '') + '</code>' +
+        '<button class="btn btn-ghost" type="button" data-pm-del="' + i + '">احذف</button></div>';
+    }).join('') + '</div>';
+    box.querySelectorAll('[data-pm-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = parseInt(b.getAttribute('data-pm-del'), 10);
+        pmRows.splice(i, 1);
+        pmSave('حُذفت الطريقة.');
+      });
+    });
+  }
+
+  function pmSave(okMsg) {
+    var key = pmScopeKey();
+    if (!key) { setStatus('pmStatus', 'اختر النطاق أولًا.', 'err'); return; }
+    setStatus('pmStatus', 'جارٍ الحفظ…');
+    window.Auth.client().then(function (c) {
+      return c.from('site_sections').update({ links: pmRows }).eq('key', key).select('key')
+        .then(function (r) {
+          if (r.error) throw new Error(r.error.message);
+          if (r.data && r.data.length) return r;
+          return c.from('site_sections').insert({ key: key, title: 'الدعم', links: pmRows, is_published: false }).select('key');
+        });
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      setStatus('pmStatus', okMsg || 'حُفظت الطرق.', 'ok');
+      pmPaint();
+    }).catch(function (err) { setStatus('pmStatus', 'فشل: ' + err.message, 'err'); });
+  }
+
+  function pmAdd() {
+    var name = ($('pmName').value || '').trim();
+    var value = ($('pmValue').value || '').trim();
+    if (!name || !value) { setStatus('pmStatus', 'اكتب اسم الطريقة وقيمتها.', 'err'); return; }
+    var row = { label: name, value: value };
+    if (/^https?:\/\//i.test(value) || /^mailto:/i.test(value)) row.url = value;
+    pmRows.push(row);
+    $('pmName').value = ''; $('pmValue').value = '';
+    pmSave('أُضيفت الطريقة.');
+  }
+
+  function pmInit() {
+    var kind = $('pmScopeKind');
+    if (!kind) return;
+    window.App.loadLibrary().then(function (lib) {
+      var sel = $('pmNovel');
+      if (!sel) return;
+      sel.innerHTML = ((lib && lib.novels) || []).map(function (n) {
+        return '<option value="' + esc(n.slug) + '">' + esc(n.title) + '</option>';
+      }).join('');
+      pmSyncUi();
+      pmLoad();
+    }).catch(function () {});
+    ['pmScopeKind', 'pmNovel', 'pmChapter'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { pmSyncUi(); pmLoad(); });
+    });
+    if ($('pmAdd')) $('pmAdd').addEventListener('click', pmAdd);
+    pmSyncUi();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var t = document.querySelector('.admin-tab[data-tab="support"]');
+    if (t) t.addEventListener('click', function () { pmInit(); });
+  });
 })();
