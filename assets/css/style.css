@@ -1170,6 +1170,14 @@ button { font: inherit; color: inherit; }
 /* ---------- قسم الدعم في اللوحة ---------- */
 .donation-form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
 .donation-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.donation-form input[type="text"], .donation-form textarea {
+  width: 100%; font: inherit; font-size: 14px; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; resize: vertical;
+}
+.donation-form input[type="text"]:focus, .donation-form textarea:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none;
+}
 .donation-form label.check-line { flex-direction: row; align-items: center; gap: 8px; }
 .donation-form textarea { font-family: inherit; line-height: 1.7; }
 .donation-links { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
