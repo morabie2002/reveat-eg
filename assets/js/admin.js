@@ -1140,6 +1140,8 @@
     if (need === 'any') return true;
     /* إدارة المشرفين والصلاحيات للمالك وحده: admin_set_access ترفض غيره */
     if (need === 'owner') return (authState.profile && authState.profile.role) === 'owner';
+    /* البلاغات: المشرف يراها بالدور لأنه هو من يعالجها، ولو لم تُمنح له صلاحية أخرى. */
+    if (need === 'reports') return isStaffRole() || (authState.profile && authState.profile.role) === 'moderator';
     if (need === 'staff') return isStaffRole();
     /* can_edit_content في القاعدة هي المرجع: صارت تعيد true للمالك والمدير
        ولمن يملك منحة صريحة، فالتبويب يظهر لمن يستطيع الحفظ فعلًا فقط. */
