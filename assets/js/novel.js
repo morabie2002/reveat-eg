@@ -4,7 +4,13 @@
 (function () {
   'use strict';
   var App = window.App;
-  var slug = new URLSearchParams(location.search).get('n');
+  var params = new URLSearchParams(location.search);
+  var slug = params.get('n');
+  var wantChapter = params.get('c');
+  /* رابط التنبيه يأتي بصيغة novel.html?n=..&c=..: ننقل القارئ إلى الفصل مباشرة */
+  if (slug && wantChapter) {
+    location.replace('reader.html?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(wantChapter));
+  }
 
   function badge(status) {
     return '<span class="badge ' + App.statusClass(status) + '"><span class="badge-dot"></span>' +
