@@ -53,7 +53,7 @@
         '</a>' +
         '<div class="hero-body">' +
           '<span class="hero-eyebrow">الرواية المميزة</span>' +
-          '<h1>' + App.esc(novel.title) + '</h1>' +
+          '<h1><a class="hero-title-link" href="' + App.novelUrl(novel.slug) + '">' + App.esc(novel.title) + '</a></h1>' +
           '<div class="novel-badges" style="margin-bottom:12px">' + badge(novel.status) +
             '<span class="badge">' + App.chapterCountLabel(novel.chapterCount) + '</span>' +
             badgesMarkup(novel) +
