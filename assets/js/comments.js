@@ -143,7 +143,10 @@
         '<p class="comment-body">' + esc(r.body) + '</p>' +
         '<div class="comment-foot"><div class="reactions" data-cid="' + esc(r.id) + '"></div>' +
         (session ? '<button class="comment-reply" type="button" data-reply="' + esc(r.id) + '" data-name="' + esc(name) + '">ردّ</button>' : '') +
-        (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') + '</div></li>';
+        ((viewer.staff || (session && r.user_id && r.user_id === session.user.id))
+          ? '<button class="comment-del" type="button" data-del="' + esc(r.id) + '">حذف</button>' : '') +
+        (window.Report ? window.Report.button('comment', r.id, 'تعليق') : '') +
+        '<span class="comment-del-msg" data-delmsg="' + esc(r.id) + '"></span></div></li>';
     }
 
     var byParent = {};
@@ -203,6 +206,9 @@
       setTimeout(function () { el.classList.remove('is-target'); }, 4000);
     }, 300);
   }
+
+  /* مَن يشاهد الآن: الحذف يظهر لصاحب التعليق وللمشرفين فقط. القاعدة هي من يفرض. */
+  var viewer = { id: null, staff: false };
 
   var EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
@@ -282,6 +288,52 @@
     });
   }
 
+
+  /* الحذف: ضغطة أولى تؤكّد، والثانية تحذف. الخطأ يُعرض نصًا لا يُبتلع. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-del]');
+    if (!b) return;
+    e.preventDefault();
+    var id = b.getAttribute('data-del');
+    var li = b.closest('.comment');
+    var msg = li && li.querySelector('[data-delmsg]');
+    function say(text, bad) {
+      if (!msg) return;
+      msg.className = 'comment-del-msg' + (bad ? ' is-err' : '');
+      msg.textContent = text || '';
+    }
+    if (b.getAttribute('data-armed') !== '1') {
+      b.setAttribute('data-armed', '1');
+      b.textContent = 'تأكيد الحذف';
+      say('');
+      setTimeout(function () {
+        if (b.getAttribute('data-armed') === '1') {
+          b.removeAttribute('data-armed');
+          b.textContent = 'حذف';
+        }
+      }, 6000);
+      return;
+    }
+    b.disabled = true;
+    say('جارٍ الحذف…');
+    client().then(function (c) {
+      return c.from('comments').delete().eq('id', id).select('id');
+    }).then(function (res) {
+      if (res && res.error) throw new Error(res.error.message);
+      var done = res && res.data && res.data.length;
+      if (!done) throw new Error('refused');
+      if (li) li.remove();
+    }).catch(function (err) {
+      b.disabled = false;
+      b.removeAttribute('data-armed');
+      b.textContent = 'حذف';
+      var hasKids = !!(li && li.querySelector(':scope > .comment-replies'));
+      var raw = String(err && err.message || '');
+      say(hasKids
+        ? 'لا يمكن حذف هذا التعليق: عليه ردود من أشخاص آخرين.'
+        : 'تعذّر الحذف. ' + (raw === 'refused' ? 'القاعدة رفضت الحذف.' : raw), true);
+    });
+  });
 
   /* طيّ الردود: يخفي كل ما تحت العقدة، ويعرض العدد المخفي */
   document.addEventListener('click', function (e) {
@@ -412,7 +464,24 @@
       ]).then(function (out) {
         painted = true;
         clearTimeout(watchdog);
-        render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
+        viewer.id = out[1] && out[1].user ? out[1].user.id : null;
+        var paint = function () {
+          render(box, out[0] || [], opts.slug, scope, chapterId, out[1], opts.title, opts.placeholder || 'اكتب تعليقك…');
+        };
+        if (viewer.id && window.Auth && window.Auth.getProfile) {
+          /* الدور يأتي من القاعدة؛ إن تأخّر نرسم بلا زر حذف ثم نعيد الرسم */
+          Promise.race([
+            window.Auth.getProfile().catch(function () { return null; }),
+            new Promise(function (r) { setTimeout(function () { r(null); }, 2000); })
+          ]).then(function (prof) {
+            var role = prof && prof.role;
+            viewer.staff = role === 'owner' || role === 'admin' || role === 'moderator';
+            paint();
+            paintReactions(box, out[0] || [], out[1]);
+          });
+          return;
+        }
+        paint();
         paintReactions(box, out[0] || [], out[1]);
       }).catch(function () {
         /* فشل الشبكة ليس "لا تعليقات": نعرض حالة واضحة مع إعادة محاولة */
