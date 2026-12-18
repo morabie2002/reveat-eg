@@ -133,7 +133,7 @@
         ? '<form class="comment-form" id="commentForm"><textarea id="commentBody" maxlength="2000" placeholder="' + esc(placeholder) + '" required></textarea>' +
           '<div class="turnstile-box" id="commentTurnstile"></div>' +
           '<div class="comment-form-row"><button class="btn btn-primary" type="submit">أرسل</button>' +
-          '<span class="status" id="commentStatus">يظهر التعليق بعد المراجعة.</span></div></form>'
+          '<span class="status" id="commentStatus">يُنشر التعليق فورًا، وقد يُحجز للمراجعة إذا احتوى كلمة ممنوعة.</span></div></form>'
         : '<p class="comments-signin"><a href="account.html">سجّل الدخول</a> لتكتب تعليقًا.</p>');
     box.hidden = false;
     if (session && window.TurnstileGate) window.TurnstileGate.mount('commentTurnstile');
