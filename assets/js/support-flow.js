@@ -148,7 +148,13 @@
     };
     if (state.scope === 'novel') payload.novel_slug = state.novel.slug;
     if (state.scope === 'chapter') { payload.novel_slug = state.novel.slug; payload.chapter_id = state.chapterId; }
-    if (state.scope === 'translator') payload.target_user_id = state.targetUserId || null;
+    if (state.scope === 'translator') {
+      var picked = (($('sfTarget') || {}).value || '').trim() || state.targetUserId || '';
+      var typed = (($('sfTargetName') || {}).value || '').trim();
+      if (picked) payload.target_user_id = picked;
+      if (typed) payload.target_name = typed;
+      if (!picked && !typed) { st.className = 'status err'; st.textContent = 'اختر المترجم أو اكتب اسمه.'; return; }
+    }
     if (state.scope === 'future_chapters') {
       var chs = parseInt((($('sfChapters') || {}).value) || '0', 10);
       if (!chs || chs < 1) { st.className = 'status err'; st.textContent = 'اكتب عدد الفصول القادمة التي تموّلها.'; return; }
@@ -184,9 +190,38 @@
     } else if (state.scope === 'future_chapters') {
       box.innerHTML = '<p class="hint">قل لنا كم فصلًا قادمًا تموّله، وسيُسجَّل عدد الفصول مع نجومك.</p>';
     } else if (state.scope === 'translator') {
-      box.innerHTML = '<p class="hint">' + (state.novel.translator_id
-        ? 'الدعم يذهب إلى مترجم هذه الرواية.'
-        : 'هذه الرواية بلا مترجم مسجَّل، لذا يُحتسب الدعم للموقع.') + '</p>';
+      /* المترجمون المسجّلون لهذه الرواية من novel_attributions؛ وإن لم يوجد أحد نترك الاسم حرًا */
+      box.innerHTML = '<label>المترجم<select id="sfTarget"><option value="">جارٍ التحميل…</option></select></label>' +
+        '<label id="sfTargetNameWrap" hidden>اسم المترجم<input type="text" id="sfTargetName" placeholder="اكتب اسم المترجم"></label>' +
+        '<p class="hint">الدعم يذهب إلى المترجم الذي تختاره، أو إلى الاسم الذي تكتبه إن لم يكن مسجّلًا.</p>';
+      var sel = $('sfTarget');
+      state.client.from('novel_attributions').select('user_id,role').eq('novel_slug', state.novel.slug).in('role', ['translator', 'co_translator']).then(function (r) {
+        var rows = (r.data || []);
+        var ids = rows.map(function (x) { return x.user_id; }).filter(Boolean);
+        if (!ids.length) {
+          if (sel) sel.innerHTML = '<option value="">لا يوجد مترجم مسجّل</option>';
+          var wrap0 = $('sfTargetNameWrap');
+          if (wrap0) wrap0.hidden = false;
+          state.targetUserId = '';
+          return;
+        }
+        return state.client.from('profiles').select('id,display_name').in('id', ids).then(function (pr) {
+          var names = {};
+          (pr.data || []).forEach(function (p) { names[p.id] = p.display_name; });
+          if (sel) sel.innerHTML = '<option value="">اختر المترجم</option>' + ids.map(function (id) {
+            return '<option value="' + esc(id) + '">' + esc(names[id] || id) + '</option>';
+          }).join('');
+          sel.addEventListener('change', function () {
+            state.targetUserId = sel.value;
+            var w = $('sfTargetNameWrap');
+            if (w) w.hidden = !!sel.value;
+          });
+        });
+      }).catch(function () {
+        if (sel) sel.innerHTML = '<option value="">لا يوجد مترجم مسجّل</option>';
+        var w2 = $('sfTargetNameWrap');
+        if (w2) w2.hidden = false;
+      });
     } else {
       box.innerHTML = '';
     }
@@ -224,7 +259,12 @@
     if (btn.dataset.sfBound) return;
     btn.dataset.sfBound = '1';
     btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
-    window.Auth.client().then(function (c) { state.client = c; });
+    window.Auth.client().then(function (c) {
+      state.client = c;
+      var sb = $('sfBoards');
+      if (sb) { sb.innerHTML = ''; sb.hidden = true; }
+      paintBoards();
+    });
     window.Auth.getSession().then(function (s) { state.session = s; }).catch(function () {});
     var sheet = $('supportSheet');
     if (!sheet) return;
