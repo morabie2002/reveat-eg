@@ -214,6 +214,55 @@
     });
   }
 
+  /* إيقاف/رفع الإيقاف: الملف في القاعدة لا يكفي، لأن جلسة المستخدم الحالية
+     تبقى صالحة. الدالة تُبلّغ Auth أيضًا، وترجع auth_updated=false إذا فشل
+     ذلك — وهي حالة يجب أن يراها المالك لا أن تُبتلع. */
+  function setUserStatus(userId, active) {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var base = String(cfg.url || '').replace(/\/$/, '');
+    return freshSession().then(function (sess) {
+      if (!sess || !sess.access_token) throw new Error('سجّل الدخول أولًا.');
+      return fetch(base + '/functions/v1/set-user-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + sess.access_token
+        },
+        body: JSON.stringify({ user_id: userId, active: active !== false })
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        return { status: r.status, j: j };
+      });
+    }).then(function (out) {
+      var j = out.j || {};
+      if (out.status >= 200 && out.status < 300 && j.ok === true) {
+        if (j.auth_updated === false) {
+          var e2 = new Error('تحدّث الملف الشخصي لكن الدخول لم يُوقف. الحساب ما زال يستطيع الدخول.');
+          e2.code = 'AUTH_NOT_UPDATED';
+          throw e2;
+        }
+        return j;
+      }
+      var err = new Error(statusMessage(j, out.status));
+      err.code = j.code;
+      err.status = out.status;
+      throw err;
+    });
+  }
+
+  function statusMessage(j, status) {
+    var code = (j && j.code) || '';
+    if (code === 'NOT_OWNER') return 'هذا الإجراء للمالك فقط، والقاعدة رفضته.';
+    if (code === 'OWNER_PROTECTED') return 'لا يمكن إيقاف حساب المالك.';
+    if (code === 'SELF') return 'لا يمكنك إيقاف حسابك أنت.';
+    if (code === 'NOT_FOUND') return 'لا يوجد حساب بهذا المعرّف.';
+    return (j && j.error) || ('فشل الطلب (' + status + ')');
+  }
+
   function signUp(email, password, displayName, captchaToken) {
     return loadClient().then(function (c) {
       var options = { data: { display_name: displayName || '' }, emailRedirectTo: accountUrl() };
@@ -240,6 +289,7 @@
     signOut: signOut,
     role: role,
     setAccess: setAccess,
+    setUserStatus: setUserStatus,
     listProfiles: listProfiles,
     session: function () { return session; },
     profile: function () { return profile; }

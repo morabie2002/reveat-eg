@@ -1335,7 +1335,7 @@
     var me = authState.session ? authState.session.user.id : null;
     return rows.map(function (r) {
       var isMe = r.id === me;
-      return '<div class="mod-row" data-user="' + esc(r.id) + '">' +
+      return '<div class="mod-row" data-user="' + esc(r.id) + '" data-active="' + (r.is_active !== false ? '1' : '0') + '">' +
         '<div class="mod-head">' +
           '<div class="who"><strong>' + esc(r.display_name || r.email || r.id) +
             (isMe ? ' <span class="you-tag">أنت</span>' : '') + '</strong>' +
@@ -1367,9 +1367,26 @@
         var st = row.querySelector('[data-status]');
         st.className = 'status';
         st.textContent = 'جارٍ الحفظ…';
+        var wasActive = row.dataset.active !== '0';
         window.Auth.setAccess(target, role, perms, active).then(function () {
-          st.className = 'status ok';
-          st.textContent = 'تم الحفظ في قاعدة البيانات.';
+          /* الإيقاف لا يكتمل بتحديث الملف: الجلسة القائمة تبقى صالحة حتى
+             يُبلَّغ Auth. نستدعي الدالة فقط عند تغيّر الحالة فعلًا. */
+          if (active === wasActive) {
+            st.className = 'status ok';
+            st.textContent = 'تم الحفظ في قاعدة البيانات.';
+            return null;
+          }
+          return window.Auth.setUserStatus(target, active).then(function () {
+            row.dataset.active = active ? '1' : '0';
+            st.className = 'status ok';
+            st.textContent = active
+              ? 'تم رفع الإيقاف: الملف والدخول معًا.'
+              : 'تم الإيقاف: الملف والدخول معًا.';
+          }).catch(function (err) {
+            row.dataset.active = active ? '1' : '0';
+            st.className = 'status err';
+            st.textContent = 'تحدّث الملف، لكن الدخول لم يُضبط: ' + err.message;
+          });
         }).catch(function (err) {
           st.className = 'status err';
           st.textContent = 'فشل الحفظ: ' + err.message;
