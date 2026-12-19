@@ -1405,7 +1405,9 @@
       p.hidden = p.id !== 'tab-' + tab;
     });
     if (!(opts && opts.silent)) {
-      try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; }
+      /* المسار مطلق: <base href="../"> يجعل '#tab' نسبيًا فيهبط إلى جذر الموقع */
+      var here = location.pathname + location.search + '#' + tab;
+      try { history.replaceState(null, '', here); } catch (e) { location.hash = tab; }
     }
     if (tab === 'stats') refreshStats();
     if (tab === 'support') { initScopePicker(); loadDonations(); loadSupport(); }
