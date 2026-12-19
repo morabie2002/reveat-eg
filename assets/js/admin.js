@@ -1348,7 +1348,8 @@
     if (wanted) {
       if (!canUseTab(wanted)) {
         var fallback = firstAllowedTab();
-        if (fallback) activateTab(fallback, { silent: true });
+        /* العنوان يعود إلى القسم المعروض فعلًا، واللافتة تشرح ما طُلب وما رُفض */
+        if (fallback) activateTab(fallback);
         showTabNotice('لا تملك صلاحية فتح «' + tabLabel(wanted) + '».');
       } else {
         activateTab(wanted, { silent: true });
