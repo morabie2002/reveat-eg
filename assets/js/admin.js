@@ -992,45 +992,26 @@
     var cfg = window.SUPABASE_CONFIG || {};
     var url = String(cfg.url || '').replace(/\/$/, '') + '/functions/v1/send-push';
     var novelTitle = (state.current && state.current.meta && state.current.meta.title) || slug;
-    /* رقم إشعار الفصل: الدالة تختم pushed_at عليه فلا يتكرر الإرسال */
-    var notifyId = null;
-    return window.Auth.client().then(function (c) {
-      return c.from('notifications').select('id,body').order('created_at', { ascending: false }).limit(10);
-    }).then(function (nr) {
-      var needle = 'الفصل ' + chapterId + ' ';
-      var hit = ((nr && nr.data) || []).filter(function (n) {
-        return String(n.body || '').indexOf(needle) > -1 && String(n.body || '').indexOf(slug) > -1;
-      })[0];
-      notifyId = hit ? hit.id : null;
-      return window.Auth.client();
-    }).then(function (c) {
-      return c.from('novel_favourites').select('user_id').eq('novel_slug', slug);
-    }).then(function (f) {
-      if (f.error) throw new Error('تعذّر قراءة متابعي الرواية: ' + f.error.message);
-      var ids = (f.data || []).map(function (x) { return x.user_id; }).filter(Boolean);
-      if (!ids.length) return { skipped: 'no-recipients' };
-      return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
-        if (!session) throw new Error('لا جلسة.');
-        return fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: cfg.anonKey || '',
-            Authorization: 'Bearer ' + session.access_token
-          },
-          body: JSON.stringify({
-            user_ids: ids,
-            notification_ids: notifyId ? [notifyId] : undefined,
-            novel_slug: slug,
-            title: 'فصل جديد',
-            body: novelTitle + ' · الفصل ' + chapterId,
-            url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
-            tag: slug + '-' + chapterId
-          })
-        });
+    /* المستقبِلون تجلبهم الدالة بنفسها من متابعي الرواية (مفتاح الخدمة عندها)،
+       فلا تعتمد على صلاحية قارئ المتابعين في المتصفح. */
+    return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
+      if (!session) throw new Error('لا جلسة.');
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          novel_slug: slug,
+          title: 'فصل جديد',
+          body: novelTitle + ' · الفصل ' + chapterId,
+          url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
+          tag: slug + '-' + chapterId
+        })
       });
     }).then(function (r) {
-      if (r && r.skipped) return { ok: true, status: 200, json: { skipped: r.skipped, sent: 0 } };
       return r.text().then(function (t) {
         var j = {};
         try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
