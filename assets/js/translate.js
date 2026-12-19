@@ -92,8 +92,20 @@
   function notifyPublished(slug, chapterId) {
     var cfg = window.SUPABASE_CONFIG || {};
     var url = String(cfg.url || '').replace(/\/$/, '') + '/functions/v1/send-push';
-    /* المستقبِلون: من تابع الرواية. الدالة لا تستنتجهم بنفسها وترفض قائمة فارغة */
-    return state.client.from('novel_favourites').select('user_id').eq('novel_slug', slug)
+    /* رقم إشعار الفصل الذي أنشأته القاعدة: الدالة تختم pushed_at عليه فلا يتكرر الإرسال */
+    var notifyId = null;
+    return state.client.from('notifications')
+      .select('id,body')
+      .order('created_at', { ascending: false })
+      .limit(10)
+      .then(function (nr) {
+        var needle = 'الفصل ' + chapterId + ' ';
+        var hit = ((nr && nr.data) || []).filter(function (n) {
+          return String(n.body || '').indexOf(needle) > -1 && String(n.body || '').indexOf(slug) > -1;
+        })[0];
+        notifyId = hit ? hit.id : null;
+        return state.client.from('novel_favourites').select('user_id').eq('novel_slug', slug);
+      })
       .then(function (f) {
         if (f.error) throw new Error('تعذّر قراءة متابعي الرواية: ' + f.error.message);
         var ids = (f.data || []).map(function (x) { return x.user_id; }).filter(Boolean);
@@ -109,6 +121,7 @@
             },
             body: JSON.stringify({
               user_ids: ids,
+              notification_ids: notifyId ? [notifyId] : undefined,
               novel_slug: slug,
               title: 'فصل جديد',
               body: novelTitle(slug) + ' · الفصل ' + chapterId,
