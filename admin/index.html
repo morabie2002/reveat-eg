@@ -94,6 +94,8 @@
     </form>
   </section>
 
+  <p class="notice" id="tabNotice" hidden></p>
+
   <nav class="admin-tabs" role="tablist" aria-label="أقسام اللوحة">
     <button class="admin-tab is-active" data-tab="content" role="tab" aria-selected="true" type="button">المحتوى</button>
     <button class="admin-tab" data-tab="stats" role="tab" aria-selected="false" type="button">الإحصاءات</button>
@@ -104,6 +106,7 @@
     <button class="admin-tab" data-tab="requests" role="tab" aria-selected="false" type="button">الطلبات</button>
     <button class="admin-tab" data-tab="support" role="tab" aria-selected="false" type="button">الدعم والنجوم</button>
     <button class="admin-tab" data-tab="boards" role="tab" aria-selected="false" type="button">المتصدرون</button>
+    <button class="admin-tab" data-tab="messages" role="tab" aria-selected="false" type="button">الرسائل</button>
     <button class="admin-tab" data-tab="account" role="tab" aria-selected="false" type="button">الحساب</button>
     <a class="admin-tab" id="translateTab" href="../translate/" hidden>الترجمة</a>
     <span class="auth-pill" id="authPill">الدخول: غير مُهيّأ</span>
@@ -545,6 +548,24 @@
     </section>
   </div>
 
+  <div class="tab-panel" id="tab-messages" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>إرسال رسالة</h2>
+        <span class="pill-mode">تظهر في جرس المستخدم</span>
+      </div>
+      <p class="hint">الرسالة تُكتب في تنبيهات المستخدم داخل الموقع. لا تُرسل بريدًا، ولا تصل إلى الهاتف إلا لمن فعّل التنبيهات على جهازه.</p>
+      <label>المستلم<select id="msgTarget"><option value="">كل المستخدمين النشطين</option></select></label>
+      <label>العنوان<input type="text" id="msgTitle" maxlength="120" autocomplete="off" placeholder="مثال: صيانة قصيرة الليلة"></label>
+      <label>النص<input type="text" id="msgBody" maxlength="300" autocomplete="off" placeholder="سطر أو سطران يظهران تحت العنوان"></label>
+      <label>الرابط (اختياري)<input type="text" id="msgLink" dir="ltr" autocomplete="off" placeholder="reader/?n=slug&c=1"></label>
+      <div class="auth-actions">
+        <button class="btn btn-primary" id="msgSend" type="button">أرسل</button>
+        <span class="status" id="msgStatus"></span>
+      </div>
+    </section>
+  </div>
+
   <div class="tab-panel" id="tab-account" hidden>
     <section class="card">
       <div class="card-head">
@@ -598,7 +619,7 @@
 <script src="assets/js/access-model.js?v=d5f455a4"></script>
 <script src="assets/js/auth.js?v=0ba7af60"></script>
 <script src="assets/js/site.js?v=203b7e23"></script>
-<script src="assets/js/admin.js?v=c606c29d"></script>
+<script src="assets/js/admin.js?v=5136bb63"></script>
 <script src="assets/js/auth-ui.js?v=869a60b9"></script>
 <script src="assets/js/notifications.js?v=35e3db58"></script>
 </body>

@@ -1218,6 +1218,66 @@
     });
   }
 
+  /* ---------- الرسائل ----------
+     الإدراج في notifications ممنوع من المتصفح، فالإرسال يمرّ بدالة القاعدة
+     send_message التي تتحقق من الصلاحية بنفسها. */
+  var msgReady = false;
+
+  function loadMessages() {
+    if (!$('msgSend')) return;
+    if (!msgReady) {
+      msgReady = true;
+      $('msgSend').addEventListener('click', sendMessage);
+      if (window.Auth && window.Auth.listProfiles) {
+        window.Auth.listProfiles().then(function (rows) {
+          var sel = $('msgTarget');
+          if (!sel) return;
+          sel.innerHTML = '<option value="">كل المستخدمين النشطين</option>' +
+            (rows || []).map(function (u) {
+              return '<option value="' + esc(u.id) + '">' + esc(u.display_name || u.email || u.id) + '</option>';
+            }).join('');
+        }).catch(function () {});
+      }
+    }
+    setStatus('msgStatus', '');
+  }
+
+  function sendMessage() {
+    var title = ($('msgTitle').value || '').trim();
+    var body = ($('msgBody').value || '').trim();
+    var link = ($('msgLink').value || '').trim();
+    var target = ($('msgTarget').value || '').trim();
+    if (!title) { setStatus('msgStatus', 'اكتب عنوان الرسالة.', 'err'); return; }
+    var btn = $('msgSend');
+    btn.disabled = true;
+    setStatus('msgStatus', 'جارٍ الإرسال…');
+    window.Auth.client().then(function (c) {
+      return c.rpc('send_message', {
+        target_user_id: target || null,
+        msg_title: title,
+        msg_body: body || null,
+        msg_link: link || null
+      });
+    }).then(function (r) {
+      btn.disabled = false;
+      if (r.error) {
+        var m = String(r.error.message || '');
+        if (/Could not find the function|PGRST202|schema cache/i.test(m)) {
+          setStatus('msgStatus', 'دالة الإرسال غير موجودة في القاعدة بعد (send_message). لم يُرسل شيء.', 'err');
+          return;
+        }
+        setStatus('msgStatus', 'تعذّر الإرسال: ' + m, 'err');
+        return;
+      }
+      var n = (typeof r.data === 'number') ? r.data : (r.data && r.data.sent);
+      setStatus('msgStatus', 'أُرسلت إلى ' + (n == null ? 'المستلمين' : n + ' مستخدمًا') + '.', 'ok');
+      ['msgTitle', 'msgBody', 'msgLink'].forEach(function (id) { var el = $(id); if (el) el.value = ''; });
+    }).catch(function (err) {
+      btn.disabled = false;
+      setStatus('msgStatus', 'تعذّر الإرسال: ' + err.message, 'err');
+    });
+  }
+
   /* ---------- التبويبات ----------
      كل دور يرى التبويبات التي يستطيع استخدامها فعلًا. الإخفاء ترتيب واجهة،
      والقاعدة تبقى هي الحكم: أي محاولة خارج الصلاحية تُرفض هناك. */
@@ -1231,6 +1291,7 @@
     requests: ['submissions.review', 'submissions.delete'],
     support: 'support.record',
     boards: 'staff',
+    messages: ['users.manage', 'moderators.manage'],
     account: 'any'
   };
 
@@ -1282,7 +1343,77 @@
       if (ok && !firstShown) firstShown = t;
       if (!ok && t.classList.contains('is-active')) activeHidden = true;
     });
+    /* الفتح المباشر: العنوان هو المصدر، وإن كان ممنوعًا لا نفتح بديلًا صامتًا */
+    var wanted = tabFromHash();
+    if (wanted) {
+      if (!canUseTab(wanted)) {
+        var fallback = firstAllowedTab();
+        if (fallback) activateTab(fallback, { silent: true });
+        showTabNotice('لا تملك صلاحية فتح «' + tabLabel(wanted) + '».');
+      }
+      return;
+    }
     if (activeHidden && firstShown) firstShown.click();
+  }
+
+  /* ---------- التبويبات ----------
+     لكل قسم عنوانه (#content، #reports…) حتى يُشارك ويُفتح مباشرة،
+     والفتح المباشر لقسم بلا صلاحية يُرفض ولا يفتح شيئًا. */
+  var TAB_LABEL = {};
+
+  function tabLabel(tab) {
+    if (!TAB_LABEL[tab]) {
+      var el = document.querySelector('.admin-tab[data-tab="' + tab + '"]');
+      TAB_LABEL[tab] = el ? el.textContent.trim() : tab;
+    }
+    return TAB_LABEL[tab];
+  }
+
+  function showTabNotice(text) {
+    var n = $('tabNotice');
+    if (!n) return;
+    n.hidden = !text;
+    n.textContent = text || '';
+  }
+
+  function tabFromHash() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    return h && document.querySelector('.admin-tab[data-tab="' + h + '"]') ? h : '';
+  }
+
+  function firstAllowedTab() {
+    var first = null;
+    document.querySelectorAll('.admin-tab').forEach(function (t) {
+      if (!t.hidden && !first && t.dataset.tab) first = t.dataset.tab;
+    });
+    return first;
+  }
+
+  /* يحوّل اللوحة إلى تبويب واحد: يظهر لوحده ويُحمَّل ما يحتاجه من بيانات */
+  function activateTab(tab, opts) {
+    if (!canUseTab(tab)) {
+      showTabNotice('لا تملك صلاحية فتح «' + tabLabel(tab) + '».');
+      return false;
+    }
+    showTabNotice('');
+    document.querySelectorAll('.admin-tab').forEach(function (x) {
+      var on = x.dataset.tab === tab;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.tab-panel').forEach(function (p) {
+      p.hidden = p.id !== 'tab-' + tab;
+    });
+    if (!(opts && opts.silent)) {
+      try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; }
+    }
+    if (tab === 'stats') refreshStats();
+    if (tab === 'support') { initScopePicker(); loadDonations(); loadSupport(); }
+    if (tab === 'requests') loadRequests();
+    if (tab === 'boards') loadBoards();
+    if (tab === 'messages') loadMessages();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
   }
 
   /* ---------- التبويبات ---------- */
@@ -1290,20 +1421,13 @@
     var tabs = document.querySelectorAll('.admin-tab');
     tabs.forEach(function (t) {
       t.addEventListener('click', function () {
-        tabs.forEach(function (x) {
-          x.classList.toggle('is-active', x === t);
-          x.setAttribute('aria-selected', String(x === t));
-        });
-        document.querySelectorAll('.tab-panel').forEach(function (p) {
-          p.hidden = p.id !== 'tab-' + t.dataset.tab;
-        });
-        if (t.dataset.tab === 'stats') refreshStats();
-        if (t.dataset.tab === 'support') { initScopePicker(); loadDonations(); }
-        if (t.dataset.tab === 'requests') loadRequests();
-        if (t.dataset.tab === 'support') loadSupport();
-        if (t.dataset.tab === 'boards') loadBoards();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!t.dataset.tab) return;         /* رابط خارجي مثل الترجمة */
+        activateTab(t.dataset.tab);
       });
+    });
+    window.addEventListener('hashchange', function () {
+      var tab = tabFromHash();
+      if (tab) activateTab(tab, { silent: true });
     });
   }
 
