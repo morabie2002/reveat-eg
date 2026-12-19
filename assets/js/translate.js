@@ -86,6 +86,38 @@
     });
   }
 
+  /* ---------- تنبيه الأجهزة بعد النشر ----------
+     الدالة تتحقق من صلاحية المُرسل لهذه الرواية بنفسها، وترسل للمشتركين
+     وتختم pushed_at. فشل التنبيه لا يُبطل النشر، لكنه يُقال بصراحة. */
+  function notifyPublished(slug, chapterId) {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var url = String(cfg.url || '').replace(/\/$/, '') + '/functions/v1/send-push';
+    return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
+      if (!session) throw new Error('لا جلسة.');
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          novel_slug: slug,
+          title: 'فصل جديد',
+          body: novelTitle(slug) + ' · الفصل ' + chapterId,
+          url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
+          tag: slug + '-' + chapterId
+        })
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        return { ok: r.ok && j.ok !== false, status: r.status, json: j };
+      });
+    });
+  }
+
   /* ---------- النشر: ملف، ثم حالة، ثم فهرسة ---------- */
   function publish(sub, note) {
     var slug = sub.novel_slug;
@@ -114,7 +146,11 @@
         .upsert({ novel_slug: slug, chapter_id: String(sub.chapter_id) }, { onConflict: 'novel_slug,chapter_id' });
     }).then(function (r2) {
       if (r2 && r2.error) throw new Error('نُشر الفصل وسُجّل، لكن تعذّرت فهرسته للإحصاءات: ' + r2.error.message);
-      return { replaced: exists };
+      return notifyPublished(slug, sub.chapter_id).then(function (n) {
+        return { replaced: exists, notified: n };
+      }).catch(function (e) {
+        return { replaced: exists, notified: { ok: false, error: (e && e.message) || 'فشل التنبيه' } };
+      });
     });
   }
 
@@ -207,7 +243,13 @@
     msgAt(i, '');
     publish(sub, '').then(function (res) {
       return refreshQueue().then(function () { return refreshMine(); }).then(function () {
-        if (res && res.replaced) msgAt(i, 'نُشر واستُبدل نص الفصل الموجود.');
+        var note = '';
+        if (res && res.replaced) note = 'نُشر واستُبدل نص الفصل الموجود.';
+        if (res && res.notified && !res.notified.ok) {
+          note += ' لكن لم يُرسل تنبيه الأجهزة: ' +
+            ((res.notified.json && (res.notified.json.error || res.notified.json.code)) || res.notified.error || 'سبب غير معروف');
+        }
+        msgAt(i, note);
       });
     }).catch(function (err) {
       btn.disabled = false;

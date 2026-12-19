@@ -986,6 +986,50 @@
     }).catch(function (err) { setStatus('chapterStatus', 'تعذّر التحميل: ' + err.message, 'err'); });
   }
 
+  /* تنبيه الأجهزة بعد نشر فصل: الدالة تتحقق من صلاحية المُرسل لهذه الرواية،
+     ترسل لمن اشترك، وتختم pushed_at بعد نجاح الإرسال. الفشل هنا لا يُبطل النشر. */
+  function notifyPush(slug, chapterId) {
+    var cfg = window.SUPABASE_CONFIG || {};
+    var url = String(cfg.url || '').replace(/\/$/, '') + '/functions/v1/send-push';
+    var novelTitle = (state.current && state.current.meta && state.current.meta.title) || slug;
+    return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
+      if (!session) throw new Error('لا جلسة.');
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey || '',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          novel_slug: slug,
+          title: 'فصل جديد',
+          body: novelTitle + ' · الفصل ' + chapterId,
+          url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
+          tag: slug + '-' + chapterId
+        })
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
+        return { ok: r.ok && j.ok !== false, status: r.status, json: j };
+      });
+    });
+  }
+
+  /* ملخّص نتيجة التنبيه كما أعادته الدالة، بلا تجميل */
+  function pushNote(res) {
+    if (!res) return '';
+    if (!res.ok) {
+      var j = res.json || {};
+      return ' ولم يُرسل التنبيه: ' + (j.error || j.code || ('HTTP ' + res.status));
+    }
+    var j2 = res.json || {};
+    return ' التنبيه: أُرسل ' + (j2.sent || 0) + '، أُبطل ' + (j2.pruned || 0) + '، فشل ' + (j2.failed || 0) +
+      (j2.skipped ? ' (' + j2.skipped + ')' : '') + '.';
+  }
+
   function saveChapter() {
     if (!state.chapterFile) return;
     var slug = state.current.slug;
@@ -995,8 +1039,14 @@
       .then(function (res) {
         state.chapterSha = res.content.sha;
         return syncCatalog(slug, chapterIdFromFile(state.chapterFile), true).then(function (cat) {
-          setStatus('chapterStatus', catalogNote('تم الحفظ. النشر التلقائي يبدأ الآن.', cat), cat.ok ? 'ok' : 'warn');
-          return loadNovels();
+          var cid = chapterIdFromFile(state.chapterFile);
+          return notifyPush(slug, cid).catch(function (e) { return { ok: false, status: 0, json: { error: e.message } }; })
+            .then(function (res) {
+              setStatus('chapterStatus',
+                catalogNote('تم الحفظ. النشر التلقائي يبدأ الآن.', cat) + pushNote(res),
+                cat.ok && res.ok ? 'ok' : 'warn');
+              return loadNovels();
+            });
         });
       })
       .catch(function (err) { setStatus('chapterStatus', 'فشل الحفظ: ' + err.message, 'err'); });
@@ -1036,13 +1086,17 @@
           .then(function () { return syncCatalog(slug, chapterIdFromFile(name), true); })
           .then(function (cat) {
             state.lastCatalog = cat;
-            return loadNovels();
+            return notifyPush(slug, chapterIdFromFile(name))
+              .catch(function (e) { return { ok: false, status: 0, json: { error: e.message } }; })
+              .then(function (res) { state.lastPush = res; });
           })
+          .then(function () { return loadNovels(); })
           .then(function () { return openChapters(slug); })
           .then(function () {
             closeModal();
             var cat2 = state.lastCatalog;
-            setStatus('chaptersStatus', catalogNote('أُنشئ الفصل ' + num + '.', cat2), cat2 && cat2.ok ? 'ok' : 'warn');
+            setStatus('chaptersStatus', catalogNote('أُنشئ الفصل ' + num + '.', cat2) + pushNote(state.lastPush),
+              cat2 && cat2.ok && state.lastPush && state.lastPush.ok ? 'ok' : 'warn');
           })
           .catch(function (err) { setStatus('adminModalStatus', 'فشل الإنشاء: ' + err.message, 'err'); });
       }
