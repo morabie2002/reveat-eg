@@ -1350,6 +1350,8 @@
         var fallback = firstAllowedTab();
         if (fallback) activateTab(fallback, { silent: true });
         showTabNotice('لا تملك صلاحية فتح «' + tabLabel(wanted) + '».');
+      } else {
+        activateTab(wanted, { silent: true });
       }
       return;
     }
