@@ -1349,9 +1349,11 @@
       if (!canUseTab(wanted)) {
         var fallback = firstAllowedTab();
         /* العنوان يعود إلى القسم المعروض فعلًا، واللافتة تشرح ما طُلب وما رُفض */
+        refusedTab = wanted;
         if (fallback) activateTab(fallback);
         showTabNotice('لا تملك صلاحية فتح «' + tabLabel(wanted) + '».');
       } else {
+        refusedTab = '';
         activateTab(wanted, { silent: true });
       }
       return;
@@ -1363,6 +1365,7 @@
      لكل قسم عنوانه (#content، #reports…) حتى يُشارك ويُفتح مباشرة،
      والفتح المباشر لقسم بلا صلاحية يُرفض ولا يفتح شيئًا. */
   var TAB_LABEL = {};
+  var refusedTab = '';   /* قسم طُلب بالعنوان ورُفض: تبقى لافتته حتى يختار المستخدم غيره */
 
   function tabLabel(tab) {
     if (!TAB_LABEL[tab]) {
@@ -1398,7 +1401,8 @@
       showTabNotice('لا تملك صلاحية فتح «' + tabLabel(tab) + '».');
       return false;
     }
-    showTabNotice('');
+    if (refusedTab) showTabNotice('لا تملك صلاحية فتح «' + tabLabel(refusedTab) + '».');
+    else showTabNotice('');
     document.querySelectorAll('.admin-tab').forEach(function (x) {
       var on = x.dataset.tab === tab;
       x.classList.toggle('is-active', on);
@@ -1427,6 +1431,7 @@
     tabs.forEach(function (t) {
       t.addEventListener('click', function () {
         if (!t.dataset.tab) return;         /* رابط خارجي مثل الترجمة */
+        refusedTab = '';
         activateTab(t.dataset.tab);
       });
     });
