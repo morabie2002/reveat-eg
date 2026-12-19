@@ -1232,8 +1232,10 @@
         window.Auth.listProfiles().then(function (rows) {
           var sel = $('msgTarget');
           if (!sel) return;
+          /* الحساب الموقوف لا يظهر كمستلم: الرسالة لن تُقرأ أبدًا */
+          var live = (rows || []).filter(function (u) { return u.is_active !== false; });
           sel.innerHTML = '<option value="">كل المستخدمين النشطين</option>' +
-            (rows || []).map(function (u) {
+            live.map(function (u) {
               return '<option value="' + esc(u.id) + '">' + esc(u.display_name || u.email || u.id) + '</option>';
             }).join('');
         }).catch(function () {});
