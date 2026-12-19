@@ -92,24 +92,33 @@
   function notifyPublished(slug, chapterId) {
     var cfg = window.SUPABASE_CONFIG || {};
     var url = String(cfg.url || '').replace(/\/$/, '') + '/functions/v1/send-push';
-    return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
-      if (!session) throw new Error('لا جلسة.');
-      return fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: cfg.anonKey || '',
-          Authorization: 'Bearer ' + session.access_token
-        },
-        body: JSON.stringify({
-          novel_slug: slug,
-          title: 'فصل جديد',
-          body: novelTitle(slug) + ' · الفصل ' + chapterId,
-          url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
-          tag: slug + '-' + chapterId
-        })
-      });
-    }).then(function (r) {
+    /* المستقبِلون: من تابع الرواية. الدالة لا تستنتجهم بنفسها وترفض قائمة فارغة */
+    return state.client.from('novel_favourites').select('user_id').eq('novel_slug', slug)
+      .then(function (f) {
+        if (f.error) throw new Error('تعذّر قراءة متابعي الرواية: ' + f.error.message);
+        var ids = (f.data || []).map(function (x) { return x.user_id; }).filter(Boolean);
+        if (!ids.length) return { skipped: 'no-recipients' };
+        return (window.Auth.freshSession ? window.Auth.freshSession() : window.Auth.getSession()).then(function (session) {
+          if (!session) throw new Error('لا جلسة.');
+          return fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: cfg.anonKey || '',
+              Authorization: 'Bearer ' + session.access_token
+            },
+            body: JSON.stringify({
+              user_ids: ids,
+              novel_slug: slug,
+              title: 'فصل جديد',
+              body: novelTitle(slug) + ' · الفصل ' + chapterId,
+              url: 'reader/?n=' + encodeURIComponent(slug) + '&c=' + encodeURIComponent(chapterId),
+              tag: slug + '-' + chapterId
+            })
+          });
+        });
+      }).then(function (r) {
+        if (r && r.skipped) return { ok: true, status: 200, json: { skipped: r.skipped, sent: 0 } };
       return r.text().then(function (t) {
         var j = {};
         try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { error: t }; }
