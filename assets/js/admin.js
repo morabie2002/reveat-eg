@@ -1349,8 +1349,9 @@
       if (!canUseTab(wanted)) {
         var fallback = firstAllowedTab();
         /* العنوان يعود إلى القسم المعروض فعلًا، واللافتة تشرح ما طُلب وما رُفض */
+        /* لا نعيد كتابة العنوان: بقاؤه على القسم المطلوب يجعل الرفض ثابتًا ومفهومًا */
         refusedTab = wanted;
-        if (fallback) activateTab(fallback);
+        if (fallback) activateTab(fallback, { silent: true });
         showTabNotice('لا تملك صلاحية فتح «' + tabLabel(wanted) + '».');
       } else {
         refusedTab = '';
