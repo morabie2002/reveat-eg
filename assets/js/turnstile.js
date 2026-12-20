@@ -54,6 +54,24 @@
     });
   }
 
+  /* سطر واضح مكان الصندوق الفارغ: التحقق قد يتأخر ثواني على شبكة بطيئة،
+     فلا يترك القارئ أمام فراغ ثم يُقال له «أكمل التحقق» بلا شيء يكملّه. */
+  function showPending(el, elId) {
+    if (!el || !el.isConnected) return;
+    if (state.widgets && state.widgets[elId]) return;   /* محلولة بالفعل */
+    if (el.querySelector('.ts-pending')) return;
+    var n = document.createElement('span');
+    n.className = 'ts-pending';
+    n.textContent = 'جارٍ التحقق من المتصفح…';
+    el.appendChild(n);
+  }
+
+  function clearPending(el) {
+    if (!el) return;
+    var n = el.querySelector('.ts-pending');
+    if (n) n.remove();
+  }
+
   /* تركيب ودجة داخل عنصر. يعيد معرّف الودجة أو null. */
   function mount(elId) {
     var el = document.getElementById(elId);
@@ -74,8 +92,9 @@
           callback: function (token) {
             state.widgets[elId] = token;
             if (state.retries) delete state.retries[elId];
+            clearPending(el);
           },
-          'expired-callback': function () { state.widgets[elId] = ''; },
+          'expired-callback': function () { state.widgets[elId] = ''; showPending(el, elId); },
           'error-callback': function () {
             state.widgets[elId] = '';
             /* خطأ عابر: نعيد تركيب الودجة مرة واحدة تلقائيًا قبل إظهار رسالة فشل */
@@ -97,6 +116,7 @@
         state.widgets[elId] = state.widgets[elId] || '';
         state.ids = state.ids || {};
         state.ids[elId] = id;
+        showPending(el, elId);
       } catch (e) {
         failAll('تعذّر تشغيل التحقق من الإنسان.');
       }
@@ -110,6 +130,7 @@
 
   function reset(elId) {
     if (state.widgets) state.widgets[elId] = '';
+    showPending(document.getElementById(elId), elId);
     if (state.ids && state.ids[elId] && window.turnstile) {
       try { window.turnstile.reset(state.ids[elId]); } catch (e) { /* تجاهل */ }
     }

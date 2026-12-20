@@ -1455,3 +1455,5 @@ a.board-who:hover .board-name { color: var(--accent); }
 #pushDeviceList .hist-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 12.5px; }
 #pushDeviceList .hist-list li + li { border-top: 1px solid var(--border); }
 #pushDeviceList .hist-meta { color: var(--text-faint); white-space: nowrap; }
+/* سطر الانتظار داخل صندوق التحقق من الإنسان */
+.ts-pending { display: block; margin-top: 6px; font-size: 12px; color: var(--text-faint); }
